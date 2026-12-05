@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import type { VideoProvider } from "@/types/database";
 import { supabase } from "@/lib/supabase";
+import { StudentWatermark } from "@/components/player/StudentWatermark";
 
 interface SignedSource {
   url: string;
@@ -296,11 +297,11 @@ export function VideoPlayer({
       )}
 
       {/* Dynamic student watermark */}
-      <div className="pointer-events-none absolute inset-0 z-20 overflow-hidden" aria-hidden>
-        <div className="watermark-float absolute whitespace-nowrap rounded-md bg-black/50 px-2.5 py-1 font-en text-[10px] tracking-wide text-white/65 sm:text-[11px]">
-          {watermarkName} • {watermarkPhone}
-        </div>
-      </div>
+      <StudentWatermark
+        name={watermarkName}
+        phone={watermarkPhone}
+        lessonKey={lessonId ?? title}
+      />
 
       {shield ? (
         <div className="absolute inset-0 z-40 grid place-items-center bg-[#0B1120]/95 p-6 text-center">
