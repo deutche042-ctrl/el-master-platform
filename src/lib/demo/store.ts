@@ -3,7 +3,7 @@ import type { Profile } from "@/types/database";
 
 export type { DemoDatabase } from "@/lib/demo/seed";
 
-const DB_KEY = "fluenta.demo.db.v4";
+const DB_KEY = "fluenta.demo.db.v5";
 const SESSION_KEY = "fluenta.demo.session.v1";
 export const DB_EVENT = "fluenta:db-updated";
 
