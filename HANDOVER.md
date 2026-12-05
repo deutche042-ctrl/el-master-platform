@@ -2,7 +2,7 @@
 
 ## الرابط
 
-https://elmaster.deutche042.workers.dev
+https://elmestar.deutche042.workers.dev
 
 ## حساب الإدارة
 

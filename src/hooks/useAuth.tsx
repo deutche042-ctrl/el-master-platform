@@ -27,7 +27,7 @@ interface AuthContextValue {
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
-const tokenKey = (userId: string) => `fluenta.session-token.${userId}`;
+const tokenKey = (userId: string) => `elmestar.session-token.${userId}`;
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
