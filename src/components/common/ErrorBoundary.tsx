@@ -13,7 +13,7 @@ export class ErrorBoundary extends Component<
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
-    console.error("El-Master render error", error, info);
+    console.error("Elmestar render error", error, info);
   }
 
   render() {

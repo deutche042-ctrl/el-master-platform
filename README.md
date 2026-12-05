@@ -1,4 +1,4 @@
-# المستر (El-Master) — English for Secondary School
+# المستر (Elmestar) — English for Secondary School
 
 A bilingual (Arabic RTL interface + English LTR study content) learning platform for
 Grades 1–3 Secondary. Built for speed on **Cloudflare Workers static assets** and
@@ -10,12 +10,12 @@ payment gateway.
 
 ## Live deployment
 
-- **URL:** https://elmaster.deutche042.workers.dev
-- **Cloudflare Worker:** `elmaster`
+- **URL:** https://elmestar.deutche042.workers.dev
+- **Cloudflare Worker:** `elmestar`
 - **GitHub:** https://github.com/deutche042-ctrl/el-master-platform (private)
-- **Current mode:** demo — no Supabase credentials are attached to this build. The demo
-  database lives in each visitor's browser. Add `VITE_SUPABASE_*` and rebuild for real
-  accounts, shared enrollments, and persistent data.
+- **Current mode:** live — Supabase credentials ship in `.env.production`, so accounts,
+  enrollments, and progress are shared and persistent. The in-browser demo database is
+  only used when those variables are missing.
 
 ## Design system
 
@@ -42,8 +42,8 @@ local demo database (browser `localStorage`) so every screen is usable end-to-en
 
 | Role | Email | Password |
 | --- | --- | --- |
-| Student | `student@elmaster.app` | `elmaster123` |
-| Admin | `admin@elmaster.app` | `elmaster123` |
+| Student | `student@elmestar.app` | `elmestar123` |
+| Admin | `admin@elmestar.app` | `elmestar123` |
 
 Demo activation codes:
 
@@ -51,7 +51,7 @@ Demo activation codes:
 - `ENG-PLUS-2026` → Unit 2: Choices & Consequences (Grade 2)
 - `ENG-GOLD-2026` → Unit 1: Ambition & Achievement (Grade 3)
 
-Clear site data (or the `fluenta.demo.db.*` keys) to reset the demo. The demo seeds
+Clear site data (or the `elmestar.demo.db.*` keys) to reset the demo. The demo seeds
 two sample accounts, 10 students, 12 courses, 62 lessons, 5 quizzes, codes, attempts,
 progress, and a leaderboard.
 
@@ -114,7 +114,7 @@ npx wrangler deploy
 For local Worker secrets, copy `.dev.vars.example` to `.dev.vars`.
 
 > Cloudflare’s Vite plugin writes the deploy config to
-> `dist/fluenta_english_platform/wrangler.json`; `wrangler deploy` picks it up automatically.
+> `dist/elmestar/wrangler.json`; `wrangler deploy` picks it up automatically.
 
 ---
 

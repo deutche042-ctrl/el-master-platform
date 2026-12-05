@@ -1,5 +1,5 @@
 -- ============================================================================
--- Fluenta — initial schema
+-- Elmestar — initial schema
 -- Run in Supabase SQL Editor, or: supabase db push
 -- ============================================================================
 
