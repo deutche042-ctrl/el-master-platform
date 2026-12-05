@@ -49,8 +49,14 @@ export function AdminLayout() {
     navigate("/");
   };
 
+  const current =
+    [...adminNav]
+      .sort((a, b) => b.to.length - a.to.length)
+      .find((item) => location.pathname === item.to || location.pathname.startsWith(`${item.to}/`))
+      ?.label ?? "لوحة الإدارة";
+
   const nav = (
-    <nav className="mt-2 space-y-1 px-3">
+    <nav className="space-y-1 px-3">
       {adminNav.map((item) => (
         <NavLink
           key={item.to}
@@ -58,38 +64,48 @@ export function AdminLayout() {
           end={item.end}
           className={({ isActive }) =>
             cn(
-              "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition",
+              "group relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13px] font-semibold transition-colors",
               isActive
-                ? "bg-primary text-white shadow-[0_10px_24px_-14px_rgba(190,18,60,0.85)]"
-                : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                ? "bg-white/10 text-white"
+                : "text-white/55 hover:bg-white/[0.06] hover:text-white",
             )
           }
         >
-          <item.icon className="size-4.5" />
-          {item.label}
-          {item.to === "/admin/students" && pendingStudents > 0 ? (
-            <span className="ms-auto inline-flex min-w-5 items-center justify-center rounded-full bg-gold px-1.5 py-0.5 font-en text-[10px] font-bold text-[#0F172A]">
-              {pendingStudents}
-            </span>
-          ) : null}
+          {({ isActive }) => (
+            <>
+              <span
+                className={cn(
+                  "absolute inset-y-2 start-0 w-0.5 rounded-full transition-colors",
+                  isActive ? "bg-indigo-400" : "bg-transparent",
+                )}
+              />
+              <item.icon className="size-4.5 shrink-0" />
+              <span className="truncate">{item.label}</span>
+              {item.to === "/admin/students" && pendingStudents > 0 ? (
+                <span className="ms-auto inline-flex min-w-5 items-center justify-center rounded-full bg-amber-400 px-1.5 py-0.5 font-en text-[10px] font-bold text-[#0B1220]">
+                  {pendingStudents}
+                </span>
+              ) : null}
+            </>
+          )}
         </NavLink>
       ))}
     </nav>
   );
 
   const userBlock = (
-    <div className="border-t border-border p-3">
-      <div className="flex items-center gap-2.5 rounded-xl bg-muted/60 p-2.5">
-        <span className="grid size-9 place-items-center rounded-lg bg-primary-soft text-xs font-bold text-primary-text">
+    <div className="border-t border-white/10 p-3">
+      <div className="flex items-center gap-2.5 rounded-lg bg-white/[0.06] p-2.5">
+        <span className="grid size-9 place-items-center rounded-lg bg-indigo-500/20 text-xs font-bold text-indigo-200">
           {initials(user?.full_name ?? "مدير")}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-xs font-semibold">{user?.full_name}</p>
-          <p className="text-[10px] text-muted-foreground">مدير المنصة</p>
+          <p className="truncate text-xs font-semibold text-white">{user?.full_name}</p>
+          <p className="text-[10px] text-white/45">مدير المنصة</p>
         </div>
         <button
           onClick={() => void handleSignOut()}
-          className="rounded-md p-1.5 text-muted-foreground transition hover:bg-card hover:text-danger"
+          className="rounded-md p-1.5 text-white/45 transition hover:bg-white/10 hover:text-white"
           aria-label="تسجيل الخروج"
         >
           <LogOut className="size-4" />
@@ -97,7 +113,7 @@ export function AdminLayout() {
       </div>
       <Link
         to="/"
-        className="mt-2 flex items-center justify-center gap-1.5 rounded-lg py-2 text-[11px] text-muted-foreground transition hover:text-foreground"
+        className="mt-2 flex items-center justify-center gap-1.5 rounded-lg py-2 text-[11px] text-white/45 transition hover:text-white"
       >
         <ArrowRight className="size-3.5" />
         العودة للموقع
@@ -106,17 +122,19 @@ export function AdminLayout() {
   );
 
   return (
-    <div className="min-h-svh bg-background">
-      <aside className="fixed inset-y-0 start-0 z-40 hidden w-72 flex-col border-e border-border bg-card lg:flex">
-        <div className="border-b border-border p-5">
-          <Logo />
-          <div className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-2.5 py-1 text-[10px] font-semibold text-primary-text">
+    <div className="admin-shell min-h-svh bg-background">
+      <aside className="fixed inset-y-0 start-0 z-40 hidden w-[268px] flex-col bg-[#0B1220] lg:flex">
+        <div className="px-4 pb-4 pt-5">
+          <div className="rounded-xl bg-white px-3 py-2.5 shadow-sm">
+            <Logo />
+          </div>
+          <div className="mt-3 flex items-center gap-1.5 px-1 text-[10px] font-bold uppercase tracking-[0.18em] text-white/35">
             <ShieldCheck className="size-3" />
-            لوحة إدارة المنصة
+            مساحة إدارة المنصة
           </div>
         </div>
-        <div className="flex-1 overflow-y-auto py-3">
-          <p className="px-5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+        <div className="flex-1 overflow-y-auto py-2">
+          <p className="px-5 pb-2 text-[10px] font-bold uppercase tracking-[0.16em] text-white/30">
             لوحة التحكم
           </p>
           {nav}
@@ -124,8 +142,31 @@ export function AdminLayout() {
         {userBlock}
       </aside>
 
-      <div className="lg:ps-72">
-        <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-border bg-background/85 px-4 backdrop-blur-xl lg:hidden">
+      <div className="lg:ps-[268px]">
+        <header className="sticky top-0 z-30 hidden h-16 items-center justify-between border-b border-border bg-background/85 px-8 backdrop-blur-xl lg:flex">
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
+              لوحة الإدارة
+            </p>
+            <p className="mt-0.5 text-sm font-bold">{current}</p>
+          </div>
+          <div className="flex items-center gap-3">
+            <Link
+              to="/"
+              className="rounded-lg border border-border bg-card px-3 py-1.5 text-[11px] font-semibold text-muted-foreground transition hover:text-foreground"
+            >
+              عرض الموقع
+            </Link>
+            <span className="inline-flex items-center gap-2 rounded-lg border border-border bg-card px-2.5 py-1.5">
+              <span className="grid size-6 place-items-center rounded-md bg-primary-soft text-[10px] font-bold text-primary-text">
+                {initials(user?.full_name ?? "مدير")}
+              </span>
+              <span className="text-[11px] font-semibold">{user?.full_name}</span>
+            </span>
+          </div>
+        </header>
+
+        <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-border bg-background/90 px-4 backdrop-blur-xl lg:hidden">
           <Button variant="ghost" size="icon" onClick={() => setMobileOpen(true)} aria-label="القائمة">
             <Menu className="size-5" />
           </Button>
@@ -135,7 +176,8 @@ export function AdminLayout() {
             إدارة
           </span>
         </header>
-        <main className="mx-auto max-w-6xl p-4 sm:p-6 lg:p-8">
+
+        <main className="mx-auto max-w-7xl p-4 sm:p-6 lg:p-8">
           <Suspense
             fallback={
               <div className="flex min-h-[50vh] items-center justify-center">
@@ -151,14 +193,21 @@ export function AdminLayout() {
       {mobileOpen ? (
         <div className="fixed inset-0 z-50 lg:hidden">
           <button
-            className="absolute inset-0 bg-slate-950/60 backdrop-blur-sm"
+            className="absolute inset-0 bg-slate-950/70 backdrop-blur-sm"
             onClick={() => setMobileOpen(false)}
             aria-label="إغلاق القائمة"
           />
-          <div className="absolute inset-y-0 start-0 flex w-72 flex-col border-e border-border bg-card shadow-2xl">
-            <div className="flex items-center justify-between border-b border-border p-4">
-              <Logo />
-              <Button variant="ghost" size="icon-sm" onClick={() => setMobileOpen(false)}>
+          <div className="absolute inset-y-0 start-0 flex w-[280px] flex-col bg-[#0B1220] shadow-2xl">
+            <div className="flex items-center justify-between p-4">
+              <div className="rounded-lg bg-white px-3 py-2">
+                <Logo compact />
+              </div>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                onClick={() => setMobileOpen(false)}
+                className="text-white/60 hover:bg-white/10 hover:text-white"
+              >
                 <X className="size-4" />
               </Button>
             </div>
@@ -166,7 +215,7 @@ export function AdminLayout() {
               {nav}
               <div className="mt-6 px-5">
                 {user && user.role !== "admin" ? (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-[10px] text-muted-foreground">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-[10px] text-white/60">
                     {GRADE_SHORT[user.grade_level]}
                   </span>
                 ) : null}
