@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { BookOpen, ChevronLeft, Headphones } from "lucide-react";
 import { CourseCard } from "@/components/courses/CourseCard";
@@ -62,6 +62,20 @@ export function HomePage() {
   const [gradeFilter, setGradeFilter] = useState<CourseFilter>(0);
   const [redeemOpen, setRedeemOpen] = useState(false);
   const [redeemCourse, setRedeemCourse] = useState<Course | null>(null);
+  const heroSlides = [
+    "/images/teacher/cutout/hero.png",
+    "/images/teacher/cutout/hero-alt.png",
+  ] as const;
+  const [heroIndex, setHeroIndex] = useState(0);
+
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = window.setInterval(
+      () => setHeroIndex((index) => (index + 1) % heroSlides.length),
+      6500,
+    );
+    return () => window.clearInterval(timer);
+  }, [heroSlides.length]);
 
   const statsMap = useMemo(
     () => new Map(stats.map((stat) => [stat.course_id, stat])),
@@ -127,14 +141,29 @@ export function HomePage() {
 
           {/* Center: teacher portrait */}
           <div className="relative flex justify-center self-end lg:col-span-4">
-            <div className="relative -mb-4 w-72 sm:-mb-6 sm:w-80 lg:w-[330px]">
+            <div className="relative -mb-6 w-80 sm:-mb-8 sm:w-96 lg:w-[420px]">
               <div className="pointer-events-none absolute left-1/2 top-10 size-60 -translate-x-1/2 rounded-full bg-[#BE123C]/45 blur-3xl" />
-              <img
-                src="/images/teacher/cutout/hero.png"
-                alt="مستر اللغة الإنجليزية"
-                fetchPriority="high"
-                className="relative z-10 h-auto w-full select-none object-contain drop-shadow-[0_30px_60px_rgba(0,0,0,0.6)]"
-              />
+              <div className="relative z-10 w-full">
+                <img
+                  src={heroSlides[0]}
+                  alt={heroIndex === 0 ? "مستر اللغة الإنجليزية" : ""}
+                  aria-hidden={heroIndex !== 0}
+                  fetchPriority="high"
+                  className={cn(
+                    "h-auto w-full select-none object-contain drop-shadow-[0_30px_60px_rgba(0,0,0,0.6)] transition-all duration-[1100ms] ease-out",
+                    heroIndex === 0 ? "scale-100 opacity-100" : "scale-[1.02] opacity-0",
+                  )}
+                />
+                <img
+                  src={heroSlides[1]}
+                  alt={heroIndex === 1 ? "مستر اللغة الإنجليزية" : ""}
+                  aria-hidden={heroIndex !== 1}
+                  className={cn(
+                    "absolute inset-0 h-full w-full select-none object-contain drop-shadow-[0_30px_60px_rgba(0,0,0,0.6)] transition-all duration-[1100ms] ease-out",
+                    heroIndex === 1 ? "scale-100 opacity-100" : "scale-[1.02] opacity-0",
+                  )}
+                />
+              </div>
             </div>
           </div>
 
