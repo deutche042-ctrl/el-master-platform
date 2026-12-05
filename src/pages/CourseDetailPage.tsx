@@ -127,7 +127,8 @@ export function CourseDetailPage() {
   const pdfCount = lessons.filter((lesson) => lesson.lesson_type === "pdf").length;
   const previewCount = lessons.filter((lesson) => lesson.is_free_preview).length;
   const unlocked =
-    detail.is_free || detail.enrolled || detail.is_admin || detail.has_access;
+    !detail.blocked &&
+    (detail.is_free || detail.enrolled || detail.is_admin || detail.has_access);
   const previewLesson = lessons.find((lesson) => lesson.is_free_preview) ?? null;
   const blocked = Boolean(detail.blocked);
   const blockedHref = whatsappUrl(
@@ -264,7 +265,7 @@ export function CourseDetailPage() {
                     اشترك في الكورس
                   </Button>
                 )}
-                {!unlocked && previewLesson ? (
+                {!unlocked && !blocked && previewLesson ? (
                   <Button size="lg" variant="outline" asChild>
                     <Link
                       to={`/learn/${detail.id}?lesson=${previewLesson.id}`}
