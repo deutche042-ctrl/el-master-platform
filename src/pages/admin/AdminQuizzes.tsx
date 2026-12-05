@@ -219,7 +219,7 @@ export function AdminQuizzes() {
         description="كل درس كويز ليه أسئلة خاصة. أضف قطعة قراءة اختيارية لعرض الأسئلة في وضع Split View — القطعة ثابتة والأسئلة جنبها."
       />
 
-      <div className="grid gap-5 lg:grid-cols-[320px_minmax(0,1fr)] lg:items-start">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[320px_minmax(0,1fr)] lg:items-start">
         <div className="space-y-4">
           <Card className="p-3">
             <div className="flex items-center justify-between px-1.5 pb-2">
@@ -249,7 +249,7 @@ export function AdminQuizzes() {
                         : "border-transparent hover:bg-muted",
                     )}
                   >
-                    <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-gold-soft text-gold">
+                    <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-gold-soft text-gold-text">
                       <Trophy className="size-4" />
                     </span>
                     <span className="min-w-0 flex-1">
@@ -269,7 +269,7 @@ export function AdminQuizzes() {
 
           <Card className="p-4">
             <div className="flex items-center gap-2">
-              <span className="grid size-8 place-items-center rounded-lg bg-primary-soft text-primary">
+              <span className="grid size-8 place-items-center rounded-lg bg-primary-soft text-primary-text">
                 <Plus className="size-4" />
               </span>
               <div>
@@ -447,7 +447,7 @@ export function AdminQuizzes() {
                   {questions.map((question, index) => (
                     <Card key={question.id} className="p-4">
                       <div className="flex items-start gap-3">
-                        <span className="grid size-7 shrink-0 place-items-center rounded-full bg-primary-soft font-en text-[10px] font-bold text-primary">
+                        <span className="grid size-7 shrink-0 place-items-center rounded-full bg-primary-soft font-en text-[10px] font-bold text-primary-text">
                           {index + 1}
                         </span>
                         <div className="min-w-0 flex-1">
@@ -478,7 +478,7 @@ export function AdminQuizzes() {
                                 className={cn(
                                   "flex items-center gap-1.5 rounded-md border px-2 py-1.5 font-en text-[11px]",
                                   optionIndex === question.correct_index
-                                    ? "border-success/35 bg-success-soft text-success"
+                                    ? "border-success/35 bg-success-soft text-success-text"
                                     : "border-border text-muted-foreground",
                                 )}
                               >

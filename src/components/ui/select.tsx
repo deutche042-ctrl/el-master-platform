@@ -14,7 +14,7 @@ export function SelectTrigger({
   return (
     <SelectPrimitive.Trigger
       className={cn(
-        "flex h-11 w-full items-center justify-between gap-2 rounded-xl border border-border bg-card px-3.5 py-2 text-sm shadow-sm transition-colors",
+        "flex h-11 w-full items-center justify-between gap-2 rounded-xl border border-border bg-card px-3.5 py-2 text-base sm:text-sm shadow-sm transition-colors",
         "focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/15",
         "disabled:cursor-not-allowed disabled:opacity-60",
         "data-[placeholder]:text-muted-foreground/70",
@@ -88,7 +88,7 @@ export function SelectItem({
     >
       <span className="absolute end-2 flex size-4 items-center justify-center">
         <SelectPrimitive.ItemIndicator>
-          <Check className="size-4 text-primary" />
+          <Check className="size-4 text-primary-text" />
         </SelectPrimitive.ItemIndicator>
       </span>
       <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>

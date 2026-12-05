@@ -200,7 +200,7 @@ export function DashboardPage() {
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant="outline" className="bg-card/70 py-1.5">
-                <GraduationCap className="size-3.5 text-primary" />
+                <GraduationCap className="size-3.5 text-primary-text" />
                 {GRADE_LABELS[user.grade_level]}
               </Badge>
               {user.role === "admin" ? (
@@ -232,7 +232,7 @@ export function DashboardPage() {
                 key={stat.label}
                 className="flex items-center gap-3 rounded-xl border border-border bg-card/70 p-3.5 shadow-sm backdrop-blur sm:p-4"
               >
-                <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary-soft text-primary">
+                <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary-soft text-primary-text">
                   <stat.icon className="size-4" />
                 </span>
                 <div className="min-w-0">
@@ -275,7 +275,7 @@ export function DashboardPage() {
                     <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-l from-[#BE123C] via-[#E11D48] to-[#F59E0B]" />
                     <div className="grid gap-6 p-6 sm:grid-cols-[1fr_auto] sm:items-center">
                       <div>
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-3 py-1 text-[10px] font-semibold text-primary">
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-3 py-1 text-[10px] font-semibold text-primary-text">
                           <Play className="size-3 fill-current" />
                           كمّل من حيث وقفت
                         </span>
@@ -400,7 +400,7 @@ export function DashboardPage() {
                       نتيجتك في كل محاولة، وسبب الإجابة الصح
                     </p>
                   </div>
-                  <span className="grid size-9 place-items-center rounded-lg bg-gold-soft text-gold">
+                  <span className="grid size-9 place-items-center rounded-lg bg-gold-soft text-gold-text">
                     <ListChecks className="size-4.5" />
                   </span>
                 </div>
@@ -468,7 +468,7 @@ export function DashboardPage() {
                 <Card className="p-5">
                   <div className="flex items-center justify-between">
                     <h3 className="text-sm font-bold">مقترح لك</h3>
-                    <Sparkles className="size-4 text-primary" />
+                    <Sparkles className="size-4 text-primary-text" />
                   </div>
                   <div className="mt-3 space-y-2">
                     {recommended.map((course) => (
@@ -486,7 +486,7 @@ export function DashboardPage() {
                           <BookOpen className="size-3.5" />
                         </span>
                         <div className="min-w-0 flex-1">
-                          <p className="truncate text-[11px] font-semibold group-hover:text-primary">
+                          <p className="truncate text-[11px] font-semibold group-hover:text-primary-text">
                             {course.title}
                           </p>
                           <p className="text-[10px] text-muted-foreground">
@@ -511,7 +511,7 @@ export function DashboardPage() {
                 rel="noreferrer"
                 className="flex items-center gap-3 rounded-2xl border border-success/20 bg-success-soft/60 p-4 transition hover:brightness-105"
               >
-                <span className="grid size-9 place-items-center rounded-lg bg-success/15 text-success">
+                <span className="grid size-9 place-items-center rounded-lg bg-success/15 text-success-text">
                   <Sparkles className="size-4" />
                 </span>
                 <div>

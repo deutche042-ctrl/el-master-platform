@@ -149,13 +149,13 @@ export function CourseCard({
             <h3 className="truncate text-base font-extrabold text-foreground">
               {course.title}
             </h3>
-            <span className="shrink-0 text-sm font-extrabold text-primary">
+            <span className="shrink-0 text-sm font-extrabold text-primary-text">
               {GRADE_SHORT[course.grade_level]}
             </span>
           </div>
           <div className="text-xs font-bold text-emerald-700 dark:text-emerald-400">
-            متاح الآن • {formatNumber(lessons)} درس
-            {quizzes ? ` + ${formatNumber(quizzes)} كويز` : ""}
+            متاح الآن • دروس: {formatNumber(lessons)}
+            {quizzes ? ` • كويزات: ${formatNumber(quizzes)}` : ""}
           </div>
           <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">
             {course.description}

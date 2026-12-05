@@ -42,7 +42,7 @@ const ALL = "all";
 export function CoursesPage() {
   const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { data: courses = [], isLoading } = useCourses();
+  const { data: courses = [], isLoading, isError, refetch } = useCourses();
   const { data: stats = [] } = useCourseStats();
   const { data: enrollments = [] } = useMyEnrollments(user?.id);
   const [query, setQuery] = useState("");
@@ -101,7 +101,7 @@ export function CoursesPage() {
         <div className="absolute inset-0 grid-pattern" />
         <div className="container-page relative py-12 sm:py-16">
           <div className="max-w-2xl">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary-soft px-3 py-1 text-[11px] font-semibold text-primary">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary-soft px-3 py-1 text-[11px] font-semibold text-primary-text">
               <BookOpen className="size-3" />
               مكتبة الكورسات
             </span>
@@ -136,7 +136,7 @@ export function CoursesPage() {
 
       <section className="container-page py-8 sm:py-10">
         <div className="rounded-2xl border border-border bg-card p-4 shadow-soft sm:p-5">
-          <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr_auto] lg:items-end">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.4fr_1fr_auto] lg:items-end">
             <div className="space-y-1.5">
               <Label htmlFor="course-search">ابحث عن كورس</Label>
               <div className="relative">
@@ -201,7 +201,7 @@ export function CoursesPage() {
         </div>
 
         {isLoading ? (
-          <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {Array.from({ length: 6 }).map((_, index) => (
               <div
                 key={index}
@@ -209,6 +209,14 @@ export function CoursesPage() {
               />
             ))}
           </div>
+        ) : isError ? (
+          <EmptyState
+            className="mt-6"
+            icon={SlidersHorizontal}
+            title="تعذّر تحميل الكورسات"
+            description="حصلت مشكلة في الاتصال. جرّب تاني بعد لحظات."
+            action={<Button onClick={() => void refetch()}>إعادة المحاولة</Button>}
+          />
         ) : filtered.length === 0 ? (
           <EmptyState
             className="mt-6"
@@ -218,7 +226,7 @@ export function CoursesPage() {
             action={<Button onClick={resetFilters}>إعادة ضبط الفلاتر</Button>}
           />
         ) : (
-          <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {filtered.map((course, index) => (
               <Reveal key={course.id} delay={Math.min(index, 6) * 0.04}>
                 <CourseCard
@@ -274,10 +282,10 @@ export function CoursesPage() {
         </div>
 
         <div className="mt-10 flex items-center gap-2 text-xs text-muted-foreground">
-          <Sparkles className="size-3.5 text-gold" />
+          <Sparkles className="size-3.5 text-gold-text" />
           كل كورس فيه دروس معاينة مجانية قبل الاشتراك — جرّب قبل ما تقرر.
           {user ? (
-            <Link to="/dashboard" className="ms-auto inline-flex items-center gap-1 font-semibold text-primary">
+            <Link to="/dashboard" className="ms-auto inline-flex items-center gap-1 font-semibold text-primary-text">
               <GraduationCap className="size-3.5" />
               روح للوحتي
             </Link>

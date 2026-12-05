@@ -72,7 +72,7 @@ export function CourseDetailPage() {
     return (
       <div className="container-page py-12">
         <Skeleton className="h-7 w-56" />
-        <div className="mt-6 grid gap-8 lg:grid-cols-[1.15fr_0.85fr]">
+        <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-[1.15fr_0.85fr]">
           <div className="space-y-4">
             <Skeleton className="h-12 w-3/4" />
             <Skeleton className="h-24 w-full" />
@@ -179,23 +179,23 @@ export function CourseDetailPage() {
 
               <div className="mt-6 flex flex-wrap gap-x-5 gap-y-2.5 text-xs text-muted-foreground">
                 <span className="inline-flex items-center gap-1.5">
-                  <Layers className="size-4 text-primary" />
+                  <Layers className="size-4 text-primary-text" />
                   {formatNumber(detail.stats.total_lessons)} درس
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <Clock className="size-4 text-primary" />
+                  <Clock className="size-4 text-primary-text" />
                   {formatDuration(detail.stats.total_minutes)}
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <ListChecks className="size-4 text-primary" />
+                  <ListChecks className="size-4 text-primary-text" />
                   {formatNumber(quizCount)} كويز
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <FileText className="size-4 text-primary" />
+                  <FileText className="size-4 text-primary-text" />
                   {formatNumber(pdfCount)} ملخص PDF
                 </span>
                 {previewCount > 0 ? (
-                  <span className="inline-flex items-center gap-1.5 text-success">
+                  <span className="inline-flex items-center gap-1.5 text-success-text">
                     <Play className="size-4" />
                     {formatNumber(previewCount)} درس معاينة
                   </span>
@@ -232,7 +232,7 @@ export function CourseDetailPage() {
                 ) : (
                   <Button size="lg" variant="outline" asChild>
                     <a href={supportHref} target="_blank" rel="noreferrer">
-                      <MessageCircle className="text-success" />
+                      <MessageCircle className="text-success-text" />
                       اطلب كود
                     </a>
                   </Button>
@@ -266,8 +266,8 @@ export function CourseDetailPage() {
       </section>
 
       <section className="container-page py-10">
-        <div className="grid gap-8 lg:grid-cols-[1.15fr_0.85fr]">
-          <div className="space-y-8">
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1.15fr_0.85fr]">
+          <div className="min-w-0 space-y-8">
             <Reveal>
               <Card className="p-6">
                 <h2 className="text-lg font-bold">هتتعلم إيه في الكورس؟</h2>
@@ -281,7 +281,7 @@ export function CourseDetailPage() {
                     "متابعة تقدمك ومعرفة أول درس ناقص",
                   ].map((item) => (
                     <div key={item} className="flex items-start gap-2.5 text-sm">
-                      <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-success-soft text-success">
+                      <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-success-soft text-success-text">
                         <Check className="size-3" />
                       </span>
                       <span className="leading-relaxed text-muted-foreground">{item}</span>
@@ -326,7 +326,7 @@ export function CourseDetailPage() {
                     >
                       <AccordionTrigger className="py-4">
                         <span className="flex items-start gap-3">
-                          <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary-soft font-en text-xs font-bold text-primary">
+                          <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary-soft font-en text-xs font-bold text-primary-text">
                             {String(moduleIndex + 1).padStart(2, "0")}
                           </span>
                           <span className="text-start">
@@ -358,12 +358,12 @@ export function CourseDetailPage() {
             <div>
               <div className="mb-4 flex items-center justify-between">
                 <h2 className="text-lg font-bold">كورسات تانية لنفس الصف</h2>
-                <Link to={`/courses?grade=${detail.grade_level}`} className="text-xs font-semibold text-primary">
+                <Link to={`/courses?grade=${detail.grade_level}`} className="text-xs font-semibold text-primary-text">
                   عرض الكل
                 </Link>
               </div>
               {related.length ? (
-                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
                   {related.map((course) => (
                     <CourseCard
                       key={course.id}
@@ -396,7 +396,7 @@ export function CourseDetailPage() {
                   <div>
                     <p className="text-[11px] text-muted-foreground">سعر الكورس</p>
                     {detail.is_free ? (
-                      <p className="mt-1 text-2xl font-extrabold text-success">مجاني بالكامل</p>
+                      <p className="mt-1 text-2xl font-extrabold text-success-text">مجاني بالكامل</p>
                     ) : (
                       <p className="mt-1 text-2xl font-extrabold">
                         {formatNumber(detail.price_display ?? 0)}
@@ -453,7 +453,7 @@ export function CourseDetailPage() {
                     { icon: MessageCircle, text: "دعم على واتساب" },
                   ].map((item) => (
                     <li key={item.text} className="flex items-center gap-2.5">
-                      <span className="grid size-6 place-items-center rounded-md bg-muted text-primary">
+                      <span className="grid size-6 place-items-center rounded-md bg-muted text-primary-text">
                         <item.icon className="size-3.5" />
                       </span>
                       {item.text}
@@ -462,14 +462,14 @@ export function CourseDetailPage() {
                 </ul>
 
                 <div className="mt-5 rounded-xl border border-success/20 bg-success-soft/60 p-3">
-                  <p className="text-[11px] font-semibold text-success">محتاج كود الاشتراك؟</p>
+                  <p className="text-[11px] font-semibold text-success-text">محتاج كود الاشتراك؟</p>
                   <a
                     href={supportHref}
                     target="_blank"
                     rel="noreferrer"
                     className="mt-1.5 inline-flex items-center gap-1.5 text-xs font-medium text-foreground hover:underline"
                   >
-                    <MessageCircle className="size-3.5 text-success" />
+                    <MessageCircle className="size-3.5 text-success-text" />
                     تواصل معنا على واتساب
                   </a>
                 </div>
@@ -491,7 +491,7 @@ export function CourseDetailPage() {
                     +12 سنة في تدريس الإنجليزي للثانوية، وبناء منهج شرح يفهمه الطالب من
                     أول مرة.
                   </p>
-                  <div className="mt-2 flex items-center gap-1 text-[10px] text-gold">
+                  <div className="mt-2 flex items-center gap-1 text-[10px] text-gold-text">
                     <Sparkles className="size-3" />
                     شرح مركز — أمثلة من الامتحان
                   </div>
@@ -532,7 +532,7 @@ function LessonRow({
         className={cn(
           "grid size-8 shrink-0 place-items-center rounded-lg",
           lesson.is_free_preview || accessible
-            ? "bg-success-soft text-success"
+            ? "bg-success-soft text-success-text"
             : "bg-muted text-muted-foreground",
         )}
       >
@@ -547,13 +547,13 @@ function LessonRow({
           {lesson.is_free_preview ? (
             <>
               <span>•</span>
-              <span className="font-semibold text-success">معاينة مجانية</span>
+              <span className="font-semibold text-success-text">معاينة مجانية</span>
             </>
           ) : null}
         </div>
       </div>
       {accessible ? (
-        <span className="grid size-7 place-items-center rounded-full bg-primary-soft text-primary transition group-hover:bg-primary group-hover:text-white">
+        <span className="grid size-7 place-items-center rounded-full bg-primary-soft text-primary-text transition group-hover:bg-primary group-hover:text-white">
           <Play className="size-3 fill-current" />
         </span>
       ) : (
