@@ -335,12 +335,14 @@ export function VideoPlayer({
             </span>
           </div>
 
-          <img
-            src="/images/teacher_cutout.png"
-            alt=""
-            aria-hidden
-            className="pointer-events-none absolute bottom-0 left-4 h-[78%] w-auto select-none object-contain opacity-20"
-          />
+          <span className="pointer-events-none absolute bottom-5 left-5 size-16 overflow-hidden rounded-full border border-white/25 opacity-40">
+            <img
+              src="/images/teacher/about.jpg"
+              alt=""
+              aria-hidden
+              className="size-full object-cover object-top"
+            />
+          </span>
 
           <span className="relative z-10 grid size-16 place-items-center rounded-full bg-[#F59E0B] text-[#0F172A] shadow-xl transition-transform hover:scale-105 hover:bg-[#D97706] sm:size-20">
             <Play className="ms-1 size-7 fill-current" />

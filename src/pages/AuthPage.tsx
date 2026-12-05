@@ -409,11 +409,13 @@ export function AuthPage() {
 
           <div className="relative mt-8 flex items-end justify-center">
             <div className="pointer-events-none absolute bottom-8 size-56 rounded-full bg-[radial-gradient(circle,rgba(190,18,60,0.35),transparent_65%)] blur-2xl" />
-            <img
-              src="/images/teacher_cutout.png"
-              alt="المستر — مدرّس اللغة الإنجليزية"
-              className="relative -mb-10 h-52 w-auto select-none object-contain drop-shadow-[0_24px_45px_rgba(0,0,0,0.45)] xl:h-64"
-            />
+            <div className="relative z-10 -mb-10 w-40 overflow-hidden rounded-2xl border border-white/25 bg-white/10 p-1.5 shadow-[0_24px_45px_rgba(0,0,0,0.45)] backdrop-blur-sm xl:w-48">
+              <img
+                src="/images/teacher/auth.jpg"
+                alt="المستر — مدرّس اللغة الإنجليزية"
+                className="aspect-[3/4] w-full select-none rounded-xl object-cover object-top"
+              />
+            </div>
             <div className="absolute bottom-2 start-0 rounded-xl border border-white/20 bg-white/10 px-3 py-2 backdrop-blur">
               <p className="text-xs font-bold">المستر</p>
               <p className="text-[10px] text-white/65">مدرّس اللغة الإنجليزية — الثانوية</p>
