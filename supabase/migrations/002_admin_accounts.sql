@@ -417,8 +417,10 @@ begin
     raise exception 'invalid_target';
   end if;
 
+  -- A non-null sentinel is required: the Realtime guard only reacts to a
+  -- different marker, so clearing the column would leave the device signed in.
   update public.profiles
-  set active_session_id = null
+  set active_session_id = 'revoked'
   where id = p_user_id;
 end;
 $$;

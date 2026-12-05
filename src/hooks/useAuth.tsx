@@ -49,12 +49,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [queryClient, user]);
 
   const handleConflict = useCallback(
-    async (reason: "device" | "suspended" = "device") => {
+    async (reason: "device" | "suspended" | "revoked" = "device") => {
       if (conflictRef.current) return;
       conflictRef.current = true;
       if (reason === "suspended") {
         toast.error("تم إيقاف حسابك", {
           description: "حسابك موقوف حاليًا. تواصل مع الدعم لإعادة تفعيله.",
+          duration: 9000,
+        });
+      } else if (reason === "revoked") {
+        toast.info("تم إنهاء الجلسة من الإدارة", {
+          description: "سجّل الدخول تاني عشان تكمّل من نفس المكان.",
           duration: 9000,
         });
       } else {
@@ -114,7 +119,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const unsubscribe = data.subscribeSession(user.id, (activeSessionId) => {
       if (!activeSessionId || activeSessionId === tokenRef.current) return;
-      void handleConflict(activeSessionId === "suspended" ? "suspended" : "device");
+      const reason =
+        activeSessionId === "suspended"
+          ? "suspended"
+          : activeSessionId === "revoked"
+            ? "revoked"
+            : "device";
+      void handleConflict(reason);
     });
     return unsubscribe;
   }, [user, handleConflict]);

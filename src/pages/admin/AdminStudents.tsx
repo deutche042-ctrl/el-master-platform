@@ -51,7 +51,7 @@ import {
   formatDate,
   formatNumber,
   initials,
-  isValidEgyptPhone,
+  normalizePhone,
   percent,
 } from "@/lib/utils";
 
@@ -519,7 +519,7 @@ export function AdminStudents() {
                       disabled={
                         saveProfile.isPending ||
                         !form.full_name.trim() ||
-                        !isValidEgyptPhone(form.phone)
+                        !/^[0-9]{10,15}$/.test(normalizePhone(form.phone))
                       }
                       onClick={() => selected && saveProfile.mutate(selected)}
                     >

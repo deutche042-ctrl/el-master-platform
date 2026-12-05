@@ -1011,7 +1011,7 @@ export const demoApi: PlatformApi = {
     mutateDb((inner) => {
       const profile = profileById(inner, userId);
       if (!profile) throw new Error("الطالب غير موجود.");
-      profile.active_session_id = null;
+      profile.active_session_id = "revoked";
     });
   },
 
