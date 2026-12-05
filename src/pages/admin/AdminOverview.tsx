@@ -4,14 +4,17 @@ import {
   ArrowLeft,
   BookOpen,
   Clock3,
+  FileText,
   GraduationCap,
   KeyRound,
   ListChecks,
   ShieldAlert,
+  TriangleAlert,
   Trophy,
   UserCheck,
   Users,
   UserX,
+  Video,
 } from "lucide-react";
 import { AdminHeader, AdminStat } from "@/components/admin/AdminHeader";
 import { Badge } from "@/components/ui/badge";
@@ -65,6 +68,10 @@ export function AdminOverview() {
   const { data: overview, isLoading, isError, refetch } = useQuery({
     queryKey: queryKeys.adminOverview,
     queryFn: () => data.adminOverview(),
+  });
+  const { data: gaps } = useQuery({
+    queryKey: queryKeys.adminContentGaps,
+    queryFn: () => data.adminContentGaps(),
   });
 
   if (isLoading) {
@@ -156,6 +163,84 @@ export function AdminOverview() {
         />
 
       </div>
+
+      {gaps ? (
+        <Card className="mt-4 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-bold">جاهزية المحتوى</h2>
+              <p className="mt-0.5 text-[11px] text-muted-foreground">
+                الأرقام دي بتوريك اللي لسه محتاج رفع أو تأليف قبل ما الطلبة يوصلوا له.
+              </p>
+            </div>
+            <Badge variant={gaps.pdf_missing + gaps.courses_without_quiz > 0 ? "gold" : "success"}>
+              <TriangleAlert className="size-3" />
+              {gaps.pdf_missing + gaps.courses_without_quiz > 0 ? "محتاج استكمال" : "جاهز"}
+            </Badge>
+          </div>
+
+          <div className="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-4">
+            <div className="rounded-xl border border-border bg-muted/40 p-3">
+              <span className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
+                <FileText className="size-3.5" />
+                ملخصات PDF ناقصة
+              </span>
+              <p className="mt-1 font-en text-lg font-extrabold">
+                {formatNumber(gaps.pdf_missing)}
+                <span className="text-xs font-medium text-muted-foreground">
+                  {" "}
+                  / {formatNumber(gaps.pdf_lessons)}
+                </span>
+              </p>
+            </div>
+            <div className="rounded-xl border border-border bg-muted/40 p-3">
+              <span className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
+                <Video className="size-3.5" />
+                دروس بدون فيديو
+              </span>
+              <p className="mt-1 font-en text-lg font-extrabold">
+                {formatNumber(gaps.video_missing)}
+                <span className="text-xs font-medium text-muted-foreground">
+                  {" "}
+                  / {formatNumber(gaps.video_lessons)}
+                </span>
+              </p>
+            </div>
+            <div className="rounded-xl border border-border bg-muted/40 p-3">
+              <span className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
+                <ListChecks className="size-3.5" />
+                كورسات بدون كويز
+              </span>
+              <p className="mt-1 font-en text-lg font-extrabold">
+                {formatNumber(gaps.courses_without_quiz)}
+                <span className="text-xs font-medium text-muted-foreground">
+                  {" "}
+                  / {formatNumber(gaps.published_courses)}
+                </span>
+              </p>
+            </div>
+            <div className="rounded-xl border border-border bg-muted/40 p-3">
+              <span className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
+                <BookOpen className="size-3.5" />
+                فيديوهات عينة
+              </span>
+              <p className="mt-1 font-en text-lg font-extrabold">
+                {formatNumber(gaps.sample_videos)}
+                <span className="text-xs font-medium text-muted-foreground"> درس</span>
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Button size="sm" asChild>
+              <Link to="/admin/courses">افتح المحتوى والدروس</Link>
+            </Button>
+            <Button size="sm" variant="outline" asChild>
+              <Link to="/admin/quizzes">بنك الأسئلة</Link>
+            </Button>
+          </div>
+        </Card>
+      ) : null}
 
       <div className="mt-4 grid gap-4 lg:grid-cols-3">
         <Card className="p-4 lg:col-span-1">
