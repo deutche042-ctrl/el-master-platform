@@ -44,13 +44,10 @@ export function CourseCover({
           <div className="hero-dots absolute inset-0 opacity-40" />
           <div className="absolute inset-0 bg-gradient-to-l from-black/25 via-transparent to-black/10" />
           <img
-            src="/images/teacher/course.jpg"
+            src="/images/teacher/cutout/course.png"
             alt=""
             aria-hidden
-            className={cn(
-              "pointer-events-none absolute bottom-0 left-0 h-full object-cover object-top [-webkit-mask-image:linear-gradient(to_right,black_55%,transparent_100%)] [mask-image:linear-gradient(to_right,black_55%,transparent_100%)]",
-              size === "card" ? "w-[46%]" : "w-[44%]",
-            )}
+            className="pointer-events-none absolute bottom-0 left-0 h-[97%] w-auto select-none object-contain drop-shadow-[0_12px_24px_rgba(0,0,0,0.45)]"
           />
         </>
       )}
@@ -137,10 +134,10 @@ export function CourseCard({
           </div>
 
           <img
-            src="/images/teacher/course.jpg"
+            src="/images/teacher/cutout/course.png"
             alt=""
             aria-hidden
-            className="pointer-events-none absolute bottom-0 left-0 h-full w-[46%] object-cover object-top [-webkit-mask-image:linear-gradient(to_right,black_55%,transparent_100%)] [mask-image:linear-gradient(to_right,black_55%,transparent_100%)]"
+            className="pointer-events-none absolute bottom-0 left-0 h-[97%] w-auto select-none object-contain drop-shadow-[0_12px_24px_rgba(0,0,0,0.45)]"
           />
         </div>
 
