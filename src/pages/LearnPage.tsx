@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useParams, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import confetti from "canvas-confetti";
 import {
@@ -229,6 +229,15 @@ export function LearnPage() {
     : false;
   const lessonCompleted = Boolean(lessonProgress?.completed);
 
+  // Without course access the player never opens by itself. Only an explicit
+  // preview link (or a single lesson granted by a code) may open a lesson.
+  const hasGrantedLesson = outlineLessons.some(
+    (lesson) => lesson.can_open && !lesson.is_free_preview,
+  );
+  if (detail && !unlocked && !requestedId && !hasGrantedLesson) {
+    return <Navigate to={`/courses/${detail.id}`} replace />;
+  }
+
   return (
     <div>
       <div className="sticky top-16 z-30 border-b border-border bg-background/85 backdrop-blur-xl sm:top-[4.5rem]">
@@ -286,6 +295,9 @@ export function LearnPage() {
                       </span>
                       {activeLesson.is_free_preview && !unlocked ? (
                         <Badge variant="success">معاينة مجانية</Badge>
+                      ) : null}
+                      {detail.is_admin ? (
+                        <Badge variant="gold">دخول أدمن — كل الدروس مفتوحة</Badge>
                       ) : null}
                     </div>
                     <h1 className="mt-2 text-balance text-xl font-bold leading-snug sm:text-2xl">
