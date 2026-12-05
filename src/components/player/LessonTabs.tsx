@@ -34,7 +34,7 @@ export function LessonTabs({
   completing?: boolean;
 }) {
   const { user } = useAuth();
-  const notesKey = `fluenta.notes.${user?.id ?? "guest"}.${lesson.id}`;
+  const notesKey = `elmestar.notes.${user?.id ?? "guest"}.${lesson.id}`;
   const [notes, setNotes] = useState("");
   const [savedAt, setSavedAt] = useState<string | null>(null);
 

@@ -259,7 +259,7 @@ export function AdminCodes() {
         action={
           <Button
             variant="outline"
-            onClick={() => exportCodes(filtered, `elmaster-codes-${Date.now()}.csv`)}
+            onClick={() => exportCodes(filtered, `elmestar-codes-${Date.now()}.csv`)}
             disabled={!filtered.length}
           >
             <Download />
@@ -484,7 +484,7 @@ export function AdminCodes() {
                   onClick={() =>
                     exportCodes(
                       generated.map((row) => ({ ...row, target_label: generatedTarget })),
-                      `elmaster-batch-${Date.now()}.csv`,
+                      `elmestar-batch-${Date.now()}.csv`,
                     )
                   }
                 >

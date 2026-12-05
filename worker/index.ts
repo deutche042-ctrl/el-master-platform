@@ -23,7 +23,7 @@ app.use("*", async (c, next) => {
 app.get("/api/health", (c) =>
   c.json({
     ok: true,
-    service: "elmaster-edge",
+    service: "elmestar-edge",
     ts: new Date().toISOString(),
   }),
 );

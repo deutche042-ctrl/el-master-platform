@@ -18,7 +18,7 @@ const SAMPLE_VIDEO_B =
   "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4";
 const SAMPLE_VIDEO_C =
   "https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/720/Big_Buck_Bunny_720_10s_1MB.mp4";
-const SAMPLE_PDF = "/samples/unit-1-summary.pdf";
+const SAMPLE_PDF: string | null = null;
 
 interface LessonSeed extends Omit<Lesson, "module_id" | "sort_order"> {
   sort_order?: number;
@@ -1331,16 +1331,16 @@ export function buildSeedDatabase(): DemoDatabase {
     lessonGrants: [],
     gradeGrants: [],
     passwords: {
-      "admin@elmaster.app": "elmaster123",
-      "student@elmaster.app": "elmaster123",
+      "admin@elmestar.app": "elmestar123",
+      "student@elmestar.app": "elmestar123",
     },
     emails: {
-      "u-admin": "admin@elmaster.app",
-      "u-student": "student@elmaster.app",
+      "u-admin": "admin@elmestar.app",
+      "u-student": "student@elmestar.app",
       ...Object.fromEntries(
         LEADERBOARD_STUDENTS.map((student) => [
           student.id,
-          `${student.id}@elmaster.app`,
+          `${student.id}@elmestar.app`,
         ]),
       ),
     },
@@ -1348,19 +1348,19 @@ export function buildSeedDatabase(): DemoDatabase {
 }
 
 export const DEMO_LOGINS = [
-  { label: "طالب تجريبي", email: "student@elmaster.app", password: "elmaster123" },
-  { label: "مدير المنصة", email: "admin@elmaster.app", password: "elmaster123" },
+  { label: "طالب تجريبي", email: "student@elmestar.app", password: "elmestar123" },
+  { label: "مدير المنصة", email: "admin@elmestar.app", password: "elmestar123" },
 ];
 
 export const DEMO_CODES = ["ENG-DEMO-2026", "ENG-PLUS-2026", "ENG-GOLD-2026"];
 
 export const DEMO_ACCOUNT_EMAILS: Record<string, string> = {
-  "u-admin": "admin@elmaster.app",
-  "u-student": "student@elmaster.app",
+  "u-admin": "admin@elmestar.app",
+  "u-student": "student@elmestar.app",
 };
 
 export const DEMO_STUDENT_EMAILS: Record<string, string> = Object.fromEntries(
-  LEADERBOARD_STUDENTS.map((student) => [student.id, `${student.id}@elmaster.app`]),
+  LEADERBOARD_STUDENTS.map((student) => [student.id, `${student.id}@elmestar.app`]),
 );
 
 export const COURSE_SEED = COURSES;

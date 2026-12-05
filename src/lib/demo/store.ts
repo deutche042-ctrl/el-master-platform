@@ -3,9 +3,9 @@ import type { Profile } from "@/types/database";
 
 export type { DemoDatabase } from "@/lib/demo/seed";
 
-const DB_KEY = "fluenta.demo.db.v6";
-const SESSION_KEY = "fluenta.demo.session.v1";
-export const DB_EVENT = "fluenta:db-updated";
+const DB_KEY = "elmestar.demo.db.v1";
+const SESSION_KEY = "elmestar.demo.session.v1";
+export const DB_EVENT = "elmestar:db-updated";
 
 export interface DemoSession {
   profileId: string;
