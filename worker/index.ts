@@ -35,26 +35,42 @@ app.get("/api/health", (c) =>
  * the client bundle or shareable indefinitely.
  */
 app.post("/api/video/sign", async (c) => {
-  let body: { provider?: VideoProvider; ref?: string; userId?: string };
+  let body: {
+    provider?: VideoProvider;
+    ref?: string;
+    userId?: string;
+    lessonId?: string;
+  };
   try {
     body = await c.req.json();
   } catch {
     return c.json({ error: "invalid_json" }, 400);
   }
 
-  const provider = body.provider;
-  const ref = (body.ref ?? "").trim();
-
-  if (!provider || !ref) {
-    return c.json({ error: "missing_provider_or_ref" }, 400);
-  }
-
-  const viewer = await verifyViewer(c.req.header("Authorization"), c.env);
+  const authorization = c.req.header("Authorization");
+  const viewer = await verifyViewer(authorization, c.env);
   if (!viewer) {
     return c.json({ error: "unauthorized" }, 401);
   }
   if (body.userId && body.userId !== viewer.id) {
     return c.json({ error: "user_mismatch" }, 403);
+  }
+
+  let provider = body.provider;
+  let ref = (body.ref ?? "").trim();
+
+  // When the player names a lesson, the server reads the media reference from
+  // the lesson row itself. RLS only exposes lessons the viewer may open, so a
+  // student cannot ask us to sign a lesson they do not own.
+  if (body.lessonId) {
+    const lesson = await fetchLesson(body.lessonId, authorization, c.env);
+    if (!lesson) return c.json({ error: "forbidden" }, 403);
+    provider = lesson.video_provider;
+    ref = (lesson.video_ref ?? "").trim();
+  }
+
+  if (!provider || !ref) {
+    return c.json({ error: "missing_provider_or_ref" }, 400);
   }
 
   if (provider === "youtube_unlisted") {
@@ -104,6 +120,31 @@ app.post("/api/video/sign", async (c) => {
 });
 
 app.all("/api/*", (c) => c.json({ error: "not_found" }, 404));
+
+async function fetchLesson(
+  lessonId: string,
+  authorization: string | undefined,
+  env: Bindings,
+): Promise<{ video_provider: VideoProvider; video_ref: string | null } | null> {
+  const token = authorization?.replace(/^Bearer\s+/i, "").trim();
+  if (!token || !env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) return null;
+  if (!/^[0-9a-f-]{36}$/i.test(lessonId)) return null;
+  try {
+    const base = env.SUPABASE_URL.replace(/\/$/, "");
+    const response = await fetch(
+      `${base}/rest/v1/lessons?id=eq.${lessonId}&select=video_provider,video_ref`,
+      { headers: { apikey: env.SUPABASE_ANON_KEY, Authorization: `Bearer ${token}` } },
+    );
+    if (!response.ok) return null;
+    const rows = (await response.json()) as Array<{
+      video_provider: VideoProvider;
+      video_ref: string | null;
+    }>;
+    return rows[0] ?? null;
+  } catch {
+    return null;
+  }
+}
 
 async function verifyViewer(
   authorization: string | undefined,

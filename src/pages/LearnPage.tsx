@@ -381,6 +381,7 @@ export function LearnPage() {
                       watermarkName={user?.full_name ?? "طالب"}
                       watermarkPhone={user?.phone ?? ""}
                       userId={user?.id}
+                      lessonId={bundle.lesson.id}
                       initialPosition={lessonProgress?.last_position_seconds ?? 0}
                       onProgress={(position) => void handleVideoProgress(position)}
                       onEnded={() => void handleComplete()}
@@ -618,6 +619,34 @@ function SidebarLesson({
 }
 
 function PdfStage({ url, title }: { url: string | null; title: string }) {
+  const [src, setSrc] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    let alive = true;
+    setFailed(false);
+    if (!url) {
+      setSrc(null);
+      return;
+    }
+    if (!url.startsWith("storage://")) {
+      setSrc(url);
+      return;
+    }
+    setLoading(true);
+    setSrc(null);
+    data
+      .getMediaUrl(url)
+      .then((resolved) => alive && setSrc(resolved))
+      .catch(() => alive && setFailed(true))
+      .finally(() => alive && setLoading(false));
+    return () => {
+      alive = false;
+    };
+  }, [url, attempt]);
+
   if (!url) {
     return (
       <Card className="grid aspect-video place-items-center p-8 text-center">
@@ -628,6 +657,26 @@ function PdfStage({ url, title }: { url: string | null; title: string }) {
       </Card>
     );
   }
+
+  if (loading) {
+    return <Skeleton className="aspect-video w-full rounded-2xl" />;
+  }
+
+  if (failed || !src) {
+    return (
+      <Card className="grid aspect-video place-items-center p-8 text-center">
+        <div>
+          <FileText className="mx-auto size-8 text-muted-foreground" />
+          <p className="mt-3 text-sm font-semibold">تعذّر فتح الملخص</p>
+          <p className="mt-1 text-xs text-muted-foreground">جرّب تحميله أو أعد المحاولة.</p>
+          <Button className="mt-4" size="sm" onClick={() => setAttempt((value) => value + 1)}>
+            إعادة المحاولة
+          </Button>
+        </div>
+      </Card>
+    );
+  }
+
   return (
     <div className="overflow-hidden rounded-2xl border border-border bg-card">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-4">
@@ -637,29 +686,24 @@ function PdfStage({ url, title }: { url: string | null; title: string }) {
           </span>
           <div>
             <p className="text-xs font-bold">ملخص الدرس PDF</p>
-            <p className="text-[10px] text-muted-foreground">{title}</p>
+            <p className="text-[11px] text-muted-foreground">{title}</p>
           </div>
         </div>
         <div className="flex gap-2">
           <Button variant="outline" size="sm" asChild>
-            <a href={url} target="_blank" rel="noreferrer">
+            <a href={src} target="_blank" rel="noreferrer">
               <ExternalLink />
               فتح
             </a>
           </Button>
           <Button size="sm" asChild>
-            <a href={url} download target="_blank" rel="noreferrer">
+            <a href={src} download target="_blank" rel="noreferrer">
               تحميل
             </a>
           </Button>
         </div>
       </div>
-      <iframe
-        src={url}
-        title={title}
-        className="h-[58vh] w-full bg-white"
-        loading="lazy"
-      />
+      <iframe src={src} title={title} className="h-[58vh] w-full bg-white" />
     </div>
   );
 }

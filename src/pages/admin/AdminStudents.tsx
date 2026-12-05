@@ -334,7 +334,7 @@ export function AdminStudents() {
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder="ابحث بالاسم أو رقم الموبايل..."
                 aria-label="ابحث عن طالب بالاسم أو رقم الموبايل"
-                className="h-9 pe-9 text-xs"
+                className="h-9 pe-9"
               />
             </div>
             <Select
@@ -517,7 +517,7 @@ export function AdminStudents() {
                       onChange={(event) =>
                         setForm((current) => ({ ...current, full_name: event.target.value }))
                       }
-                      className="h-10 text-xs"
+                      className="h-10"
                     />
                   </div>
                   <div className="space-y-1.5">
@@ -529,7 +529,7 @@ export function AdminStudents() {
                       onChange={(event) =>
                         setForm((current) => ({ ...current, phone: event.target.value }))
                       }
-                      className="h-10 text-xs"
+                      className="h-10"
                     />
                   </div>
                   <div className="space-y-1.5">
@@ -543,7 +543,7 @@ export function AdminStudents() {
                         }))
                       }
                     >
-                      <SelectTrigger className="h-10 text-xs">
+                      <SelectTrigger className="h-10">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -722,7 +722,7 @@ export function AdminStudents() {
                     onChange={(event) => setTempPassword(event.target.value)}
                     placeholder="كلمة مرور مؤقتة (8 أحرف على الأقل)"
                     dir="ltr"
-                    className="h-9 flex-1 font-en text-xs"
+                    className="h-9 flex-1 font-en"
                   />
                   <Button
                     size="sm"

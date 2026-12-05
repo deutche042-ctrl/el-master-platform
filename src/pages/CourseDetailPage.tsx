@@ -53,7 +53,12 @@ const lessonIcons = {
 export function CourseDetailPage() {
   const { courseId } = useParams<{ courseId: string }>();
   const { user } = useAuth();
-  const { data: detail, isLoading } = useCourseDetail(courseId, user?.id ?? null);
+  const {
+    data: detail,
+    isLoading,
+    isError: detailFailed,
+    refetch: refetchDetail,
+  } = useCourseDetail(courseId, user?.id ?? null);
   const { data: allCourses = [] } = useCourses();
   const { data: allStats = [] } = useCourseStats();
   const { data: enrollments = [] } = useMyEnrollments(user?.id);
@@ -80,6 +85,19 @@ export function CourseDetailPage() {
           </div>
           <Skeleton className="h-96 w-full" />
         </div>
+      </div>
+    );
+  }
+
+  if (detailFailed) {
+    return (
+      <div className="container-page py-16">
+        <EmptyState
+          icon={BookOpen}
+          title="تعذّر تحميل الكورس"
+          description="حصلت مشكلة في الاتصال. جرّب تاني بعد لحظات."
+          action={<Button onClick={() => void refetchDetail()}>إعادة المحاولة</Button>}
+        />
       </div>
     );
   }

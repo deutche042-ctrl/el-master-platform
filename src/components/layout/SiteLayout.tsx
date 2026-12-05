@@ -12,7 +12,7 @@ export function SiteLayout() {
         <Outlet />
       </main>
       <Footer />
-      {pathname.startsWith("/learn") ? null : <SupportFab />}
+      {/^\/(learn|dashboard|admin)/.test(pathname) ? null : <SupportFab />}
     </div>
   );
 }
