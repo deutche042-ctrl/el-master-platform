@@ -207,6 +207,12 @@ export const remoteApi: PlatformApi = {
     await client.auth.signOut({ scope: "local" });
   },
 
+  async updatePassword(password) {
+    const client = requireClient();
+    const result = await client.auth.updateUser({ password });
+    if (result.error) fail(result.error.message);
+  },
+
   async updateProfile(patch) {
     const client = requireClient();
     const result = await client.rpc("update_my_profile", {

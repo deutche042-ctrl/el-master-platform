@@ -10,6 +10,7 @@ import {
   Layers,
   Loader2,
   LogOut,
+  MessageCircle,
   Phone,
   Save,
   Search,
@@ -55,6 +56,7 @@ import {
   initials,
   normalizePhone,
   percent,
+  whatsappUrl,
 } from "@/lib/utils";
 
 type GradeFilter = "all" | "1" | "2" | "3";
@@ -114,6 +116,13 @@ export function AdminStudents() {
   const [statusArmed, setStatusArmed] = useState(false);
   const [tempPassword, setTempPassword] = useState("");
   const [lastPassword, setLastPassword] = useState("");
+
+  const generatePassword = () => {
+    const alphabet =
+      "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
+    const bytes = crypto.getRandomValues(new Uint8Array(12));
+    return Array.from(bytes, (byte) => alphabet[byte % alphabet.length]).join("");
+  };
 
   useEffect(() => {
     if (!detail) return;
@@ -703,8 +712,9 @@ export function AdminStudents() {
                   كلمة المرور
                 </h3>
                 <p className="mt-1 text-[10px] leading-relaxed text-muted-foreground">
-                  كلمات المرور مشفّرة ومحدش يقدر يشوفها — لا أنت ولا أي حد. اكتب كلمة مرور
-                  مؤقتة وابعتها للطالب على واتساب، وهيتقفل أي جهاز مفتوح عليه.
+                  كلمات المرور متخزنة مشفّرة (Hash) ومستحيل استرجاعها — لا أنت ولا أي حد.
+                  لكن تقدر تحط كلمة مرور مؤقتة جديدة في ثانية (زر «توليد»)، وتبعتها
+                  للطالب على واتساب، وأي جهاز مفتوح عليه هيتقفل فورًا.
                 </p>
                 <div className="mt-2 flex flex-col gap-2 sm:flex-row">
                   <Input
@@ -714,6 +724,14 @@ export function AdminStudents() {
                     dir="ltr"
                     className="h-9 flex-1 font-en text-xs"
                   />
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    type="button"
+                    onClick={() => setTempPassword(generatePassword())}
+                  >
+                    توليد
+                  </Button>
                   <Button
                     size="sm"
                     disabled={tempPassword.length < 8 || resetPassword.isPending}
@@ -733,17 +751,34 @@ export function AdminStudents() {
                     <span className="font-en text-[11px] font-bold" dir="ltr">
                       {lastPassword}
                     </span>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => {
-                        void navigator.clipboard.writeText(lastPassword);
-                        toast.success("تم نسخ كلمة المرور");
-                      }}
-                    >
-                      <Copy />
-                      نسخ
-                    </Button>
+                    <div className="flex items-center gap-1">
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => {
+                          void navigator.clipboard.writeText(lastPassword);
+                          toast.success("تم نسخ كلمة المرور");
+                        }}
+                      >
+                        <Copy />
+                        نسخ
+                      </Button>
+                      <Button size="sm" variant="outline" asChild>
+                        <a
+                          href={whatsappUrl(
+                            detail.profile.phone
+                              .replace(/\D/g, "")
+                              .replace(/^0/, "20"),
+                            `السلام عليكم ${detail.profile.full_name}، تم تعيين كلمة مرور مؤقتة لحسابك على منصة المستر: ${lastPassword}\nسجّل من https://elmestar.deutche042.workers.dev/auth وغيّرها بعد الدخول.`,
+                          )}
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          <MessageCircle />
+                          واتساب
+                        </a>
+                      </Button>
+                    </div>
                   </div>
                 ) : null}
               </section>
