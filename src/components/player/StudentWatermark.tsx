@@ -22,7 +22,10 @@ function mulberry32(seed: number) {
 
 function maskPhone(phone: string) {
   const digits = phone.replace(/\D/g, "");
-  if (digits.length < 8) return phone;
+  if (digits.length < 4) return phone;
+  if (digits.length < 11) {
+    return `${"•".repeat(digits.length - 4)}${digits.slice(-4)}`;
+  }
   return `${digits.slice(0, 3)}****${digits.slice(-4)}`;
 }
 
@@ -44,7 +47,10 @@ export function StudentWatermark({
 
   const maskedPhone = maskPhone(phone);
   const label = maskedPhone ? `${name} • ${maskedPhone}` : name;
-  const seed = useMemo(() => hashSeed(`${name}|${lessonKey}`), [name, lessonKey]);
+  const seed = useMemo(
+    () => hashSeed(`${name}|${phone}|${lessonKey}`),
+    [name, phone, lessonKey],
+  );
 
   useEffect(() => {
     const host = hostRef.current;
@@ -158,6 +164,14 @@ export function StudentWatermark({
 
     start();
 
+    const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const onMotionChange = () => {
+      animation?.cancel();
+      animation = null;
+      start();
+    };
+    motionQuery.addEventListener("change", onMotionChange);
+
     const observer = new ResizeObserver(() => {
       window.clearTimeout(resizeTimer);
       resizeTimer = window.setTimeout(() => {
@@ -169,6 +183,7 @@ export function StudentWatermark({
     observer.observe(host);
 
     return () => {
+      motionQuery.removeEventListener("change", onMotionChange);
       observer.disconnect();
       window.clearTimeout(resizeTimer);
       animation?.cancel();
