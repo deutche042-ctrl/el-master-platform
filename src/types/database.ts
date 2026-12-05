@@ -157,6 +157,8 @@ export interface CourseDetail extends Course {
   enrolled: boolean;
   has_access: boolean;
   is_admin: boolean;
+  blocked?: boolean;
+  blocked_reason?: string | null;
   stats: { total_lessons: number; total_minutes: number };
 }
 
@@ -235,6 +237,17 @@ export interface AdminOverviewRecentAttempt {
   score: number;
   total_questions: number;
   completed_at: string;
+}
+
+export interface AdminContentGaps {
+  pdf_lessons: number;
+  pdf_missing: number;
+  video_lessons: number;
+  video_missing: number;
+  sample_videos: number;
+  published_courses: number;
+  courses_without_quiz: number;
+  courses_without_preview: number;
 }
 
 export interface AdminOverview {

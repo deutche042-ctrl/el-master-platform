@@ -1,6 +1,7 @@
 import type {
   AdminModule,
   AdminOverview,
+  AdminContentGaps,
   AdminQuiz,
   AdminStudentDetail,
   AdminStudentPatch,
@@ -81,6 +82,7 @@ export interface PlatformApi {
   listCourseStats(): Promise<CourseStat[]>;
   getCourseDetail(courseId: string, userId: string | null): Promise<CourseDetail | null>;
   getMyEnrollments(userId: string): Promise<EnrollmentWithCourse[]>;
+  getMyLapsedEnrollments(userId: string): Promise<EnrollmentWithCourse[]>;
   getEnrollment(userId: string, courseId: string): Promise<Enrollment | null>;
   redeemCode(code: string): Promise<RedeemResult>;
 
@@ -121,6 +123,7 @@ export interface PlatformApi {
   adminListStudents(): Promise<StudentSummary[]>;
   adminStudentDetail(userId: string): Promise<AdminStudentDetail>;
   adminOverview(): Promise<AdminOverview>;
+  adminContentGaps(): Promise<AdminContentGaps>;
   adminSetStudentStatus(
     userId: string,
     status: AccountStatus,

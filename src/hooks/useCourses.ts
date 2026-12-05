@@ -7,6 +7,7 @@ export const queryKeys = {
   courseStats: ["course-stats"] as const,
   course: (courseId: string) => ["course", courseId] as const,
   enrollments: (userId: string) => ["enrollments", userId] as const,
+  lapsedEnrollments: (userId: string) => ["lapsed-enrollments", userId] as const,
   progress: (userId: string) => ["progress", userId] as const,
   attempts: (userId: string) => ["attempts", userId] as const,
   leaderboard: (grade?: number) => ["leaderboard", grade ?? "all"] as const,
@@ -16,6 +17,7 @@ export const queryKeys = {
   adminStudents: ["admin-students"] as const,
   adminStudent: (userId: string) => ["admin-student", userId] as const,
   adminOverview: ["admin-overview"] as const,
+  adminContentGaps: ["admin-content-gaps"] as const,
   adminQuizzes: ["admin-quizzes"] as const,
   adminQuestions: (quizId: string) => ["admin-questions", quizId] as const,
 };
@@ -51,8 +53,15 @@ export function useMyEnrollments(userId: string | undefined) {
   });
 }
 
-export function useMyProgress(userId: string | undefined) {
+export function useMyLapsedEnrollments(userId: string | undefined) {
   return useQuery({
+    queryKey: queryKeys.lapsedEnrollments(userId ?? ""),
+    queryFn: () => data.getMyLapsedEnrollments(userId as string),
+    enabled: Boolean(userId),
+  });
+}
+
+export function useMyProgress(userId: string | undefined) {  return useQuery({
     queryKey: queryKeys.progress(userId ?? ""),
     queryFn: () => data.getMyProgress(userId as string),
     enabled: Boolean(userId),

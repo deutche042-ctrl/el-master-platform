@@ -127,8 +127,14 @@ export function CourseDetailPage() {
   const pdfCount = lessons.filter((lesson) => lesson.lesson_type === "pdf").length;
   const previewCount = lessons.filter((lesson) => lesson.is_free_preview).length;
   const unlocked =
-    detail.is_free || detail.enrolled || detail.is_admin || detail.has_access;
+    !detail.blocked &&
+    (detail.is_free || detail.enrolled || detail.is_admin || detail.has_access);
   const previewLesson = lessons.find((lesson) => lesson.is_free_preview) ?? null;
+  const blocked = Boolean(detail.blocked);
+  const blockedHref = whatsappUrl(
+    SUPPORT_WHATSAPP,
+    `السلام عليكم، حسابي ممنوع من كورس: ${detail.title}`,
+  );
   const related = allCourses
     .filter((course) => course.grade_level === detail.grade_level && course.id !== detail.id)
     .slice(0, 3);
@@ -195,6 +201,21 @@ export function CourseDetailPage() {
                 {detail.description}
               </p>
 
+              {blocked ? (
+                <div className="mt-4 rounded-xl border border-danger/30 bg-danger/5 p-3 text-xs leading-relaxed text-danger">
+                  حسابك موقوف من الكورس ده من إدارة المنصة. لو ده حصل بالغلط،{" "}
+                  <a
+                    href={blockedHref}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-bold underline decoration-dotted"
+                  >
+                    كلّم الدعم على واتساب
+                  </a>
+                  .
+                </div>
+              ) : null}
+
               <div className="mt-6 flex flex-wrap gap-x-5 gap-y-2.5 text-xs text-muted-foreground">
                 <span className="inline-flex items-center gap-1.5">
                   <Layers className="size-4 text-primary-text" />
@@ -231,13 +252,20 @@ export function CourseDetailPage() {
                       <ArrowLeft />
                     </Link>
                   </Button>
+                ) : blocked ? (
+                  <Button size="lg" variant="outline" asChild>
+                    <a href={blockedHref} target="_blank" rel="noreferrer">
+                      <MessageCircle className="text-success-text" />
+                      تم منعك من الكورس — كلّم الدعم
+                    </a>
+                  </Button>
                 ) : (
                   <Button size="lg" variant="gold" onClick={() => setRedeemOpen(true)}>
                     <KeyRound />
                     اشترك في الكورس
                   </Button>
                 )}
-                {!unlocked && previewLesson ? (
+                {!unlocked && !blocked && previewLesson ? (
                   <Button size="lg" variant="outline" asChild>
                     <Link
                       to={`/learn/${detail.id}?lesson=${previewLesson.id}`}
@@ -440,6 +468,13 @@ export function CourseDetailPage() {
                       <Play />
                       {detail.enrolled ? "كمّل التعلّم" : "ابدأ التعلّم"}
                     </Link>
+                  </Button>
+                ) : blocked ? (
+                  <Button className="mt-4 w-full" size="lg" variant="outline" asChild>
+                    <a href={blockedHref} target="_blank" rel="noreferrer">
+                      <MessageCircle className="text-success-text" />
+                      تم منعك من الكورس — كلّم الدعم
+                    </a>
                   </Button>
                 ) : (
                   <Button
