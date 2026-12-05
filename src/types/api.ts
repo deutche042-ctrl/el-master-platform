@@ -1,0 +1,114 @@
+import type {
+  AdminModule,
+  AdminQuiz,
+  AttemptResult,
+  AuthUser,
+  CodeWithMeta,
+  Course,
+  CourseDetail,
+  Enrollment,
+  EnrollmentCode,
+  EnrollmentWithCourse,
+  LeaderboardEntry,
+  Lesson,
+  LessonBundle,
+  LessonProgress,
+  Module,
+  Profile,
+  Question,
+  Quiz,
+  QuizAttempt,
+  RedeemResult,
+  SignUpInput,
+  SignUpResult,
+  StudentSummary,
+  CourseStat,
+  QuizLessonOption,
+} from "@/types/database";
+
+export type { AdminQuiz };
+
+export interface CourseFilters {
+  grade?: number;
+  type?: string;
+  includeUnpublished?: boolean;
+}
+
+export interface GenerateCodesInput {
+  course_id: string;
+  quantity: number;
+  batch_name: string;
+  expires_at?: string | null;
+}
+
+export interface ProgressInput {
+  lesson_id: string;
+  completed: boolean;
+  last_position_seconds: number;
+}
+
+export interface PlatformApi {
+  mode: "demo" | "live";
+
+  getCurrentUser(): Promise<AuthUser | null>;
+  onAuthChange(callback: (user: AuthUser | null) => void): () => void;
+  signIn(email: string, password: string): Promise<AuthUser>;
+  signUp(input: SignUpInput): Promise<SignUpResult>;
+  signOut(): Promise<void>;
+  updateProfile(patch: {
+    full_name?: string;
+    phone?: string;
+    grade_level?: number;
+  }): Promise<AuthUser>;
+  setActiveSession(profileId: string, sessionId: string): Promise<void>;
+  subscribeSession(
+    profileId: string,
+    callback: (activeSessionId: string | null) => void,
+  ): () => void;
+
+  listCourses(filters?: CourseFilters): Promise<Course[]>;
+  listCourseStats(): Promise<CourseStat[]>;
+  getCourseDetail(courseId: string, userId: string | null): Promise<CourseDetail | null>;
+  getMyEnrollments(userId: string): Promise<EnrollmentWithCourse[]>;
+  getEnrollment(userId: string, courseId: string): Promise<Enrollment | null>;
+  redeemCode(code: string): Promise<RedeemResult>;
+
+  getLessonBundle(lessonId: string): Promise<LessonBundle | null>;
+  getMyProgress(userId: string): Promise<LessonProgress[]>;
+  saveProgress(input: ProgressInput): Promise<LessonProgress>;
+  getMyAttempts(userId: string): Promise<QuizAttempt[]>;
+  submitQuizAttempt(
+    quizId: string,
+    answers: Record<string, number | null>,
+  ): Promise<AttemptResult>;
+  getLeaderboard(grade?: number): Promise<LeaderboardEntry[]>;
+
+  adminListCourses(): Promise<Course[]>;
+  adminSaveCourse(course: Partial<Course> & { id?: string }): Promise<Course>;
+  adminDeleteCourse(courseId: string): Promise<void>;
+  adminGetCourseContent(courseId: string): Promise<AdminModule[]>;
+  adminSaveModule(module: Partial<Module> & { id?: string }): Promise<Module>;
+  adminDeleteModule(moduleId: string): Promise<void>;
+  adminSaveLesson(lesson: Partial<Lesson> & { id?: string }): Promise<Lesson>;
+  adminDeleteLesson(lessonId: string): Promise<void>;
+
+  adminListCodes(): Promise<CodeWithMeta[]>;
+  adminGenerateCodes(input: GenerateCodesInput): Promise<EnrollmentCode[]>;
+  adminDeleteCode(codeId: string): Promise<void>;
+
+  adminListStudents(): Promise<StudentSummary[]>;
+  adminSetEnrollment(
+    userId: string,
+    courseId: string,
+    active: boolean,
+  ): Promise<void>;
+
+  adminListQuizzes(): Promise<AdminQuiz[]>;
+  adminListQuizLessons(): Promise<QuizLessonOption[]>;
+  adminSaveQuiz(quiz: Partial<Quiz> & { id?: string }): Promise<Quiz>;
+  adminListQuestions(quizId: string): Promise<Question[]>;
+  adminSaveQuestion(question: Partial<Question> & { id?: string }): Promise<Question>;
+  adminDeleteQuestion(questionId: string): Promise<void>;
+}
+
+export type { Enrollment, EnrollmentCode, Profile, Question, Quiz, StudentSummary };

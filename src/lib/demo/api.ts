@@ -1,0 +1,994 @@
+import type { PlatformApi } from "@/types/api";
+import type {
+  AdminQuiz,
+  AuthUser,
+  CodeWithMeta,
+  Course,
+  CourseDetail,
+  Enrollment,
+  EnrollmentCode,
+  EnrollmentWithCourse,
+  Lesson,
+  LessonBundle,
+  LessonProgress,
+  LeaderboardEntry,
+  Module,
+  Profile,
+  PublicQuestion,
+  Question,
+  Quiz,
+  QuizAttempt,
+  RedeemResult,
+  SignUpInput,
+  SignUpResult,
+  StudentSummary,
+} from "@/types/database";
+import {
+  clearStoredSession,
+  mutateDb,
+  profileById,
+  readDb,
+  readSession,
+  subscribeDb,
+  writeSession,
+  writeDb,
+  type DemoDatabase,
+} from "@/lib/demo/store";
+import { uid } from "@/lib/utils";
+import type { GenerateCodesInput, ProgressInput } from "@/types/api";
+import { DEMO_ACCOUNT_EMAILS } from "@/lib/demo/seed";
+
+const now = () => new Date().toISOString();
+
+const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+function unauthorized(message = "سجّل الدخول الأول عشان تكمل."): never {
+  throw new Error(message);
+}
+
+function currentDbUser(db: DemoDatabase): AuthUser {
+  const session = readSession();
+  if (!session) unauthorized();
+  const profile = profileById(db, session.profileId);
+  if (!profile) unauthorized();
+  return { ...profile, email: session.email };
+}
+
+function requireAdmin(db: DemoDatabase): AuthUser {
+  const user = currentDbUser(db);
+  if (user.role !== "admin") throw new Error("غير مصرح لك بهذا الإجراء.");
+  return user;
+}
+
+function isActiveEnrollment(enrollment: Enrollment): boolean {
+  if (enrollment.status !== "active") return false;
+  if (enrollment.expires_at && new Date(enrollment.expires_at) < new Date()) return false;
+  return true;
+}
+
+function hasAccess(db: DemoDatabase, course: Course, user: AuthUser | null): boolean {
+  if (user?.role === "admin") return true;
+  if (course.is_free) return true;
+  if (!user) return false;
+  return db.enrollments.some(
+    (enrollment) =>
+      enrollment.user_id === user.id &&
+      enrollment.course_id === course.id &&
+      isActiveEnrollment(enrollment),
+  );
+}
+
+function lessonsOfCourse(db: DemoDatabase, courseId: string): Lesson[] {
+  const moduleIds = new Set(
+    db.modules.filter((module) => module.course_id === courseId).map((module) => module.id),
+  );
+  return db.lessons.filter((lesson) => moduleIds.has(lesson.module_id));
+}
+
+function deleteLessonsCascade(db: DemoDatabase, lessonIds: Set<string>) {
+  const quizIds = new Set(
+    db.quizzes.filter((quiz) => lessonIds.has(quiz.lesson_id)).map((quiz) => quiz.id),
+  );
+  db.quizzes = db.quizzes.filter((quiz) => !quizIds.has(quiz.id));
+  db.questions = db.questions.filter((question) => !quizIds.has(question.quiz_id));
+  db.attempts = db.attempts.filter((attempt) => !quizIds.has(attempt.quiz_id));
+  db.lessons = db.lessons.filter((lesson) => !lessonIds.has(lesson.id));
+  db.progress = db.progress.filter((row) => !lessonIds.has(row.lesson_id));
+}
+
+function mapEnrollments(db: DemoDatabase, userId: string): EnrollmentWithCourse[] {
+  return db.enrollments
+    .filter((enrollment) => enrollment.user_id === userId && isActiveEnrollment(enrollment))
+    .map((enrollment) => {
+      const course = db.courses.find((item) => item.id === enrollment.course_id);
+      return course ? { ...enrollment, course } : null;
+    })
+    .filter((row): row is EnrollmentWithCourse => row !== null);
+}
+
+function publicQuestions(db: DemoDatabase, quizId: string): PublicQuestion[] {
+  return db.questions
+    .filter((question) => question.quiz_id === quizId)
+    .sort((a, b) => a.sort_order - b.sort_order)
+    .map(({ correct_index: _correct, explanation: _explanation, ...rest }) => rest);
+}
+
+function leaderboardFor(db: DemoDatabase, grade?: number): LeaderboardEntry[] {
+  const rows = new Map<string, { points: number; count: number; totalPct: number }>();
+  for (const attempt of db.attempts) {
+    const profile = profileById(db, attempt.user_id);
+    if (!profile || profile.role !== "student") continue;
+    if (grade && profile.grade_level !== grade) continue;
+    const percent = attempt.total_questions
+      ? (attempt.score / attempt.total_questions) * 100
+      : 0;
+    const current = rows.get(profile.id) ?? { points: 0, count: 0, totalPct: 0 };
+    current.points += Math.round(percent);
+    current.count += 1;
+    current.totalPct += percent;
+    rows.set(profile.id, current);
+  }
+  return [...rows.entries()]
+    .map(([userId, row]) => {
+      const profile = profileById(db, userId);
+      return {
+        user_id: userId,
+        full_name: profile?.full_name ?? "طالب",
+        grade_level: profile?.grade_level ?? 1,
+        points: row.points,
+        quizzes_taken: row.count,
+        average_score: Math.round(row.totalPct / Math.max(1, row.count)),
+      };
+    })
+    .sort((a, b) => b.points - a.points || b.average_score - a.average_score)
+    .slice(0, 25);
+}
+
+export const demoApi: PlatformApi = {
+  mode: "demo",
+
+  async getCurrentUser() {
+    const db = readDb();
+    const session = readSession();
+    if (!session) return null;
+    const profile = profileById(db, session.profileId);
+    if (!profile) return null;
+    return { ...profile, email: session.email };
+  },
+
+  onAuthChange(callback) {
+    const emit = async () => callback(await demoApi.getCurrentUser());
+    const unsubscribe = subscribeDb(() => void emit());
+    void emit();
+    return unsubscribe;
+  },
+
+  async signIn(email, password) {
+    const db = readDb();
+    const normalized = email.trim().toLowerCase();
+    const profileId = Object.entries(db.emails).find(
+      ([, value]) => value.toLowerCase() === normalized,
+    )?.[0];
+    if (!profileId) throw new Error("البريد الإلكتروني أو كلمة المرور غير صحيحة.");
+    if (db.passwords[normalized] !== password)
+      throw new Error("البريد الإلكتروني أو كلمة المرور غير صحيحة.");
+    const profile = profileById(db, profileId);
+    if (!profile) throw new Error("البريد الإلكتروني أو كلمة المرور غير صحيحة.");
+
+    const sessionId = uid("sess");
+    profile.active_session_id = sessionId;
+    db.passwords[normalized] = password;
+    writeDb(db);
+    writeSession({ profileId, sessionId, email: normalized, createdAt: now() });
+    return { ...profile, email: normalized };
+  },
+
+  async signUp(input: SignUpInput): Promise<SignUpResult> {
+    const email = input.email.trim().toLowerCase();
+    const phone = input.phone.trim();
+    let created: AuthUser | null = null;
+
+    mutateDb((db) => {
+      if (db.passwords[email] || Object.values(db.emails).includes(email)) {
+        throw new Error("البريد الإلكتروني مستخدم بالفعل. جرّب تسجيل الدخول.");
+      }
+      if (db.profiles.some((profile) => profile.phone === phone)) {
+        throw new Error("رقم الهاتف مسجل بالفعل. سجّل الدخول أو استخدم رقم آخر.");
+      }
+      const id = uid("u");
+      const profile: Profile = {
+        id,
+        full_name: input.full_name.trim(),
+        phone,
+        grade_level: input.grade_level,
+        role: "student",
+        active_session_id: null,
+        created_at: now(),
+      };
+      db.profiles.push(profile);
+      db.emails[id] = email;
+      db.passwords[email] = input.password;
+      const sessionId = uid("sess");
+      profile.active_session_id = sessionId;
+      writeSession({ profileId: id, sessionId, email, createdAt: now() });
+      created = { ...profile, email };
+    });
+
+    return { user: created, needsEmailConfirmation: false };
+  },
+
+  async signOut() {
+    const session = readSession();
+    if (session) {
+      mutateDb((db) => {
+        const profile = profileById(db, session.profileId);
+        if (profile && profile.active_session_id === session.sessionId) {
+          profile.active_session_id = null;
+        }
+      });
+    }
+    clearStoredSession();
+  },
+
+  async updateProfile(patch) {
+    const session = readSession();
+    if (!session) unauthorized();
+    let updated: AuthUser | null = null;
+    mutateDb((db) => {
+      const profile = profileById(db, session.profileId);
+      if (!profile) throw new Error("الحساب غير موجود.");
+      if (patch.phone) {
+        const phone = patch.phone.trim();
+        const taken = db.profiles.some(
+          (item) => item.id !== profile.id && item.phone === phone,
+        );
+        if (taken) throw new Error("رقم الهاتف مسجل بالفعل.");
+        profile.phone = phone;
+      }
+      if (patch.full_name) profile.full_name = patch.full_name.trim();
+      if (patch.grade_level) profile.grade_level = patch.grade_level as 1 | 2 | 3;
+      updated = { ...profile, email: session.email };
+    });
+    if (!updated) throw new Error("تعذّر تحديث البيانات.");
+    return updated;
+  },
+
+  async setActiveSession(profileId, sessionId) {
+    mutateDb((db) => {
+      const profile = profileById(db, profileId);
+      if (profile) profile.active_session_id = sessionId;
+    });
+  },
+
+  subscribeSession(profileId, callback) {
+    const check = () => {
+      const db = readDb();
+      callback(profileById(db, profileId)?.active_session_id ?? null);
+    };
+    const unsubscribe = subscribeDb(check);
+    check();
+    return unsubscribe;
+  },
+
+  async listCourses(filters) {
+    const db = readDb();
+    return db.courses
+      .filter((course) => filters?.includeUnpublished || course.is_published)
+      .filter((course) => !filters?.grade || course.grade_level === filters.grade)
+      .filter((course) => !filters?.type || course.course_type === filters.type)
+      .sort((a, b) => a.sort_order - b.sort_order);
+  },
+
+  async listCourseStats() {
+    const db = readDb();
+    return db.courses.map((course) => {
+      const lessons = lessonsOfCourse(db, course.id);
+      return {
+        course_id: course.id,
+        total_lessons: lessons.length,
+        total_minutes: lessons.reduce((sum, lesson) => sum + lesson.duration_minutes, 0),
+        total_quizzes: lessons.filter((lesson) => lesson.lesson_type === "quiz").length,
+      };
+    });
+  },
+
+  async getCourseDetail(courseId, userId): Promise<CourseDetail | null> {
+    const db = readDb();
+    const course = db.courses.find((item) => item.id === courseId);
+    if (!course) return null;
+    const user = userId ? profileById(db, userId) : null;
+    if (!course.is_published && user?.role !== "admin") return null;
+
+    const modules = db.modules
+      .filter((module) => module.course_id === course.id)
+      .sort((a, b) => a.sort_order - b.sort_order)
+      .map((module) => ({
+        id: module.id,
+        title: module.title,
+        sort_order: module.sort_order,
+        lessons: db.lessons
+          .filter((lesson) => lesson.module_id === module.id)
+          .sort((a, b) => a.sort_order - b.sort_order)
+          .map((lesson) => ({
+            id: lesson.id,
+            title: lesson.title,
+            lesson_type: lesson.lesson_type,
+            duration_minutes: lesson.duration_minutes,
+            is_free_preview: lesson.is_free_preview,
+            sort_order: lesson.sort_order,
+            has_quiz: db.quizzes.some((quiz) => quiz.lesson_id === lesson.id),
+            quiz_id:
+              db.quizzes.find((quiz) => quiz.lesson_id === lesson.id)?.id ?? null,
+          })),
+      }));
+
+    const enrolled = Boolean(
+      userId &&
+        db.enrollments.some(
+          (enrollment) =>
+            enrollment.user_id === userId &&
+            enrollment.course_id === course.id &&
+            isActiveEnrollment(enrollment),
+        ),
+    );
+
+    const lessons = lessonsOfCourse(db, course.id);
+    return {
+      ...course,
+      modules,
+      enrolled,
+      is_admin: user?.role === "admin",
+      stats: {
+        total_lessons: lessons.length,
+        total_minutes: lessons.reduce((sum, lesson) => sum + lesson.duration_minutes, 0),
+      },
+    };
+  },
+
+  async getMyEnrollments(userId) {
+    return mapEnrollments(readDb(), userId);
+  },
+
+  async getEnrollment(userId, courseId) {
+    const db = readDb();
+    return (
+      db.enrollments.find(
+        (enrollment) =>
+          enrollment.user_id === userId &&
+          enrollment.course_id === courseId &&
+          isActiveEnrollment(enrollment),
+      ) ?? null
+    );
+  },
+
+  async redeemCode(code): Promise<RedeemResult> {
+    const session = readSession();
+    if (!session) return { success: false, error: "unauthenticated" };
+    let result: RedeemResult = { success: false, error: "unknown" };
+    mutateDb((db) => {
+      const normalized = code.trim().toUpperCase();
+      const codeRow = db.codes.find((item) => item.code === normalized);
+      if (!codeRow) {
+        result = { success: false, error: "not_found" };
+        return;
+      }
+      if (codeRow.is_used) {
+        result = { success: false, error: "used" };
+        return;
+      }
+      if (codeRow.expires_at && new Date(codeRow.expires_at) < new Date()) {
+        result = { success: false, error: "expired" };
+        return;
+      }
+      const existing = db.enrollments.find(
+        (enrollment) =>
+          enrollment.user_id === session.profileId &&
+          enrollment.course_id === codeRow.course_id &&
+          isActiveEnrollment(enrollment),
+      );
+      if (existing) {
+        result = { success: false, error: "already_enrolled" };
+        return;
+      }
+      const revoked = db.enrollments.find(
+        (enrollment) =>
+          enrollment.user_id === session.profileId &&
+          enrollment.course_id === codeRow.course_id,
+      );
+      if (revoked) {
+        revoked.status = "active";
+        revoked.source = "code";
+        revoked.enrolled_at = now();
+      } else {
+        db.enrollments.push({
+          id: uid("e"),
+          user_id: session.profileId,
+          course_id: codeRow.course_id,
+          source: "code",
+          status: "active",
+          enrolled_at: now(),
+          expires_at: null,
+        });
+      }
+      codeRow.is_used = true;
+      codeRow.used_by = session.profileId;
+      codeRow.used_at = now();
+      result = { success: true, course_id: codeRow.course_id };
+    });
+    return result;
+  },
+
+  async getLessonBundle(lessonId): Promise<LessonBundle | null> {
+    const db = readDb();
+    const lesson = db.lessons.find((item) => item.id === lessonId);
+    if (!lesson) return null;
+    const module = db.modules.find((item) => item.id === lesson.module_id);
+    if (!module) return null;
+    const course = db.courses.find((item) => item.id === module.course_id);
+    if (!course) return null;
+    if (!course.is_published) return null;
+
+    const user = readSession() ? currentDbUser(db) : null;
+    if (!hasAccess(db, course, user) && !lesson.is_free_preview) return null;
+
+    const quizRow = db.quizzes.find((quiz) => quiz.lesson_id === lesson.id);
+    const quiz: Quiz & { questions: PublicQuestion[] } | null = quizRow
+      ? { ...quizRow, questions: publicQuestions(db, quizRow.id) }
+      : null;
+    const progress =
+      db.progress.find(
+        (row) => row.user_id === user?.id && row.lesson_id === lesson.id,
+      ) ?? null;
+
+    return { lesson, course, module_title: module.title, quiz, progress };
+  },
+
+  async getMyProgress(userId) {
+    return readDb().progress.filter((row) => row.user_id === userId);
+  },
+
+  async saveProgress(input: ProgressInput) {
+    const user = currentDbUser(readDb());
+    let saved: LessonProgress | null = null;
+    mutateDb((db) => {
+      const existing = db.progress.find(
+        (row) => row.user_id === user.id && row.lesson_id === input.lesson_id,
+      );
+      if (existing) {
+        existing.completed = existing.completed || input.completed;
+        existing.last_position_seconds = Math.max(
+          existing.last_position_seconds,
+          input.last_position_seconds,
+        );
+        existing.updated_at = now();
+        saved = existing;
+      } else {
+        const row: LessonProgress = {
+          user_id: user.id,
+          lesson_id: input.lesson_id,
+          completed: input.completed,
+          last_position_seconds: input.last_position_seconds,
+          updated_at: now(),
+        };
+        db.progress.push(row);
+        saved = row;
+      }
+    });
+    if (!saved) throw new Error("تعذّر حفظ التقدم.");
+    return saved;
+  },
+
+  async getMyAttempts(userId) {
+    return readDb()
+      .attempts.filter((attempt) => attempt.user_id === userId)
+      .sort((a, b) => +new Date(b.completed_at) - +new Date(a.completed_at));
+  },
+
+  async submitQuizAttempt(quizId, answers) {
+    const user = currentDbUser(readDb());
+    let output: { attempt: QuizAttempt; review: ReturnType<typeof buildReview> } | null = null;
+    mutateDb((db) => {
+      const quiz = db.quizzes.find((item) => item.id === quizId);
+      if (!quiz) throw new Error("الكويز غير موجود.");
+      const questions = db.questions
+        .filter((question) => question.quiz_id === quizId)
+        .sort((a, b) => a.sort_order - b.sort_order);
+      const review = buildReview(questions, answers);
+      const attempt: QuizAttempt = {
+        id: uid("a"),
+        user_id: user.id,
+        quiz_id: quizId,
+        score: review.filter((row) => row.is_correct).length,
+        total_questions: questions.length,
+        answers,
+        completed_at: now(),
+      };
+      db.attempts.push(attempt);
+      output = { attempt, review };
+    });
+    if (!output) throw new Error("تعذّر تسجيل المحاولة.");
+    return output;
+  },
+
+  async getLeaderboard(grade) {
+    return leaderboardFor(readDb(), grade);
+  },
+
+  async adminListCourses() {
+    const db = readDb();
+    requireAdmin(db);
+    return [...db.courses].sort(
+      (a, b) => a.grade_level - b.grade_level || a.sort_order - b.sort_order,
+    );
+  },
+
+  async adminSaveCourse(input) {
+    const db = readDb();
+    requireAdmin(db);
+    let saved: Course | null = null;
+    mutateDb((inner) => {
+      if (input.id) {
+        const existing = inner.courses.find((course) => course.id === input.id);
+        if (!existing) throw new Error("الكورس غير موجود.");
+        Object.assign(existing, {
+          title: input.title ?? existing.title,
+          description: input.description ?? existing.description,
+          grade_level: input.grade_level ?? existing.grade_level,
+          course_type: input.course_type ?? existing.course_type,
+          thumbnail_url: input.thumbnail_url ?? existing.thumbnail_url,
+          is_free: input.is_free ?? existing.is_free,
+          is_published: input.is_published ?? existing.is_published,
+          price_display: input.price_display ?? existing.price_display,
+          sort_order: input.sort_order ?? existing.sort_order,
+        });
+        saved = existing;
+      } else {
+        const course: Course = {
+          id: uid("c"),
+          title: input.title?.trim() || "كورس جديد",
+          description: input.description ?? "",
+          grade_level: (input.grade_level ?? 1) as 1 | 2 | 3,
+          course_type: input.course_type ?? "unit",
+          thumbnail_url: input.thumbnail_url ?? null,
+          is_free: input.is_free ?? false,
+          is_published: input.is_published ?? true,
+          price_display: input.price_display ?? null,
+          sort_order:
+            input.sort_order ??
+            Math.max(0, ...inner.courses.map((course) => course.sort_order)) + 1,
+          created_at: now(),
+        };
+        inner.courses.push(course);
+        saved = course;
+      }
+    });
+    if (!saved) throw new Error("تعذّر حفظ الكورس.");
+    return saved;
+  },
+
+  async adminDeleteCourse(courseId) {
+    const db = readDb();
+    requireAdmin(db);
+    mutateDb((inner) => {
+      const moduleIds = new Set(
+        inner.modules.filter((module) => module.course_id === courseId).map((m) => m.id),
+      );
+      const lessonIds = new Set(
+        inner.lessons.filter((lesson) => moduleIds.has(lesson.module_id)).map((l) => l.id),
+      );
+      deleteLessonsCascade(inner, lessonIds);
+      inner.modules = inner.modules.filter((module) => module.course_id !== courseId);
+      inner.courses = inner.courses.filter((course) => course.id !== courseId);
+      inner.enrollments = inner.enrollments.filter((row) => row.course_id !== courseId);
+      inner.codes = inner.codes.filter((row) => row.course_id !== courseId);
+    });
+  },
+
+  async adminGetCourseContent(courseId) {
+    const db = readDb();
+    requireAdmin(db);
+    return db.modules
+      .filter((module) => module.course_id === courseId)
+      .sort((a, b) => a.sort_order - b.sort_order)
+      .map((module) => ({
+        ...module,
+        lessons: db.lessons
+          .filter((lesson) => lesson.module_id === module.id)
+          .sort((a, b) => a.sort_order - b.sort_order),
+      }));
+  },
+
+  async adminSaveModule(input) {
+    const db = readDb();
+    requireAdmin(db);
+    let saved: Module | null = null;
+    mutateDb((inner) => {
+      if (input.id) {
+        const existing = inner.modules.find((module) => module.id === input.id);
+        if (!existing) throw new Error("الوحدة غير موجودة.");
+        existing.title = input.title ?? existing.title;
+        existing.sort_order = input.sort_order ?? existing.sort_order;
+        saved = existing;
+      } else {
+        if (!input.course_id) throw new Error("اختر الكورس أولًا.");
+        const module: Module = {
+          id: uid("m"),
+          course_id: input.course_id,
+          title: input.title?.trim() || "وحدة جديدة",
+          sort_order:
+            input.sort_order ??
+            Math.max(
+              0,
+              ...inner.modules
+                .filter((item) => item.course_id === input.course_id)
+                .map((item) => item.sort_order),
+            ) + 1,
+        };
+        inner.modules.push(module);
+        saved = module;
+      }
+    });
+    if (!saved) throw new Error("تعذّر حفظ الوحدة.");
+    return saved;
+  },
+
+  async adminDeleteModule(moduleId) {
+    const db = readDb();
+    requireAdmin(db);
+    mutateDb((inner) => {
+      const lessonIds = new Set(
+        inner.lessons
+          .filter((lesson) => lesson.module_id === moduleId)
+          .map((lesson) => lesson.id),
+      );
+      deleteLessonsCascade(inner, lessonIds);
+      inner.modules = inner.modules.filter((module) => module.id !== moduleId);
+    });
+  },
+
+  async adminSaveLesson(input) {
+    const db = readDb();
+    requireAdmin(db);
+    let saved: Lesson | null = null;
+    mutateDb((inner) => {
+      if (input.id) {
+        const existing = inner.lessons.find((lesson) => lesson.id === input.id);
+        if (!existing) throw new Error("الدرس غير موجود.");
+        const beforeType = existing.lesson_type;
+        Object.assign(existing, {
+          title: input.title ?? existing.title,
+          lesson_type: input.lesson_type ?? existing.lesson_type,
+          video_provider: input.video_provider ?? existing.video_provider,
+          video_ref: input.video_ref !== undefined ? input.video_ref : existing.video_ref,
+          pdf_url: input.pdf_url !== undefined ? input.pdf_url : existing.pdf_url,
+          duration_minutes: input.duration_minutes ?? existing.duration_minutes,
+          is_free_preview: input.is_free_preview ?? existing.is_free_preview,
+          sort_order: input.sort_order ?? existing.sort_order,
+        });
+        if (beforeType === "quiz" && existing.lesson_type !== "quiz") {
+          const quiz = inner.quizzes.find((item) => item.lesson_id === existing.id);
+          if (quiz) {
+            inner.questions = inner.questions.filter((q) => q.quiz_id !== quiz.id);
+            inner.attempts = inner.attempts.filter((a) => a.quiz_id !== quiz.id);
+            inner.quizzes = inner.quizzes.filter((q) => q.id !== quiz.id);
+          }
+        }
+        saved = existing;
+      } else {
+        if (!input.module_id) throw new Error("اختر الوحدة أولًا.");
+        const lesson: Lesson = {
+          id: uid("l"),
+          module_id: input.module_id,
+          title: input.title?.trim() || "درس جديد",
+          lesson_type: input.lesson_type ?? "explanation",
+          video_provider: input.video_provider ?? "r2",
+          video_ref: input.video_ref ?? null,
+          pdf_url: input.pdf_url ?? null,
+          duration_minutes: input.duration_minutes ?? 20,
+          is_free_preview: input.is_free_preview ?? false,
+          sort_order:
+            input.sort_order ??
+            Math.max(
+              0,
+              ...inner.lessons
+                .filter((item) => item.module_id === input.module_id)
+                .map((item) => item.sort_order),
+            ) + 1,
+        };
+        inner.lessons.push(lesson);
+        if (lesson.lesson_type === "quiz") {
+          inner.quizzes.push({
+            id: uid("q"),
+            lesson_id: lesson.id,
+            title: lesson.title,
+            time_limit_minutes: 10,
+            passing_score: 60,
+          });
+        }
+        saved = lesson;
+      }
+    });
+    if (!saved) throw new Error("تعذّر حفظ الدرس.");
+    return saved;
+  },
+
+  async adminDeleteLesson(lessonId) {
+    const db = readDb();
+    requireAdmin(db);
+    mutateDb((inner) => {
+      deleteLessonsCascade(inner, new Set([lessonId]));
+    });
+  },
+
+  async adminListCodes(): Promise<CodeWithMeta[]> {
+    const db = readDb();
+    requireAdmin(db);
+    return [...db.codes]
+      .sort((a, b) => +new Date(b.created_at) - +new Date(a.created_at))
+      .map((code) => ({
+        ...code,
+        course_title:
+          db.courses.find((course) => course.id === code.course_id)?.title ?? "—",
+        used_by_name: code.used_by
+          ? (profileById(db, code.used_by)?.full_name ?? "—")
+          : null,
+      }));
+  },
+
+  async adminGenerateCodes(input: GenerateCodesInput) {
+    const db = readDb();
+    requireAdmin(db);
+    const quantity = Math.min(500, Math.max(1, Math.floor(input.quantity)));
+    let generated: EnrollmentCode[] = [];
+    mutateDb((inner) => {
+      if (!inner.courses.some((course) => course.id === input.course_id)) {
+        throw new Error("الكورس غير موجود.");
+      }
+      const existing = new Set(inner.codes.map((row) => row.code));
+      const rows: EnrollmentCode[] = [];
+      let guard = 0;
+      while (rows.length < quantity && guard < quantity * 40) {
+        guard += 1;
+        const code = randomCode();
+        if (existing.has(code)) continue;
+        existing.add(code);
+        rows.push({
+          id: uid("code"),
+          code,
+          course_id: input.course_id,
+          batch_name: input.batch_name.trim() || null,
+          is_used: false,
+          used_by: null,
+          used_at: null,
+          expires_at: input.expires_at ?? null,
+          created_at: now(),
+        });
+      }
+      inner.codes.push(...rows);
+      generated = rows;
+    });
+    return generated;
+  },
+
+  async adminDeleteCode(codeId) {
+    const db = readDb();
+    requireAdmin(db);
+    mutateDb((inner) => {
+      inner.codes = inner.codes.filter((code) => code.id !== codeId);
+    });
+  },
+
+  async adminListStudents(): Promise<StudentSummary[]> {
+    const db = readDb();
+    requireAdmin(db);
+    return db.profiles
+      .filter((profile) => profile.role === "student")
+      .map((profile) => {
+        const enrollments = mapEnrollments(db, profile.id);
+        const attempts = db.attempts.filter((attempt) => attempt.user_id === profile.id);
+        const totalPct = attempts.reduce(
+          (sum, attempt) =>
+            sum + (attempt.total_questions ? (attempt.score / attempt.total_questions) * 100 : 0),
+          0,
+        );
+        return {
+          ...profile,
+          enrollments,
+          attempts_count: attempts.length,
+          average_score: Math.round(totalPct / Math.max(1, attempts.length)),
+        };
+      })
+      .sort((a, b) => b.attempts_count - a.attempts_count);
+  },
+
+  async adminSetEnrollment(userId, courseId, active) {
+    const db = readDb();
+    requireAdmin(db);
+    mutateDb((inner) => {
+      const existing = inner.enrollments.find(
+        (row) => row.user_id === userId && row.course_id === courseId,
+      );
+      if (existing) {
+        existing.status = active ? "active" : "revoked";
+        if (active) {
+          existing.source = "manual_admin";
+          existing.enrolled_at = now();
+          existing.expires_at = null;
+        }
+      } else if (active) {
+        inner.enrollments.push({
+          id: uid("e"),
+          user_id: userId,
+          course_id: courseId,
+          source: "manual_admin",
+          status: "active",
+          enrolled_at: now(),
+          expires_at: null,
+        });
+      }
+    });
+  },
+
+  async adminListQuizzes(): Promise<AdminQuiz[]> {
+    const db = readDb();
+    requireAdmin(db);
+    return db.quizzes.map((quiz) => {
+      const lesson = db.lessons.find((item) => item.id === quiz.lesson_id);
+      const module = lesson
+        ? db.modules.find((item) => item.id === lesson.module_id)
+        : undefined;
+      const course = module
+        ? db.courses.find((item) => item.id === module.course_id)
+        : undefined;
+      return {
+        ...quiz,
+        lesson_title: lesson?.title ?? "—",
+        course_title: course?.title ?? "—",
+        question_count: db.questions.filter((question) => question.quiz_id === quiz.id).length,
+      };
+    });
+  },
+
+  async adminListQuizLessons() {
+    const db = readDb();
+    requireAdmin(db);
+    return db.lessons
+      .filter((lesson) => lesson.lesson_type === "quiz")
+      .map((lesson) => {
+        const module = db.modules.find((item) => item.id === lesson.module_id);
+        const course = module
+          ? db.courses.find((item) => item.id === module.course_id)
+          : undefined;
+        return {
+          lesson_id: lesson.id,
+          title: lesson.title,
+          module_title: module?.title ?? "—",
+          course_title: course?.title ?? "—",
+          has_quiz: db.quizzes.some((quiz) => quiz.lesson_id === lesson.id),
+        };
+      });
+  },
+
+  async adminSaveQuiz(input) {
+    const db = readDb();
+    requireAdmin(db);
+    let saved: Quiz | null = null;
+    mutateDb((inner) => {
+      if (input.id) {
+        const existing = inner.quizzes.find((quiz) => quiz.id === input.id);
+        if (!existing) throw new Error("الكويز غير موجود.");
+        existing.title = input.title ?? existing.title;
+        existing.time_limit_minutes = input.time_limit_minutes ?? existing.time_limit_minutes;
+        existing.passing_score = input.passing_score ?? existing.passing_score;
+        saved = existing;
+      } else {
+        if (!input.lesson_id) throw new Error("اختر درس الكويز أولًا.");
+        const lesson = inner.lessons.find((item) => item.id === input.lesson_id);
+        if (!lesson) throw new Error("الدرس غير موجود.");
+        const existing = inner.quizzes.find((quiz) => quiz.lesson_id === input.lesson_id);
+        if (existing) {
+          existing.title = input.title ?? existing.title;
+          existing.time_limit_minutes = input.time_limit_minutes ?? existing.time_limit_minutes;
+          existing.passing_score = input.passing_score ?? existing.passing_score;
+          saved = existing;
+        } else {
+          const quiz: Quiz = {
+            id: uid("q"),
+            lesson_id: input.lesson_id,
+            title: input.title?.trim() || lesson.title,
+            time_limit_minutes: input.time_limit_minutes ?? 10,
+            passing_score: input.passing_score ?? 60,
+          };
+          inner.quizzes.push(quiz);
+          saved = quiz;
+        }
+      }
+    });
+    if (!saved) throw new Error("تعذّر حفظ الكويز.");
+    return saved;
+  },
+
+  async adminListQuestions(quizId): Promise<Question[]> {
+    const db = readDb();
+    requireAdmin(db);
+    return db.questions
+      .filter((question) => question.quiz_id === quizId)
+      .sort((a, b) => a.sort_order - b.sort_order);
+  },
+
+  async adminSaveQuestion(input) {
+    const db = readDb();
+    requireAdmin(db);
+    let saved: Question | null = null;
+    mutateDb((inner) => {
+      if (input.id) {
+        const existing = inner.questions.find((question) => question.id === input.id);
+        if (!existing) throw new Error("السؤال غير موجود.");
+        Object.assign(existing, {
+          passage_text:
+            input.passage_text !== undefined ? input.passage_text : existing.passage_text,
+          question_text: input.question_text ?? existing.question_text,
+          options: input.options ?? existing.options,
+          correct_index: input.correct_index ?? existing.correct_index,
+          explanation: input.explanation ?? existing.explanation,
+          sort_order: input.sort_order ?? existing.sort_order,
+        });
+        saved = existing;
+      } else {
+        if (!input.quiz_id) throw new Error("اختر الكويز أولًا.");
+        const question: Question = {
+          id: uid("q_"),
+          quiz_id: input.quiz_id,
+          passage_text: input.passage_text ?? null,
+          question_text: input.question_text?.trim() || "سؤال جديد",
+          options: input.options ?? ["", "", "", ""],
+          correct_index: input.correct_index ?? 0,
+          explanation: input.explanation ?? "",
+          sort_order:
+            input.sort_order ??
+            Math.max(
+              0,
+              ...inner.questions
+                .filter((item) => item.quiz_id === input.quiz_id)
+                .map((item) => item.sort_order),
+            ) + 1,
+        };
+        inner.questions.push(question);
+        saved = question;
+      }
+    });
+    if (!saved) throw new Error("تعذّر حفظ السؤال.");
+    return saved;
+  },
+
+  async adminDeleteQuestion(questionId) {
+    const db = readDb();
+    requireAdmin(db);
+    mutateDb((inner) => {
+      inner.questions = inner.questions.filter((question) => question.id !== questionId);
+    });
+  },
+};
+
+function buildReview(questions: Question[], answers: Record<string, number | null>) {
+  return questions.map((question) => {
+    const yourIndex = answers[question.id] ?? null;
+    return {
+      question_id: question.id,
+      correct_index: question.correct_index,
+      your_index: yourIndex,
+      is_correct: yourIndex === question.correct_index,
+      explanation: question.explanation,
+    };
+  });
+}
+
+function randomCode(): string {
+  const group = () =>
+    Array.from({ length: 4 }, () =>
+      CODE_ALPHABET.charAt(Math.floor(Math.random() * CODE_ALPHABET.length)),
+    ).join("");
+  return `ENG-${group()}-${group()}`;
+}
+
+export { DEMO_ACCOUNT_EMAILS };

@@ -1,0 +1,4 @@
+# Local Worker secrets (never commit this file)
+VIDEO_SIGNING_SECRET=dev-only-change-me
+# Optional CDN base for r2/bunny object keys, e.g. https://media.example.com
+VIDEO_CDN_BASE=

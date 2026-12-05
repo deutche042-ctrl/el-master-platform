@@ -1,0 +1,802 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { PlatformApi } from "@/types/api";
+import type {
+  AdminQuiz,
+  AttemptResult,
+  AuthUser,
+  CodeWithMeta,
+  Course,
+  CourseDetail,
+  CourseStat,
+  EnrollmentCode,
+  EnrollmentWithCourse,
+  LeaderboardEntry,
+  Lesson,
+  LessonBundle,
+  LessonProgress,
+  Module,
+  Profile,
+  PublicQuestion,
+  Question,
+  Quiz,
+  QuizAttempt,
+  RedeemResult,
+  SignUpInput,
+  SignUpResult,
+  StudentSummary,
+} from "@/types/database";
+import { requireClient, supabase } from "@/lib/supabase";
+import { uid } from "@/lib/utils";
+
+const TABLE_LIMIT = 1000;
+
+function friendlyError(message: string): string {
+  const text = message.toLowerCase();
+  if (
+    text.includes("profiles_phone_key") ||
+    text.includes("profiles.phone") ||
+    text.includes("phone_already_registered")
+  )
+    return "رقم الهاتف مسجل بالفعل. جرّب رقم تاني أو سجّل الدخول.";
+  if (text.includes("user already registered") || text.includes("already registered"))
+    return "البريد الإلكتروني مستخدم بالفعل. جرّب تسجيل الدخول.";
+  if (text.includes("invalid login credentials"))
+    return "البريد الإلكتروني أو كلمة المرور غير صحيحة.";
+  if (text.includes("email not confirmed"))
+    return "لازم تأكد بريدك الإلكتروني الأول من الرسالة اللي وصلتك.";
+  if (text.includes("password") && text.includes("6"))
+    return "كلمة المرور لازم تكون 6 أحرف على الأقل.";
+  if (text.includes("not_authorized")) return "غير مصرح لك بهذا الإجراء.";
+  if (text.includes("invalid_phone")) return "رقم الهاتف غير صحيح.";
+  if (text.includes("row-level security") || text.includes("permission denied"))
+    return "مش مسموح لك بالإجراء ده.";
+  return "حصلت مشكلة غير متوقعة. جرّب تاني بعد لحظات.";
+}
+
+class ApiError extends Error {
+  constructor(message: string) {
+    super(message);
+  }
+}
+
+function fail(message: string): never {
+  throw new ApiError(friendlyError(message));
+}
+
+function unwrap<T>(result: { data: T; error: { message: string } | null }): T {
+  if (result.error) fail(result.error.message);
+  return result.data;
+}
+
+function activeEnrollment(row: { status?: string; expires_at?: string | null }) {
+  if (row.status && row.status !== "active") return false;
+  if (row.expires_at && new Date(row.expires_at) < new Date()) return false;
+  return true;
+}
+
+async function currentAuthUser(client: SupabaseClient): Promise<AuthUser | null> {
+  const sessionResult = await client.auth.getSession();
+  const session = sessionResult.data.session;
+  if (!session?.user) return null;
+  const result = await client.from("profiles").select("*").eq("id", session.user.id).maybeSingle();
+  if (result.error || !result.data) return null;
+  return {
+    ...(result.data as Profile),
+    email: session.user.email ?? "",
+  };
+}
+
+export const remoteApi: PlatformApi = {
+  mode: "live",
+
+  async getCurrentUser() {
+    return currentAuthUser(requireClient());
+  },
+
+  onAuthChange(callback) {
+    const client = requireClient();
+    const { data } = client.auth.onAuthStateChange(() => {
+      void currentAuthUser(client).then((user) => callback(user));
+    });
+    void currentAuthUser(client).then((user) => callback(user));
+    return () => data.subscription.unsubscribe();
+  },
+
+  async signIn(email, password) {
+    const client = requireClient();
+    const result = await client.auth.signInWithPassword({
+      email: email.trim().toLowerCase(),
+      password,
+    });
+    if (result.error) fail(result.error.message);
+    const user = await currentAuthUser(client);
+    if (!user) fail("تعذّر تحميل بيانات الحساب.");
+    return user;
+  },
+
+  async signUp(input: SignUpInput): Promise<SignUpResult> {
+    const client = requireClient();
+    const result = await client.auth.signUp({
+      email: input.email.trim().toLowerCase(),
+      password: input.password,
+      options: {
+        data: {
+          full_name: input.full_name.trim(),
+          phone: input.phone.trim(),
+          grade_level: input.grade_level,
+        },
+      },
+    });
+    if (result.error) fail(result.error.message);
+
+    if (!result.data.session) {
+      return { user: null, needsEmailConfirmation: true };
+    }
+
+    const user = await currentAuthUser(client);
+    return { user, needsEmailConfirmation: false };
+  },
+
+  async signOut() {
+    const client = requireClient();
+    await client.auth.signOut({ scope: "local" });
+  },
+
+  async updateProfile(patch) {
+    const client = requireClient();
+    const result = await client.rpc("update_my_profile", {
+      p_full_name: patch.full_name ?? null,
+      p_phone: patch.phone ?? null,
+      p_grade_level: patch.grade_level ?? null,
+    });
+    if (result.error) fail(result.error.message);
+    const user = await currentAuthUser(client);
+    if (!user) fail("تعذّر تحديث البيانات.");
+    return user;
+  },
+
+  async setActiveSession(_profileId, sessionId) {
+    const client = requireClient();
+    const result = await client.rpc("set_active_session", { p_session_id: sessionId });
+    if (result.error) fail(result.error.message);
+  },
+
+  subscribeSession(profileId, callback) {
+    const client = supabase;
+    if (!client) return () => {};
+    const channel = client
+      .channel(`profile-session-${profileId}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "UPDATE",
+          schema: "public",
+          table: "profiles",
+          filter: `id=eq.${profileId}`,
+        },
+        (payload) => {
+          const row = payload.new as { active_session_id?: string | null };
+          callback(row.active_session_id ?? null);
+        },
+      )
+      .subscribe();
+    return () => {
+      void client.removeChannel(channel);
+    };
+  },
+
+  async listCourses(filters) {
+    const client = requireClient();
+    let query = client.from("courses").select("*");
+    if (!filters?.includeUnpublished) query = query.eq("is_published", true);
+    if (filters?.grade) query = query.eq("grade_level", filters.grade);
+    if (filters?.type) query = query.eq("course_type", filters.type);
+    const result = await query.order("sort_order", { ascending: true });
+    return unwrap(result) as Course[];
+  },
+
+  async listCourseStats() {
+    const client = requireClient();
+    const result = await client.from("course_stats").select("*");
+    return unwrap(result) as CourseStat[];
+  },
+
+  async getCourseDetail(courseId, userId): Promise<CourseDetail | null> {
+    const client = requireClient();
+    const courseResult = await client
+      .from("courses")
+      .select("*")
+      .eq("id", courseId)
+      .maybeSingle();
+    if (courseResult.error) fail(courseResult.error.message);
+    if (!courseResult.data) return null;
+    const course = courseResult.data as Course;
+
+    const outlineResult = await client.rpc("get_course_outline", {
+      p_course_id: courseId,
+    });
+    if (outlineResult.error) fail(outlineResult.error.message);
+
+    const outline = (outlineResult.data ?? { modules: [], stats: {} }) as {
+      modules?: CourseDetail["modules"];
+      stats?: { total_lessons?: number; total_minutes?: number };
+    };
+
+    let enrolled = false;
+    let isAdmin = false;
+    if (userId) {
+      const enrollment = await client
+        .from("enrollments")
+        .select("status, expires_at")
+        .eq("user_id", userId)
+        .eq("course_id", courseId)
+        .eq("status", "active")
+        .maybeSingle();
+      enrolled = Boolean(enrollment.data && activeEnrollment(enrollment.data));
+      const profile = await client
+        .from("profiles")
+        .select("role")
+        .eq("id", userId)
+        .maybeSingle();
+      isAdmin = profile.data?.role === "admin";
+    }
+
+    return {
+      ...course,
+      modules: outline.modules ?? [],
+      enrolled,
+      is_admin: isAdmin,
+      stats: {
+        total_lessons: outline.stats?.total_lessons ?? 0,
+        total_minutes: outline.stats?.total_minutes ?? 0,
+      },
+    };
+  },
+
+  async getMyEnrollments(userId): Promise<EnrollmentWithCourse[]> {
+    const client = requireClient();
+    const result = await client
+      .from("enrollments")
+      .select("*, course:courses(*)")
+      .eq("user_id", userId)
+      .eq("status", "active")
+      .order("enrolled_at", { ascending: false });
+    const rows = unwrap(result) as Array<EnrollmentWithCourse & { course: Course | null }>;
+    return rows
+      .filter((row) => row.course && activeEnrollment(row))
+      .map((row) => ({ ...row, course: row.course as Course }));
+  },
+
+  async getEnrollment(userId, courseId) {
+    const client = requireClient();
+    const result = await client
+      .from("enrollments")
+      .select("*")
+      .eq("user_id", userId)
+      .eq("course_id", courseId)
+      .eq("status", "active")
+      .maybeSingle();
+    if (result.error) fail(result.error.message);
+    return (result.data as EnrollmentWithCourse | null) ?? null;
+  },
+
+  async redeemCode(code): Promise<RedeemResult> {
+    const client = requireClient();
+    const result = await client.rpc("redeem_code", { p_code: code.trim().toUpperCase() });
+    if (result.error) return { success: false, error: "unknown" };
+    const payload = result.data as {
+      success?: boolean;
+      course_id?: string;
+      error?: RedeemResult["error"];
+    };
+    if (payload?.success && payload.course_id) {
+      return { success: true, course_id: payload.course_id };
+    }
+    return {
+      success: false,
+      error: (payload?.error as RedeemResult["error"]) ?? "unknown",
+    };
+  },
+
+  async getLessonBundle(lessonId): Promise<LessonBundle | null> {
+    const client = requireClient();
+    const result = await client.rpc("get_lesson_details", { p_lesson_id: lessonId });
+    if (result.error) fail(result.error.message);
+    if (!result.data) return null;
+    const payload = result.data as {
+      lesson?: Lesson;
+      course?: Course;
+      module_title?: string;
+      quiz?: (Quiz & { questions: PublicQuestion[] }) | null;
+      progress?: LessonProgress | null;
+    };
+    if (!payload.lesson || !payload.course) return null;
+    return {
+      lesson: payload.lesson,
+      course: payload.course,
+      module_title: payload.module_title ?? "",
+      quiz: payload.quiz ?? null,
+      progress: payload.progress ?? null,
+    } satisfies LessonBundle;
+  },
+
+  async getMyProgress(userId) {
+    const client = requireClient();
+    const result = await client
+      .from("lesson_progress")
+      .select("*")
+      .eq("user_id", userId);
+    return unwrap(result) as LessonProgress[];
+  },
+
+  async saveProgress(input) {
+    const client = requireClient();
+    const result = await client.rpc("save_lesson_progress", {
+      p_lesson_id: input.lesson_id,
+      p_completed: input.completed,
+      p_position: input.last_position_seconds,
+    });
+    if (result.error) fail(result.error.message);
+    return result.data as LessonProgress;
+  },
+
+  async getMyAttempts(userId) {
+    const client = requireClient();
+    const result = await client
+      .from("quiz_attempts")
+      .select("*")
+      .eq("user_id", userId)
+      .order("completed_at", { ascending: false });
+    return unwrap(result) as QuizAttempt[];
+  },
+
+  async submitQuizAttempt(quizId, answers): Promise<AttemptResult> {
+    const client = requireClient();
+    const result = await client.rpc("submit_quiz_attempt", {
+      p_quiz_id: quizId,
+      p_answers: answers,
+    });
+    if (result.error) fail(result.error.message);
+    const payload = result.data as AttemptResult | null;
+    if (!payload?.attempt) fail("تعذّر تسجيل المحاولة.");
+    return payload as AttemptResult;
+  },
+
+  async getLeaderboard(grade?: number): Promise<LeaderboardEntry[]> {
+    const client = requireClient();
+    const result = await client.rpc("get_leaderboard", {
+      p_grade: grade ?? null,
+    });
+    if (result.error) fail(result.error.message);
+    return (result.data ?? []) as LeaderboardEntry[];
+  },
+
+  async adminListCourses() {
+    const client = requireClient();
+    const result = await client
+      .from("courses")
+      .select("*")
+      .order("grade_level", { ascending: true })
+      .order("sort_order", { ascending: true });
+    return unwrap(result) as Course[];
+  },
+
+  async adminSaveCourse(input) {
+    const client = requireClient();
+    if (input.id) {
+      const { id, created_at: _created, ...rest } = input as Course;
+      const result = await client
+        .from("courses")
+        .update(rest)
+        .eq("id", id)
+        .select("*")
+        .single();
+      return unwrap(result) as Course;
+    }
+    const result = await client
+      .from("courses")
+      .insert({
+        title: input.title ?? "كورس جديد",
+        description: input.description ?? "",
+        grade_level: input.grade_level ?? 1,
+        course_type: input.course_type ?? "unit",
+        thumbnail_url: input.thumbnail_url ?? null,
+        is_free: input.is_free ?? false,
+        is_published: input.is_published ?? true,
+        price_display: input.price_display ?? null,
+        sort_order: input.sort_order ?? 0,
+      })
+      .select("*")
+      .single();
+    return unwrap(result) as Course;
+  },
+
+  async adminDeleteCourse(courseId) {
+    const client = requireClient();
+    const result = await client.from("courses").delete().eq("id", courseId);
+    if (result.error) fail(result.error.message);
+  },
+
+  async adminGetCourseContent(courseId) {
+    const client = requireClient();
+    const modulesResult = await client
+      .from("modules")
+      .select("*")
+      .eq("course_id", courseId)
+      .order("sort_order", { ascending: true });
+    const modules = unwrap(modulesResult) as Module[];
+    if (modules.length === 0) return [];
+
+    const lessonsResult = await client
+      .from("lessons")
+      .select("*")
+      .in(
+        "module_id",
+        modules.map((module) => module.id),
+      )
+      .order("sort_order", { ascending: true });
+    const lessons = unwrap(lessonsResult) as Lesson[];
+
+    return modules.map((module) => ({
+      ...module,
+      lessons: lessons.filter((lesson) => lesson.module_id === module.id),
+    }));
+  },
+
+  async adminSaveModule(input) {
+    const client = requireClient();
+    if (input.id) {
+      const result = await client
+        .from("modules")
+        .update({ title: input.title, sort_order: input.sort_order })
+        .eq("id", input.id)
+        .select("*")
+        .single();
+      return unwrap(result) as Module;
+    }
+    if (!input.course_id) throw new ApiError("اختر الكورس أولًا.");
+    const result = await client
+      .from("modules")
+      .insert({
+        course_id: input.course_id,
+        title: input.title ?? "وحدة جديدة",
+        sort_order: input.sort_order ?? 0,
+      })
+      .select("*")
+      .single();
+    return unwrap(result) as Module;
+  },
+
+  async adminDeleteModule(moduleId) {
+    const client = requireClient();
+    const result = await client.from("modules").delete().eq("id", moduleId);
+    if (result.error) fail(result.error.message);
+  },
+
+  async adminSaveLesson(input) {
+    const client = requireClient();
+    if (input.id) {
+      const result = await client
+        .from("lessons")
+        .update({
+          title: input.title,
+          lesson_type: input.lesson_type,
+          video_provider: input.video_provider,
+          video_ref: input.video_ref,
+          pdf_url: input.pdf_url,
+          duration_minutes: input.duration_minutes,
+          is_free_preview: input.is_free_preview,
+          sort_order: input.sort_order,
+        })
+        .eq("id", input.id)
+        .select("*")
+        .single();
+      return unwrap(result) as Lesson;
+    }
+    if (!input.module_id) throw new ApiError("اختر الوحدة أولًا.");
+    const result = await client
+      .from("lessons")
+      .insert({
+        module_id: input.module_id,
+        title: input.title ?? "درس جديد",
+        lesson_type: input.lesson_type ?? "explanation",
+        video_provider: input.video_provider ?? "r2",
+        video_ref: input.video_ref ?? null,
+        pdf_url: input.pdf_url ?? null,
+        duration_minutes: input.duration_minutes ?? 20,
+        is_free_preview: input.is_free_preview ?? false,
+        sort_order: input.sort_order ?? 0,
+      })
+      .select("*")
+      .single();
+    return unwrap(result) as Lesson;
+  },
+
+  async adminDeleteLesson(lessonId) {
+    const client = requireClient();
+    const result = await client.from("lessons").delete().eq("id", lessonId);
+    if (result.error) fail(result.error.message);
+  },
+
+  async adminListCodes(): Promise<CodeWithMeta[]> {
+    const client = requireClient();
+    const result = await client
+      .from("enrollment_codes")
+      .select(
+        "*, course:courses(title), used_profile:profiles!enrollment_codes_used_by_fkey(full_name)",
+      )
+      .order("created_at", { ascending: false })
+      .limit(TABLE_LIMIT);
+    const rows = unwrap(result) as Array<
+      EnrollmentCode & {
+        course: { title: string } | null;
+        used_profile: { full_name: string } | null;
+      }
+    >;
+    return rows.map(({ course, used_profile, ...row }) => ({
+      ...row,
+      course_title: course?.title ?? "—",
+      used_by_name: used_profile?.full_name ?? null,
+    }));
+  },
+
+  async adminGenerateCodes(input) {
+    const client = requireClient();
+    const quantity = Math.min(500, Math.max(1, Math.floor(input.quantity)));
+    const rows: Array<Omit<EnrollmentCode, "id">> = [];
+    const existing = new Set<string>();
+    let guard = 0;
+    while (rows.length < quantity && guard < quantity * 50) {
+      guard += 1;
+      const code = randomCode();
+      if (existing.has(code)) continue;
+      existing.add(code);
+      rows.push({
+        code,
+        course_id: input.course_id,
+        batch_name: input.batch_name.trim() || null,
+        is_used: false,
+        used_by: null,
+        used_at: null,
+        expires_at: input.expires_at ?? null,
+        created_at: new Date().toISOString(),
+      });
+    }
+    const result = await client.from("enrollment_codes").insert(rows).select("*");
+    return unwrap(result) as EnrollmentCode[];
+  },
+
+  async adminDeleteCode(codeId) {
+    const client = requireClient();
+    const result = await client.from("enrollment_codes").delete().eq("id", codeId);
+    if (result.error) fail(result.error.message);
+  },
+
+  async adminListStudents(): Promise<StudentSummary[]> {
+    const client = requireClient();
+    const profilesResult = await client
+      .from("profiles")
+      .select("*")
+      .eq("role", "student")
+      .order("created_at", { ascending: false })
+      .limit(TABLE_LIMIT);
+    const profiles = unwrap(profilesResult) as Profile[];
+
+    const enrollmentsResult = await client
+      .from("enrollments")
+      .select("*, course:courses(*)")
+      .limit(TABLE_LIMIT);
+    const enrollments = unwrap(enrollmentsResult) as Array<
+      EnrollmentWithCourse & { course: Course | null }
+    >;
+
+    const attemptsResult = await client
+      .from("quiz_attempts")
+      .select("user_id, score, total_questions")
+      .limit(TABLE_LIMIT);
+    const attempts = unwrap(attemptsResult) as Array<{
+      user_id: string;
+      score: number;
+      total_questions: number;
+    }>;
+
+    return profiles.map((profile) => {
+      const userEnrollments = enrollments
+        .filter((row) => row.user_id === profile.id && row.course && activeEnrollment(row))
+        .map((row) => ({ ...row, course: row.course as Course }));
+      const userAttempts = attempts.filter((row) => row.user_id === profile.id);
+      const totalPct = userAttempts.reduce(
+        (sum, attempt) =>
+          sum + (attempt.total_questions ? (attempt.score / attempt.total_questions) * 100 : 0),
+        0,
+      );
+      return {
+        ...profile,
+        enrollments: userEnrollments,
+        attempts_count: userAttempts.length,
+        average_score: Math.round(totalPct / Math.max(1, userAttempts.length)),
+      };
+    });
+  },
+
+  async adminSetEnrollment(userId, courseId, active) {
+    const client = requireClient();
+    if (active) {
+      const result = await client.from("enrollments").upsert(
+        {
+          user_id: userId,
+          course_id: courseId,
+          source: "manual_admin",
+          status: "active",
+          enrolled_at: new Date().toISOString(),
+          expires_at: null,
+        },
+        { onConflict: "user_id,course_id" },
+      );
+      if (result.error) fail(result.error.message);
+    } else {
+      const result = await client
+        .from("enrollments")
+        .update({ status: "revoked" })
+        .eq("user_id", userId)
+        .eq("course_id", courseId);
+      if (result.error) fail(result.error.message);
+    }
+  },
+
+  async adminListQuizzes(): Promise<AdminQuiz[]> {
+    const client = requireClient();
+    const [quizzesResult, lessonsResult, modulesResult, coursesResult, questionsResult] =
+      await Promise.all([
+        client.from("quizzes").select("*"),
+        client.from("lessons").select("*"),
+        client.from("modules").select("*"),
+        client.from("courses").select("id, title"),
+        client.from("questions").select("quiz_id"),
+      ]);
+
+    const quizzes = unwrap(quizzesResult) as Quiz[];
+    const lessons = unwrap(lessonsResult) as Lesson[];
+    const modules = unwrap(modulesResult) as Module[];
+    const courses = unwrap(coursesResult) as Array<{ id: string; title: string }>;
+    const questions = unwrap(questionsResult) as Array<{ quiz_id: string }>;
+
+    return quizzes.map((quiz) => {
+      const lesson = lessons.find((item) => item.id === quiz.lesson_id);
+      const module = lesson
+        ? modules.find((item) => item.id === lesson.module_id)
+        : undefined;
+      const course = module
+        ? courses.find((item) => item.id === module.course_id)
+        : undefined;
+      return {
+        ...quiz,
+        lesson_title: lesson?.title ?? "—",
+        course_title: course?.title ?? "—",
+        question_count: questions.filter((item) => item.quiz_id === quiz.id).length,
+      };
+    });
+  },
+
+  async adminListQuizLessons() {
+    const client = requireClient();
+    const [lessonsResult, modulesResult, coursesResult, quizzesResult] = await Promise.all([
+      client.from("lessons").select("*").eq("lesson_type", "quiz"),
+      client.from("modules").select("*"),
+      client.from("courses").select("id, title"),
+      client.from("quizzes").select("lesson_id"),
+    ]);
+    const lessons = unwrap(lessonsResult) as Lesson[];
+    const modules = unwrap(modulesResult) as Module[];
+    const courses = unwrap(coursesResult) as Array<{ id: string; title: string }>;
+    const quizzes = unwrap(quizzesResult) as Array<{ lesson_id: string }>;
+
+    return lessons.map((lesson) => {
+      const module = modules.find((item) => item.id === lesson.module_id);
+      const course = module
+        ? courses.find((item) => item.id === module.course_id)
+        : undefined;
+      return {
+        lesson_id: lesson.id,
+        title: lesson.title,
+        module_title: module?.title ?? "—",
+        course_title: course?.title ?? "—",
+        has_quiz: quizzes.some((quiz) => quiz.lesson_id === lesson.id),
+      };
+    });
+  },
+
+  async adminSaveQuiz(input) {
+    const client = requireClient();
+    if (input.id) {
+      const result = await client
+        .from("quizzes")
+        .update({
+          title: input.title,
+          time_limit_minutes: input.time_limit_minutes,
+          passing_score: input.passing_score,
+        })
+        .eq("id", input.id)
+        .select("*")
+        .single();
+      return unwrap(result) as Quiz;
+    }
+    if (!input.lesson_id) throw new ApiError("اختر درس الكويز أولًا.");
+    const result = await client
+      .from("quizzes")
+      .upsert(
+        {
+          lesson_id: input.lesson_id,
+          title: input.title ?? "كويز جديد",
+          time_limit_minutes: input.time_limit_minutes ?? 10,
+          passing_score: input.passing_score ?? 60,
+        },
+        { onConflict: "lesson_id" },
+      )
+      .select("*")
+      .single();
+    return unwrap(result) as Quiz;
+  },
+
+  async adminListQuestions(quizId) {
+    const client = requireClient();
+    const result = await client
+      .from("questions")
+      .select("*")
+      .eq("quiz_id", quizId)
+      .order("sort_order", { ascending: true });
+    return unwrap(result) as Question[];
+  },
+
+  async adminSaveQuestion(input) {
+    const client = requireClient();
+    if (input.id) {
+      const result = await client
+        .from("questions")
+        .update({
+          passage_text: input.passage_text,
+          question_text: input.question_text,
+          options: input.options,
+          correct_index: input.correct_index,
+          explanation: input.explanation,
+          sort_order: input.sort_order,
+        })
+        .eq("id", input.id)
+        .select("*")
+        .single();
+      return unwrap(result) as Question;
+    }
+    if (!input.quiz_id) throw new ApiError("اختر الكويز أولًا.");
+    const result = await client
+      .from("questions")
+      .insert({
+        quiz_id: input.quiz_id,
+        passage_text: input.passage_text ?? null,
+        question_text: input.question_text ?? "سؤال جديد",
+        options: input.options ?? ["", "", "", ""],
+        correct_index: input.correct_index ?? 0,
+        explanation: input.explanation ?? "",
+        sort_order: input.sort_order ?? 0,
+      })
+      .select("*")
+      .single();
+    return unwrap(result) as Question;
+  },
+
+  async adminDeleteQuestion(questionId) {
+    const client = requireClient();
+    const result = await client.from("questions").delete().eq("id", questionId);
+    if (result.error) fail(result.error.message);
+  },
+};
+
+function randomCode(): string {
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const group = () =>
+    Array.from({ length: 4 }, () =>
+      alphabet.charAt(Math.floor(Math.random() * alphabet.length)),
+    ).join("");
+  return `ENG-${group()}-${group()}`;
+}
+
+export { uid };

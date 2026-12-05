@@ -1,0 +1,27 @@
+import { Loader2 } from "lucide-react";
+
+export function PageLoader({ label = "جاري التحميل..." }: { label?: string }) {
+  return (
+    <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3">
+      <Loader2 className="size-7 animate-spin text-primary" />
+      <p className="text-sm text-muted-foreground">{label}</p>
+    </div>
+  );
+}
+
+export function FullPageLoader() {
+  return (
+    <div className="grid min-h-svh place-items-center bg-background">
+      <div className="flex flex-col items-center gap-4">
+        <span className="rounded-2xl bg-[#0F172A] p-2 ring-1 ring-white/10 shadow-lg">
+          <img
+            src="/images/logo.png"
+            alt="المستر"
+            className="h-12 w-auto object-contain"
+          />
+        </span>
+        <Loader2 className="size-5 animate-spin text-muted-foreground" />
+      </div>
+    </div>
+  );
+}

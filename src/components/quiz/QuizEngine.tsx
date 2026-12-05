@@ -1,0 +1,387 @@
+import { useEffect, useRef, useState } from "react";
+import confetti from "canvas-confetti";
+import { Check, CheckCircle2, Clock, Loader2, RotateCcw } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { SplitComprehension } from "@/components/quiz/SplitComprehension";
+import { useSubmitAttempt } from "@/hooks/useCourses";
+import type { AttemptResult, QuizForStudent } from "@/types/database";
+import { cn, percent } from "@/lib/utils";
+
+const letters = ["A", "B", "C", "D"];
+
+export function QuizEngine({
+  quiz,
+  lessonTitle,
+  onSubmitted,
+  onCompleteLesson,
+  onExit,
+}: {
+  quiz: QuizForStudent;
+  lessonTitle: string;
+  onSubmitted?: (result: AttemptResult) => void;
+  onCompleteLesson?: () => void;
+  onExit?: () => void;
+}) {
+  const submitAttempt = useSubmitAttempt();
+  const [answers, setAnswers] = useState<Record<string, number | null>>({});
+  const [deadline, setDeadline] = useState(
+    () => Date.now() + quiz.time_limit_minutes * 60 * 1000,
+  );
+  const [secondsLeft, setSecondsLeft] = useState(quiz.time_limit_minutes * 60);
+  const [result, setResult] = useState<AttemptResult | null>(null);
+  const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const submitRef = useRef<(auto?: boolean) => void>(() => {});
+  const submittingRef = useRef(false);
+  const autoSubmittedRef = useRef(false);
+
+  const passage =
+    quiz.questions.find((question) => question.passage_text)?.passage_text ?? null;
+  const answeredCount = quiz.questions.filter(
+    (item) => answers[item.id] !== undefined && answers[item.id] !== null,
+  ).length;
+  const reviewByQuestion = new Map(
+    (result?.review ?? []).map((row) => [row.question_id, row]),
+  );
+
+  const submit = async (auto = false) => {
+    if (submittingRef.current || submitted) return;
+    submittingRef.current = true;
+    setSubmitting(true);
+    try {
+      const payload: Record<string, number | null> = {};
+      quiz.questions.forEach((item) => {
+        payload[item.id] = answers[item.id] ?? null;
+      });
+      const output = await submitAttempt.mutateAsync({
+        quizId: quiz.id,
+        answers: payload,
+      });
+      setResult(output);
+      setSubmitted(true);
+      const pct = percent(output.attempt.score, output.attempt.total_questions);
+      if (pct >= quiz.passing_score) {
+        confetti({
+          particleCount: 140,
+          spread: 80,
+          startVelocity: 45,
+          origin: { y: 0.6 },
+          colors: ["#BE123C", "#F59E0B", "#10B981", "#E11D48"],
+        });
+        onCompleteLesson?.();
+        toast.success(
+          `نتيجة ممتازة: ${output.attempt.score}/${output.attempt.total_questions}`,
+        );
+      } else {
+        toast.message(auto ? "انتهى الوقت — تم تسليم الكويز" : "تم تسليم الكويز", {
+          description: "راجع الإجابات والشرح، وحاول تاني عشان تحسّن نتيجتك.",
+        });
+      }
+      onSubmitted?.(output);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "تعذّر تسليم الكويز.");
+    } finally {
+      submittingRef.current = false;
+      setSubmitting(false);
+    }
+  };
+  submitRef.current = submit;
+
+  useEffect(() => {
+    if (submitted) return;
+    const tick = () => {
+      const remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+      setSecondsLeft(remaining);
+      if (remaining <= 0 && !autoSubmittedRef.current) {
+        autoSubmittedRef.current = true;
+        submitRef.current(true);
+      }
+    };
+    tick();
+    const timer = window.setInterval(tick, 500);
+    return () => window.clearInterval(timer);
+  }, [deadline, submitted]);
+
+  const retry = () => {
+    setAnswers({});
+    setResult(null);
+    setSubmitted(false);
+    setSubmitting(false);
+    submittingRef.current = false;
+    autoSubmittedRef.current = false;
+    setDeadline(Date.now() + quiz.time_limit_minutes * 60 * 1000);
+    setSecondsLeft(quiz.time_limit_minutes * 60);
+    window.scrollTo({ top: 90, behavior: "smooth" });
+  };
+
+  const handleSubmitClick = () => {
+    if (submitted) return;
+    const unanswered = quiz.questions.length - answeredCount;
+    if (
+      unanswered > 0 &&
+      !window.confirm(`فيه ${unanswered} سؤال لسه مش متجاوب. متأكد إنك عايز تسلّم؟`)
+    )
+      return;
+    void submit();
+  };
+
+  if (quiz.questions.length === 0) {
+    return (
+      <Card className="p-8 text-center">
+        <p className="text-sm font-bold">الكويز لسه بيتجهز</p>
+        <p className="mt-1 text-xs text-muted-foreground">
+          الأسئلة هتظهر هنا أول ما تكون جاهزة. جرّب باقي دروس الكورس.
+        </p>
+      </Card>
+    );
+  }
+
+  const pct = result
+    ? percent(result.attempt.score, result.attempt.total_questions)
+    : 0;
+  const passed = pct >= quiz.passing_score;
+  const timeCritical = secondsLeft <= 60;
+
+  return (
+    <div className="space-y-5">
+      {/* Exam header */}
+      <Card className="space-y-3 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            {onExit ? (
+              <button
+                type="button"
+                onClick={onExit}
+                className="rounded-xl bg-muted px-3 py-1.5 text-xs font-bold text-foreground transition hover:text-primary"
+              >
+                ← رجوع للدرس
+              </button>
+            ) : null}
+            <div>
+              <h2 className="text-base font-extrabold sm:text-lg">{quiz.title}</h2>
+              <p className="mt-0.5 text-[11px] text-muted-foreground">
+                {lessonTitle} • التوقيت شغال — سلّم قبل ما الوقت يخلص
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2.5">
+            <span
+              className={cn(
+                "flex items-center gap-1.5 rounded-xl border px-3.5 py-1.5 font-en text-sm font-bold",
+                timeCritical
+                  ? "border-rose-300 bg-rose-50 text-[#BE123C] dark:border-rose-800 dark:bg-rose-950/60"
+                  : "border-rose-200/70 bg-rose-50 text-[#BE123C] dark:border-rose-800 dark:bg-rose-950/40",
+              )}
+            >
+              <Clock className="size-4" />
+              {clock(secondsLeft)}
+            </span>
+            <Button
+              onClick={handleSubmitClick}
+              disabled={submitting || submitted}
+              variant={submitted ? "success" : "default"}
+              className="px-4 sm:px-5"
+            >
+              {submitting ? (
+                <Loader2 className="animate-spin" />
+              ) : submitted ? (
+                <CheckCircle2 />
+              ) : null}
+              {submitted ? "تم التسليم" : "تسليم الإجابات"}
+            </Button>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-2">
+          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+            <span>تم حل:</span>
+            <strong className="font-en text-foreground">
+              {answeredCount} / {quiz.questions.length}
+            </strong>
+          </div>
+          <div className="flex items-center gap-1.5">
+            {quiz.questions.map((question, index) => {
+              const review = reviewByQuestion.get(question.id);
+              const isAnswered =
+                answers[question.id] !== undefined && answers[question.id] !== null;
+              return (
+                <span
+                  key={question.id}
+                  className={cn(
+                    "flex size-7 items-center justify-center rounded-lg font-en text-xs font-bold",
+                    submitted && review
+                      ? review.is_correct
+                        ? "bg-emerald-600 text-white"
+                        : "bg-rose-600 text-white"
+                      : isAnswered
+                        ? "bg-[#BE123C] text-white"
+                        : "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400",
+                  )}
+                >
+                  {index + 1}
+                </span>
+              );
+            })}
+          </div>
+        </div>
+      </Card>
+
+      {/* Result banner */}
+      {submitted && result ? (
+        <div
+          className={cn(
+            "flex flex-wrap items-center justify-between gap-4 rounded-2xl border p-5",
+            passed
+              ? "border-emerald-200 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-950/40"
+              : "border-rose-200 bg-rose-50 dark:border-rose-800 dark:bg-rose-950/40",
+          )}
+        >
+          <div>
+            <div
+              className={cn(
+                "text-xs font-bold",
+                passed ? "text-emerald-700 dark:text-emerald-400" : "text-rose-700 dark:text-rose-300",
+              )}
+            >
+              نتيجة الاختبار
+            </div>
+            <div className="mt-0.5 text-xl font-black text-foreground">
+              {passed
+                ? `أحسنت! درجتك: ${result.attempt.score} من ${result.attempt.total_questions}`
+                : `درجتك: ${result.attempt.score} من ${result.attempt.total_questions} — محتاج مراجعة`}
+              <span className="ms-2 font-en text-sm font-bold text-muted-foreground">
+                {pct}%
+              </span>
+            </div>
+            <p className="mt-1 text-[11px] text-muted-foreground">
+              {passed
+                ? "راجع الشرح تحت، وكمّل الدرس اللي بعده."
+                : `النجاح يبدأ من ${quiz.passing_score}% — جرّب تاني بعد المراجعة.`}
+            </p>
+          </div>
+          <Button variant="outline" onClick={retry} className="bg-white dark:bg-slate-900">
+            <RotateCcw />
+            إعادة المحاولة
+          </Button>
+        </div>
+      ) : null}
+
+      {/* Split view */}
+      <SplitComprehension passage={passage}>
+        {quiz.questions.map((question, index) => {
+          const review = reviewByQuestion.get(question.id);
+          const selected = answers[question.id];
+          return (
+            <Card key={question.id} className="space-y-3 p-5 shadow-sm">
+              <div className="flex items-start gap-3">
+                <span
+                  className={cn(
+                    "flex size-7 shrink-0 items-center justify-center rounded-full font-en text-xs font-bold",
+                    submitted && review
+                      ? review.is_correct
+                        ? "bg-emerald-600 text-white"
+                        : "bg-rose-600 text-white"
+                      : selected !== undefined && selected !== null
+                        ? "bg-[#BE123C] text-white"
+                        : "bg-muted text-muted-foreground",
+                  )}
+                >
+                  {index + 1}
+                </span>
+                <p
+                  dir="ltr"
+                  className="pt-0.5 font-en text-sm font-bold leading-relaxed sm:text-base"
+                  style={{ textAlign: "left" }}
+                >
+                  {question.question_text}
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                {question.options.map((option, optionIndex) => {
+                  const isCorrect =
+                    submitted && review?.correct_index === optionIndex;
+                  const isWrongSelected =
+                    submitted &&
+                    review?.your_index === optionIndex &&
+                    review.correct_index !== optionIndex;
+                  const isSelected =
+                    !submitted && answers[question.id] === optionIndex;
+                  return (
+                    <button
+                      key={optionIndex}
+                      type="button"
+                      disabled={submitted}
+                      onClick={() =>
+                        setAnswers((previous) => ({
+                          ...previous,
+                          [question.id]: optionIndex,
+                        }))
+                      }
+                      className={cn(
+                        "flex w-full items-center gap-3 rounded-xl border px-3.5 py-2.5 text-left transition-colors",
+                        isCorrect
+                          ? "border-emerald-500 bg-emerald-50 font-bold text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
+                          : isWrongSelected
+                            ? "border-rose-500 bg-rose-50 text-rose-800 dark:bg-rose-950/40 dark:text-rose-300"
+                            : isSelected
+                              ? "border-[#BE123C] bg-rose-50 font-bold dark:bg-rose-950/30"
+                              : "border-border hover:border-[#BE123C]",
+                        submitted && "cursor-default",
+                      )}
+                    >
+                      <span
+                        className={cn(
+                          "flex size-7 shrink-0 items-center justify-center rounded-lg font-en text-xs font-bold",
+                          isCorrect
+                            ? "bg-emerald-600 text-white"
+                            : isWrongSelected
+                              ? "bg-rose-600 text-white"
+                              : isSelected
+                                ? "bg-[#BE123C] text-white"
+                                : "bg-muted text-muted-foreground",
+                        )}
+                      >
+                        {letters[optionIndex]}
+                      </span>
+                      <span
+                        dir="ltr"
+                        className="flex-1 font-en text-[13px] leading-relaxed sm:text-sm"
+                        style={{ textAlign: "left" }}
+                      >
+                        {option}
+                      </span>
+                      {isCorrect ? <Check className="size-4 shrink-0" /> : null}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {submitted && review ? (
+                <div className="rounded-xl border border-border bg-muted/60 p-3.5 text-xs leading-relaxed text-muted-foreground">
+                  <strong className="text-foreground">شرح الإجابة: </strong>
+                  {review.explanation}
+                </div>
+              ) : null}
+            </Card>
+          );
+        })}
+      </SplitComprehension>
+
+      <p className="flex items-center justify-center gap-1.5 text-[10px] text-muted-foreground">
+        <Clock className="size-3" />
+        الوقت المتبقي {clock(secondsLeft)} — الكويز هيتسلم تلقائيًا عند انتهاء الوقت
+      </p>
+    </div>
+  );
+}
+
+function clock(seconds: number) {
+  const total = Math.max(0, seconds);
+  const minutes = Math.floor(total / 60);
+  const secs = total % 60;
+  return `${String(minutes).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+}

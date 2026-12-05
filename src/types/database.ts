@@ -1,0 +1,258 @@
+export type GradeLevel = 1 | 2 | 3;
+export type Role = "student" | "admin";
+export type CourseType =
+  | "foundation"
+  | "unit"
+  | "workshop"
+  | "final_revision"
+  | "annual";
+export type VideoProvider = "youtube_unlisted" | "r2" | "bunny";
+export type LessonType = "explanation" | "homework_solution" | "pdf" | "quiz";
+export type EnrollmentSource = "code" | "manual_admin" | "free";
+export type EnrollmentStatus = "active" | "revoked";
+
+export interface Profile {
+  id: string;
+  full_name: string;
+  phone: string;
+  grade_level: GradeLevel;
+  role: Role;
+  active_session_id: string | null;
+  created_at: string;
+}
+
+export interface AuthUser extends Profile {
+  email: string;
+}
+
+export interface Course {
+  id: string;
+  title: string;
+  description: string | null;
+  grade_level: GradeLevel;
+  course_type: CourseType;
+  thumbnail_url: string | null;
+  is_free: boolean;
+  is_published: boolean;
+  price_display: number | null;
+  sort_order: number;
+  created_at: string;
+}
+
+export interface Module {
+  id: string;
+  course_id: string;
+  title: string;
+  sort_order: number;
+}
+
+export interface Lesson {
+  id: string;
+  module_id: string;
+  title: string;
+  lesson_type: LessonType;
+  video_provider: VideoProvider;
+  video_ref: string | null;
+  pdf_url: string | null;
+  duration_minutes: number;
+  is_free_preview: boolean;
+  sort_order: number;
+}
+
+export interface Enrollment {
+  id: string;
+  user_id: string;
+  course_id: string;
+  source: EnrollmentSource;
+  status: EnrollmentStatus;
+  enrolled_at: string;
+  expires_at: string | null;
+}
+
+export interface EnrollmentCode {
+  id: string;
+  code: string;
+  course_id: string;
+  batch_name: string | null;
+  is_used: boolean;
+  used_by: string | null;
+  used_at: string | null;
+  expires_at: string | null;
+  created_at: string;
+}
+
+export interface Quiz {
+  id: string;
+  lesson_id: string;
+  title: string;
+  time_limit_minutes: number;
+  passing_score: number;
+}
+
+export interface Question {
+  id: string;
+  quiz_id: string;
+  passage_text: string | null;
+  question_text: string;
+  options: string[];
+  correct_index: number;
+  explanation: string;
+  sort_order: number;
+}
+
+export type PublicQuestion = Omit<Question, "correct_index" | "explanation">;
+
+export interface QuizAttempt {
+  id: string;
+  user_id: string;
+  quiz_id: string;
+  score: number;
+  total_questions: number;
+  answers: Record<string, number | null>;
+  completed_at: string;
+}
+
+export interface LessonProgress {
+  user_id: string;
+  lesson_id: string;
+  completed: boolean;
+  last_position_seconds: number;
+  updated_at: string;
+}
+
+/* ---------- View models ---------- */
+
+export interface OutlineLesson {
+  id: string;
+  title: string;
+  lesson_type: LessonType;
+  duration_minutes: number;
+  is_free_preview: boolean;
+  sort_order: number;
+  has_quiz: boolean;
+  quiz_id: string | null;
+}
+
+export interface OutlineModule {
+  id: string;
+  title: string;
+  sort_order: number;
+  lessons: OutlineLesson[];
+}
+
+export interface CourseDetail extends Course {
+  modules: OutlineModule[];
+  enrolled: boolean;
+  is_admin: boolean;
+  stats: { total_lessons: number; total_minutes: number };
+}
+
+export interface EnrollmentWithCourse extends Enrollment {
+  course: Course;
+}
+
+export interface CourseStat {
+  course_id: string;
+  total_lessons: number;
+  total_minutes: number;
+  total_quizzes: number;
+}
+
+export interface QuizForStudent extends Quiz {
+  questions: PublicQuestion[];
+}
+
+export interface LessonBundle {
+  lesson: Lesson;
+  course: Course;
+  module_title: string;
+  quiz: QuizForStudent | null;
+  progress: LessonProgress | null;
+}
+
+export interface QuestionReview {
+  question_id: string;
+  correct_index: number;
+  your_index: number | null;
+  is_correct: boolean;
+  explanation: string;
+}
+
+export interface AttemptResult {
+  attempt: QuizAttempt;
+  review: QuestionReview[];
+}
+
+export interface LeaderboardEntry {
+  user_id: string;
+  full_name: string;
+  grade_level: GradeLevel;
+  points: number;
+  quizzes_taken: number;
+  average_score: number;
+}
+
+export interface CodeWithMeta extends EnrollmentCode {
+  course_title: string;
+  used_by_name: string | null;
+}
+
+export interface StudentSummary extends Profile {
+  enrollments: EnrollmentWithCourse[];
+  attempts_count: number;
+  average_score: number;
+}
+
+export interface AdminQuiz extends Quiz {
+  lesson_title: string;
+  course_title: string;
+  question_count: number;
+}
+
+export interface AdminModule extends Module {
+  lessons: Lesson[];
+}
+
+export interface QuizLessonOption {
+  lesson_id: string;
+  title: string;
+  module_title: string;
+  course_title: string;
+  has_quiz: boolean;
+}
+
+export interface RedeemResult {
+  success: boolean;
+  course_id?: string;
+  error?: RedeemError;
+}
+
+export type RedeemError =
+  | "not_found"
+  | "used"
+  | "expired"
+  | "already_enrolled"
+  | "unauthenticated"
+  | "unknown";
+
+export const REDEEM_ERROR_MESSAGES: Record<RedeemError, string> = {
+  not_found: "الكود غير صحيح. راجع الحروف والأرقام وجرب تاني.",
+  used: "الكود ده مستخدم بالفعل. تواصل مع الدعم لو في مشكلة.",
+  expired: "انتهت صلاحية الكود. اطلب كود جديد من الدعم.",
+  already_enrolled: "أنت مشترك في الكورس ده بالفعل.",
+  unauthenticated: "سجّل الدخول الأول عشان تفعّل الكود.",
+  unknown: "حصلت مشكلة غير متوقعة. جرب تاني بعد لحظات.",
+};
+
+export interface SignUpInput {
+  full_name: string;
+  phone: string;
+  grade_level: GradeLevel;
+  email: string;
+  password: string;
+}
+
+export interface SignUpResult {
+  user: AuthUser | null;
+  needsEmailConfirmation: boolean;
+}
