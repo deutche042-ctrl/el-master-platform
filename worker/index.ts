@@ -56,18 +56,17 @@ app.post("/api/video/sign", async (c) => {
     return c.json({ error: "user_mismatch" }, 403);
   }
 
-  let provider = body.provider;
-  let ref = (body.ref ?? "").trim();
-
-  // When the player names a lesson, the server reads the media reference from
-  // the lesson row itself. RLS only exposes lessons the viewer may open, so a
-  // student cannot ask us to sign a lesson they do not own.
-  if (body.lessonId) {
-    const lesson = await fetchLesson(body.lessonId, authorization, c.env);
-    if (!lesson) return c.json({ error: "forbidden" }, 403);
-    provider = lesson.video_provider;
-    ref = (lesson.video_ref ?? "").trim();
+  // The media reference is always read from the lesson row: RLS only exposes
+  // lessons the viewer may open, so a client cannot ask us to sign a lesson
+  // (or an arbitrary object key) it has no entitlement to.
+  if (!body.lessonId) {
+    return c.json({ error: "lesson_required" }, 400);
   }
+  const lesson = await fetchLesson(body.lessonId, authorization, c.env);
+  if (!lesson) return c.json({ error: "forbidden" }, 403);
+
+  const provider = lesson.video_provider;
+  const ref = (lesson.video_ref ?? "").trim();
 
   if (!provider || !ref) {
     return c.json({ error: "missing_provider_or_ref" }, 400);
