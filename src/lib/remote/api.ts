@@ -383,6 +383,7 @@ export const remoteApi: PlatformApi = {
     if (error === "suspended") return { success: false, error: "suspended" };
     if (error === "pending") return { success: false, error: "pending" };
     if (error === "disabled") return { success: false, error: "disabled" };
+    if (error === "unavailable") return { success: false, error: "unavailable" };
     return { success: false, error: error ?? "unknown" };
   },
 
@@ -579,6 +580,12 @@ export const remoteApi: PlatformApi = {
 
   async adminDeleteModule(moduleId) {
     const client = requireClient();
+    const lessons = await client.from("lessons").select("id").eq("module_id", moduleId);
+    if (lessons.error) fail(lessons.error.message);
+    await assertLessonHasNoStudentData(
+      client,
+      (lessons.data ?? []).map((row) => row.id as string),
+    );
     const result = await client.from("modules").delete().eq("id", moduleId);
     if (result.error) fail(result.error.message);
   },
@@ -624,6 +631,7 @@ export const remoteApi: PlatformApi = {
 
   async adminDeleteLesson(lessonId) {
     const client = requireClient();
+    await assertLessonHasNoStudentData(client, [lessonId]);
     const result = await client.from("lessons").delete().eq("id", lessonId);
     if (result.error) fail(result.error.message);
   },
@@ -725,14 +733,30 @@ export const remoteApi: PlatformApi = {
     const client = requireClient();
     const ext = file.name.split(".").pop()?.toLowerCase() || "bin";
     const path = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-    const upload = await client.storage.from("course-media").upload(path, file, {
-      cacheControl: "31536000",
+    const bucket = folder === "pdfs" ? "course-files" : "course-media";
+    const upload = await client.storage.from(bucket).upload(path, file, {
+      cacheControl: bucket === "course-media" ? "31536000" : "3600",
       upsert: false,
       contentType: file.type || undefined,
     });
     if (upload.error) fail(upload.error.message);
-    const { data } = client.storage.from("course-media").getPublicUrl(path);
+    if (bucket === "course-files") return `storage://${bucket}/${path}`;
+    const { data } = client.storage.from(bucket).getPublicUrl(path);
     return data.publicUrl;
+  },
+
+  async getMediaUrl(ref) {
+    if (!ref.startsWith("storage://")) return ref;
+    const client = requireClient();
+    const remainder = ref.slice("storage://".length);
+    const slash = remainder.indexOf("/");
+    const bucket = remainder.slice(0, slash);
+    const path = remainder.slice(slash + 1);
+    const { data, error } = await client.storage
+      .from(bucket)
+      .createSignedUrl(path, 3600);
+    if (error || !data?.signedUrl) fail(error?.message ?? "signed_url_failed");
+    return data.signedUrl;
   },
 
   async adminSetCodeActive(codeId, active) {
@@ -1032,6 +1056,43 @@ export const remoteApi: PlatformApi = {
     if (result.error) fail(result.error.message);
   },
 };
+
+
+async function assertLessonHasNoStudentData(
+  client: SupabaseClient,
+  lessonIds: string[],
+) {
+  if (!lessonIds.length) return;
+  const [progress, codes, quizzes] = await Promise.all([
+    client
+      .from("lesson_progress")
+      .select("lesson_id", { count: "exact", head: true })
+      .in("lesson_id", lessonIds),
+    client
+      .from("enrollment_codes")
+      .select("id", { count: "exact", head: true })
+      .in("lesson_id", lessonIds),
+    client.from("quizzes").select("id").in("lesson_id", lessonIds),
+  ]);
+  if (progress.error) fail(progress.error.message);
+  if (codes.error) fail(codes.error.message);
+  if (quizzes.error) fail(quizzes.error.message);
+  const quizIds = (quizzes.data ?? []).map((row) => row.id as string);
+  let attempts = 0;
+  if (quizIds.length) {
+    const result = await client
+      .from("quiz_attempts")
+      .select("id", { count: "exact", head: true })
+      .in("quiz_id", quizIds);
+    if (result.error) fail(result.error.message);
+    attempts = result.count ?? 0;
+  }
+  if ((progress.count ?? 0) + (codes.count ?? 0) + attempts > 0) {
+    throw new ApiError(
+      "الدرس/الوحدة فيها تقدّم أو محاولات أو أكواد طلاب. أخفي الدرس أو احذف بياناته أولًا.",
+    );
+  }
+}
 
 function codeTargetLabel(input: {
   scope: CodeScope;

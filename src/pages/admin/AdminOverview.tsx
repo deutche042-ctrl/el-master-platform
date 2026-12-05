@@ -195,8 +195,9 @@ export function AdminOverview() {
                 من {formatNumber(overview.codes_total)}
               </span>
             </p>
-            <p className="mt-1 text-[10px] text-muted-foreground">
-              متوقفة: {formatNumber(overview.codes_disabled)}
+            <p className="mt-1 text-[11px] text-muted-foreground">
+              متوقفة: {formatNumber(overview.codes_disabled)} • منتهية:{" "}
+              {formatNumber(overview.codes_expired)}
             </p>
           </div>
         </Card>

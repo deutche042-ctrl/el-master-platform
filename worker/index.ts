@@ -83,8 +83,11 @@ app.post("/api/video/sign", async (c) => {
   }
 
   const secret = c.env.VIDEO_SIGNING_SECRET ?? "";
-  const expires = Math.floor(Date.now() / 1000) + 60 * 60 * 4;
-  const payload = `${provider}:${ref}:${expires}`;
+  if (secret.length < 16) {
+    return c.json({ error: "signing_not_configured" }, 503);
+  }
+  const expires = Math.floor(Date.now() / 1000) + 60 * 15;
+  const payload = `${provider}:${ref}:${expires}:${viewer.id}`;
   const signature = await hmacHex(secret, payload);
   const token = new URLSearchParams({
     expires: String(expires),
@@ -117,7 +120,16 @@ async function verifyViewer(
     });
     if (!response.ok) return null;
     const user = (await response.json()) as { id?: string };
-    return user.id ? { id: user.id } : null;
+    if (!user.id) return null;
+    const base = env.SUPABASE_URL.replace(/\/$/, "");
+    const profile = await fetch(
+      `${base}/rest/v1/profiles?id=eq.${encodeURIComponent(user.id)}&select=status`,
+      { headers: { apikey: env.SUPABASE_ANON_KEY, Authorization: `Bearer ${token}` } },
+    );
+    if (!profile.ok) return null;
+    const rows = (await profile.json()) as Array<{ status?: string }>;
+    if (rows[0]?.status !== "active") return null;
+    return { id: user.id };
   } catch {
     return null;
   }

@@ -273,7 +273,7 @@ export function LearnPage() {
 
       <div className="mx-auto max-w-[1500px] px-3 py-5 sm:px-5">
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_350px] lg:items-start">
-          <main className="min-w-0">
+          <div className="min-w-0">
             {activeLesson ? (
               <>
                 <div className="flex flex-wrap items-start justify-between gap-3">
@@ -458,7 +458,7 @@ export function LearnPage() {
                 }
               />
             )}
-          </main>
+          </div>
 
           <aside
             id="course-outline"

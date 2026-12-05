@@ -17,6 +17,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { Lesson, QuizForStudent } from "@/types/database";
 import { useAuth } from "@/hooks/useAuth";
 import { cn } from "@/lib/utils";
+import { data } from "@/lib/data";
 
 export function LessonTabs({
   lesson,
@@ -35,6 +36,26 @@ export function LessonTabs({
 }) {
   const { user } = useAuth();
   const notesKey = `elmestar.notes.${user?.id ?? "guest"}.${lesson.id}`;
+  const [pdfSrc, setPdfSrc] = useState<string | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    if (!lesson.pdf_url) {
+      setPdfSrc(null);
+      return;
+    }
+    if (!lesson.pdf_url.startsWith("storage://")) {
+      setPdfSrc(lesson.pdf_url);
+      return;
+    }
+    data
+      .getMediaUrl(lesson.pdf_url)
+      .then((url) => alive && setPdfSrc(url))
+      .catch(() => alive && setPdfSrc(null));
+    return () => {
+      alive = false;
+    };
+  }, [lesson.pdf_url]);
   const [notes, setNotes] = useState("");
   const [savedAt, setSavedAt] = useState<string | null>(null);
 
@@ -131,7 +152,7 @@ export function LessonTabs({
       </TabsContent>
 
       <TabsContent value="pdf">
-        {lesson.pdf_url ? (
+        {pdfSrc ? (
           <Card className="overflow-hidden p-0">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-4 sm:p-5">
               <div className="flex items-center gap-3">
@@ -147,13 +168,13 @@ export function LessonTabs({
               </div>
               <div className="flex gap-2">
                 <Button variant="outline" size="sm" asChild>
-                  <a href={lesson.pdf_url} target="_blank" rel="noreferrer">
+                  <a href={pdfSrc} target="_blank" rel="noreferrer">
                     <ExternalLink />
                     فتح
                   </a>
                 </Button>
                 <Button size="sm" asChild>
-                  <a href={lesson.pdf_url} download target="_blank" rel="noreferrer">
+                  <a href={pdfSrc} download target="_blank" rel="noreferrer">
                     <Download />
                     تحميل
                   </a>
@@ -161,7 +182,7 @@ export function LessonTabs({
               </div>
             </div>
             <iframe
-              src={lesson.pdf_url}
+              src={pdfSrc}
               title={`ملخص ${lesson.title}`}
               className="h-[55vh] w-full bg-white"
               loading="lazy"

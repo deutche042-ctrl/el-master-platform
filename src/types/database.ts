@@ -248,6 +248,7 @@ export interface AdminOverview {
   codes_available: number;
   codes_used: number;
   codes_disabled: number;
+  codes_expired: number;
   courses_total: number;
   courses_published: number;
   lessons_total: number;
@@ -351,6 +352,7 @@ export type RedeemError =
   | "suspended"
   | "pending"
   | "disabled"
+  | "unavailable"
   | "unknown";
 
 export const REDEEM_ERROR_MESSAGES: Record<RedeemError, string> = {
@@ -362,6 +364,7 @@ export const REDEEM_ERROR_MESSAGES: Record<RedeemError, string> = {
   suspended: "حسابك موقوف حاليًا، تواصل مع الدعم لإعادة تفعيله.",
   pending: "حسابك لسه في انتظار موافقة الإدارة.",
   disabled: "الكود متوقف حاليًا. تواصل مع الدعم لتفعيله.",
+  unavailable: "الكورس غير متاح للتفعيل حاليًا. الكود لسه صالح — تواصل مع الدعم.",
   unknown: "حصلت مشكلة غير متوقعة. جرب تاني بعد لحظات.",
 };
 
