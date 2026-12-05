@@ -12,16 +12,18 @@ export function AdminHeader({
   eyebrow?: string;
 }) {
   return (
-    <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <div className="mb-7 flex flex-col gap-4 border-b border-border pb-5 sm:flex-row sm:items-end sm:justify-between">
       <div>
         {eyebrow ? (
-          <p className="text-[10px] font-semibold uppercase tracking-wider text-primary-text">
+          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-primary-text">
             {eyebrow}
           </p>
         ) : null}
-        <h1 className="mt-1 text-balance text-2xl font-extrabold tracking-tight">{title}</h1>
+        <h1 className="mt-1.5 text-balance text-[26px] font-black tracking-tight sm:text-[30px]">
+          {title}
+        </h1>
         {description ? (
-          <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+          <p className="mt-1.5 max-w-2xl text-[13px] leading-relaxed text-muted-foreground">
             {description}
           </p>
         ) : null}
@@ -45,18 +47,20 @@ export function AdminStat({
   const tones = {
     primary: "bg-primary-soft text-primary-text",
     success: "bg-success-soft text-success",
-    gold: "bg-gold-soft text-gold",
+    gold: "bg-gold-soft text-gold-text",
     danger: "bg-danger/10 text-danger",
   };
   return (
-    <div className="flex items-center gap-3 rounded-xl border border-border bg-card p-3.5 shadow-sm">
-      <span className={cn("grid size-9 shrink-0 place-items-center rounded-lg", tones[tone])}>
-        <Icon className="size-4" />
-      </span>
-      <div className="min-w-0">
-        <p className="truncate font-en text-lg font-extrabold leading-none">{value}</p>
-        <p className="mt-1 truncate text-[11px] text-muted-foreground">{label}</p>
+    <div className="rounded-2xl border border-border bg-card p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+      <div className="flex items-start justify-between gap-2">
+        <p className="text-[11px] font-semibold leading-relaxed text-muted-foreground">{label}</p>
+        <span className={cn("grid size-8 shrink-0 place-items-center rounded-lg", tones[tone])}>
+          <Icon className="size-4" />
+        </span>
       </div>
+      <p className="mt-3 truncate font-en text-[26px] font-black leading-none tracking-tight">
+        {value}
+      </p>
     </div>
   );
 }
