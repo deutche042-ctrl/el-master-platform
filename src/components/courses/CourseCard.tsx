@@ -43,19 +43,15 @@ export function CourseCover({
         <>
           <div className="hero-dots absolute inset-0 opacity-40" />
           <div className="absolute inset-0 bg-gradient-to-l from-black/25 via-transparent to-black/10" />
-          <span
+          <img
+            src="/images/teacher/course.jpg"
+            alt=""
+            aria-hidden
             className={cn(
-              "pointer-events-none absolute bottom-4 left-4 overflow-hidden rounded-full border-2 border-white/30 shadow-lg",
-              size === "card" ? "size-12" : "size-16",
+              "pointer-events-none absolute bottom-0 left-0 h-full object-cover object-top [-webkit-mask-image:linear-gradient(to_right,black_55%,transparent_100%)] [mask-image:linear-gradient(to_right,black_55%,transparent_100%)]",
+              size === "card" ? "w-[46%]" : "w-[44%]",
             )}
-          >
-            <img
-              src="/images/teacher/course.jpg"
-              alt=""
-              aria-hidden
-              className="size-full object-cover object-top"
-            />
-          </span>
+          />
         </>
       )}
       <div className="relative z-10 flex h-full max-w-[60%] flex-col justify-between p-5">
@@ -140,14 +136,12 @@ export function CourseCard({
             ) : null}
           </div>
 
-          <span className="pointer-events-none absolute bottom-3 left-3 size-12 overflow-hidden rounded-full border-2 border-white/30 shadow-lg">
-            <img
-              src="/images/teacher/about.jpg"
-              alt=""
-              aria-hidden
-              className="size-full object-cover object-top"
-            />
-          </span>
+          <img
+            src="/images/teacher/course.jpg"
+            alt=""
+            aria-hidden
+            className="pointer-events-none absolute bottom-0 left-0 h-full w-[46%] object-cover object-top [-webkit-mask-image:linear-gradient(to_right,black_55%,transparent_100%)] [mask-image:linear-gradient(to_right,black_55%,transparent_100%)]"
+          />
         </div>
 
         <div className="space-y-2 pt-4">
