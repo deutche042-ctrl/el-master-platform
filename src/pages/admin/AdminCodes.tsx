@@ -475,7 +475,12 @@ export function AdminCodes() {
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={() => exportCodes(generated, `elmaster-batch-${Date.now()}.csv`)}
+                  onClick={() =>
+                    exportCodes(
+                      generated.map((row) => ({ ...row, target_label: generatedTarget })),
+                      `elmaster-batch-${Date.now()}.csv`,
+                    )
+                  }
                 >
                   <Download />
                   CSV

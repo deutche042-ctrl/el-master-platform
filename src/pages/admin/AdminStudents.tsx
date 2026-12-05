@@ -202,7 +202,6 @@ export function AdminStudents() {
       setLastPassword(input.password);
       setTempPassword("");
       toast.success("تم تعيين كلمة المرور المؤقتة وإنهاء جلسات الطالب");
-      void queryClient.invalidateQueries({ queryKey: queryKeys.adminStudent(input.userId) });
     },
     onError: (error) =>
       toast.error(error instanceof Error ? error.message : "تعذّر تعيين كلمة المرور."),
