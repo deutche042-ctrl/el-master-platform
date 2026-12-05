@@ -355,3 +355,50 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Admin workspace: deliberately distinct from the student-facing brand. */
+.admin-shell {
+  --bg: #f4f5f9;
+  --bg-soft: #ebedf4;
+  --card: #ffffff;
+  --card-soft: #f8f9fc;
+  --fg: #0d1526;
+  --muted-fg: #64748b;
+  --border: #e3e7ef;
+  --border-strong: #cbd3e1;
+  --primary: #4338ca;
+  --primary-hover: #3730a3;
+  --primary-soft: rgba(67, 56, 202, 0.08);
+  --primary-text: #4338ca;
+  --success: #047857;
+  --success-text: #047857;
+  --success-soft: rgba(4, 120, 87, 0.1);
+  --gold: #d97706;
+  --gold-text: #b45309;
+  --gold-soft: rgba(217, 119, 6, 0.12);
+  --danger: #b91c1c;
+  --shadow-soft: 0 1px 2px rgb(15 23 42 / 0.04), 0 12px 30px -24px rgb(15 23 42 / 0.28);
+}
+
+.dark .admin-shell {
+  --bg: #070c17;
+  --bg-soft: #0b1220;
+  --card: #0e1727;
+  --card-soft: #121c2f;
+  --fg: #eef2f8;
+  --muted-fg: #8fa0b8;
+  --border: #1b2a41;
+  --border-strong: #2a3b57;
+  --primary: #818cf8;
+  --primary-hover: #6366f1;
+  --primary-soft: rgba(129, 140, 248, 0.14);
+  --primary-text: #a5b4fc;
+  --success: #34d399;
+  --success-text: #34d399;
+  --success-soft: rgba(52, 211, 153, 0.12);
+  --gold: #fbbf24;
+  --gold-text: #fbbf24;
+  --gold-soft: rgba(251, 191, 36, 0.12);
+  --danger: #f87171;
+  --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.25), 0 18px 40px -30px rgb(0 0 0 / 0.7);
+}
