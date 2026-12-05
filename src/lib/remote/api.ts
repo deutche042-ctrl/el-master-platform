@@ -4,6 +4,7 @@ import type {
   AccountStatus,
   CodeScope,
   AdminOverview,
+  AdminContentGaps,
   AdminQuiz,
   AdminStudentDetail,
   AdminStudentPatch,
@@ -291,6 +292,8 @@ export const remoteApi: PlatformApi = {
     const outline = (outlineResult.data ?? { modules: [], stats: {} }) as {
       modules?: CourseDetail["modules"];
       stats?: { total_lessons?: number; total_minutes?: number };
+      blocked?: boolean;
+      blocked_reason?: string | null;
     };
 
     let enrolled = false;
@@ -335,6 +338,8 @@ export const remoteApi: PlatformApi = {
       enrolled,
       has_access: course.is_free || enrolled || isAdmin,
       is_admin: isAdmin,
+      blocked: outline.blocked ?? false,
+      blocked_reason: outline.blocked_reason ?? null,
       stats: {
         total_lessons: outline.stats?.total_lessons ?? 0,
         total_minutes: outline.stats?.total_minutes ?? 0,
@@ -353,6 +358,19 @@ export const remoteApi: PlatformApi = {
     const rows = unwrap(result) as Array<EnrollmentWithCourse & { course: Course | null }>;
     return rows
       .filter((row) => row.course && activeEnrollment(row))
+      .map((row) => ({ ...row, course: row.course as Course }));
+  },
+
+  async getMyLapsedEnrollments(userId): Promise<EnrollmentWithCourse[]> {
+    const client = requireClient();
+    const result = await client
+      .from("enrollments")
+      .select("*, course:courses(*)")
+      .eq("user_id", userId)
+      .order("enrolled_at", { ascending: false });
+    const rows = unwrap(result) as Array<EnrollmentWithCourse & { course: Course | null }>;
+    return rows
+      .filter((row) => row.course && !activeEnrollment(row))
       .map((row) => ({ ...row, course: row.course as Course }));
   },
 
@@ -861,6 +879,13 @@ export const remoteApi: PlatformApi = {
     const result = await client.rpc("admin_overview");
     if (result.error) fail(result.error.message);
     return (result.data ?? {}) as AdminOverview;
+  },
+
+  async adminContentGaps(): Promise<AdminContentGaps> {
+    const client = requireClient();
+    const result = await client.rpc("admin_content_gaps");
+    if (result.error) fail(result.error.message);
+    return (result.data ?? {}) as AdminContentGaps;
   },
 
   async adminSetStudentStatus(userId, status: AccountStatus, reason?: string | null) {
