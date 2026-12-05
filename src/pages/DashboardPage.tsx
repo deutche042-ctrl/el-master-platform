@@ -94,10 +94,10 @@ export function DashboardPage() {
     isError: enrollmentsFailed,
     refetch: refetchEnrollments,
   } = useMyEnrollments(user?.id);
-  const { data: progress = [] } = useMyProgress(user?.id);
-  const { data: attempts = [] } = useMyAttempts(user?.id);
-  const { data: courses = [] } = useCourses();
-  const { data: stats = [] } = useCourseStats();
+  const { data: progress = [], isLoading: progressLoading } = useMyProgress(user?.id);
+  const { data: attempts = [], isLoading: attemptsLoading } = useMyAttempts(user?.id);
+  const { data: courses = [], isLoading: coursesLoading } = useCourses();
+  const { data: stats = [], isLoading: statsLoading } = useCourseStats();
 
   const statsMap = useMemo(
     () => new Map(stats.map((stat) => [stat.course_id, stat])),
@@ -123,6 +123,15 @@ export function DashboardPage() {
   const details = detailQueries
     .map((query) => query.data)
     .filter((detail): detail is CourseDetail => Boolean(detail));
+
+  const detailsLoading = detailQueries.some((query) => query.isLoading);
+  const statsPending =
+    enrollmentsLoading ||
+    progressLoading ||
+    attemptsLoading ||
+    coursesLoading ||
+    statsLoading ||
+    detailsLoading;
 
   const progressByLesson = useMemo(
     () => new Map(progress.map((row) => [row.lesson_id, row])),
@@ -235,11 +244,13 @@ export function DashboardPage() {
                 أهلاً {user.full_name.split(" ")[0]} — يلا نكمل؟
               </h1>
               <p className="mt-2 text-sm text-muted-foreground">
-                {completedLessons > 0
-                  ? `خلصت ${formatNumber(completedLessons)} درس، ولسه في ${formatNumber(
-                      Math.max(0, totalLessons - completedLessons),
-                    )} في انتظارك.`
-                  : "أول خطوة هي أصعب خطوة — ابدأ أول درس النهاردة."}
+                {statsPending
+                  ? "بنجهّز بياناتك… ثانية واحدة."
+                  : completedLessons > 0
+                    ? `خلصت ${formatNumber(completedLessons)} درس، ولسه في ${formatNumber(
+                        Math.max(0, totalLessons - completedLessons),
+                      )} في انتظارك.`
+                    : "أول خطوة هي أصعب خطوة — ابدأ أول درس النهاردة."}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -271,14 +282,28 @@ export function DashboardPage() {
 
           <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
             {[
-              { label: "كورساتي", value: formatNumber(courseCards.length), icon: BookOpen },
+              {
+                label: "كورساتي",
+                value: statsPending ? "—" : formatNumber(courseCards.length),
+                icon: BookOpen,
+              },
               {
                 label: "دروس مكتملة",
-                value: `${formatNumber(completedLessons)}/${formatNumber(totalLessons || 0)}`,
+                value: statsPending
+                  ? "—"
+                  : `${formatNumber(completedLessons)}/${formatNumber(totalLessons || 0)}`,
                 icon: Check,
               },
-              { label: "متوسط الكويزات", value: `${formatNumber(averageScore)}%`, icon: Target },
-              { label: "نقاطك", value: formatNumber(totalPoints), icon: Zap },
+              {
+                label: "متوسط الكويزات",
+                value: statsPending ? "—" : `${formatNumber(averageScore)}%`,
+                icon: Target,
+              },
+              {
+                label: "نقاطك",
+                value: statsPending ? "—" : formatNumber(totalPoints),
+                icon: Zap,
+              },
             ].map((stat) => (
               <div
                 key={stat.label}
@@ -302,7 +327,7 @@ export function DashboardPage() {
       </section>
 
       <section className="container-page py-8">
-        {enrollmentsLoading ? (
+        {enrollmentsLoading || detailsLoading ? (
           <Skeleton className="h-52 w-full rounded-2xl" />
         ) : enrollmentsFailed ? (
           <EmptyState

@@ -297,22 +297,26 @@ export function AdminStudents() {
       />
 
       <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <AdminStat label="إجمالي الطلاب" value={formatNumber(stats.students)} icon={Users} />
+        <AdminStat
+          label="إجمالي الطلاب"
+          value={isLoading ? "—" : formatNumber(stats.students)}
+          icon={Users}
+        />
         <AdminStat
           label="في انتظار الموافقة"
-          value={formatNumber(stats.pending)}
+          value={isLoading ? "—" : formatNumber(stats.pending)}
           icon={Clock3}
           tone="gold"
         />
         <AdminStat
           label="حسابات نشطة"
-          value={formatNumber(stats.active)}
+          value={isLoading ? "—" : formatNumber(stats.active)}
           icon={ShieldCheck}
           tone="success"
         />
         <AdminStat
           label="حسابات موقوفة"
-          value={formatNumber(stats.suspended)}
+          value={isLoading ? "—" : formatNumber(stats.suspended)}
           icon={ShieldOff}
           tone="danger"
         />
@@ -323,7 +327,7 @@ export function AdminStudents() {
           <div>
             <h2 className="text-base font-bold">كل الطلاب</h2>
             <p className="mt-0.5 text-[10px] text-muted-foreground">
-              {filtered.length} من {students.length} طلاب
+              {isLoading ? "بنجهّز القائمة…" : `${filtered.length} من ${students.length} طلاب`}
             </p>
           </div>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
