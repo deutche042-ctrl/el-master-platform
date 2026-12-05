@@ -4,7 +4,7 @@
 /images/*
   Cache-Control: public, max-age=604800
 
-/favicon-elmestar.png
+/favicon-official.png
   Cache-Control: public, max-age=86400
 
 /*
