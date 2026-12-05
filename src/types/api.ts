@@ -65,6 +65,7 @@ export interface PlatformApi {
   signIn(email: string, password: string): Promise<AuthUser>;
   signUp(input: SignUpInput): Promise<SignUpResult>;
   signOut(): Promise<void>;
+  updatePassword(password: string): Promise<void>;
   updateProfile(patch: {
     full_name?: string;
     phone?: string;
