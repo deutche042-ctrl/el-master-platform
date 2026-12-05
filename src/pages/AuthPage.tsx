@@ -79,6 +79,7 @@ export function AuthPage() {
 
   const switchMode = (next: Mode) => {
     setErrors({});
+    setConfirmationEmail(null);
     setSearchParams(next === "register" ? { mode: "register" } : {}, { replace: true });
   };
 
@@ -168,13 +169,14 @@ export function AuthPage() {
                   <span className="mx-auto grid size-14 place-items-center rounded-2xl bg-primary-soft text-primary">
                     <Mail className="size-7" />
                   </span>
-                  <h2 className="mt-4 text-xl font-bold">راجع بريدك الإلكتروني</h2>
+                  <h2 className="mt-4 text-xl font-bold">حسابك في انتظار الموافقة</h2>
                   <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                    بعتنا رابط تأكيد على{" "}
+                    سجّلنا حسابك على{" "}
                     <span dir="ltr" className="font-en font-medium text-foreground">
                       {confirmationEmail}
                     </span>
-                    . اضغط على الرابط عشان تفعّل حسابك، وبعدها سجّل الدخول.
+                    . هيتم مراجعة الحساب وتفعيله من إدارة المنصة، وبعدها تقدر تسجّل الدخول
+                    وتفتح كورساتك.
                   </p>
                   <Button className="mt-6 w-full" onClick={() => switchMode("login")}>
                     رجعت، سجّل الدخول
