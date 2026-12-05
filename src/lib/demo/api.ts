@@ -6,6 +6,7 @@ import type {
   AdminStudentPatch,
   AuthUser,
   CodeWithMeta,
+  CourseAudienceRow,
   Course,
   CourseDetail,
   Enrollment,
@@ -960,6 +961,62 @@ export const demoApi: PlatformApi = {
     mutateDb((inner) => {
       inner.codes = inner.codes.filter((code) => code.id !== codeId);
     });
+  },
+
+  async adminCourseAudience(courseId): Promise<CourseAudienceRow[]> {
+    const db = readDb();
+    requireAdmin(db);
+    return db.profiles
+      .filter((profile) => profile.role === "student")
+      .map((profile) => {
+        const progressRows = db.progress.filter((row) => row.user_id === profile.id);
+        return {
+          user_id: profile.id,
+          full_name: profile.full_name,
+          phone: profile.phone,
+          grade_level: profile.grade_level,
+          status: profile.status,
+          enrolled: db.enrollments.some(
+            (row) =>
+              row.user_id === profile.id &&
+              row.course_id === courseId &&
+              row.status === "active",
+          ),
+          blocked: db.courseBlocks.some(
+            (row) => row.user_id === profile.id && row.course_id === courseId,
+          ),
+          blocked_reason:
+            db.courseBlocks.find(
+              (row) => row.user_id === profile.id && row.course_id === courseId,
+            )?.reason ?? null,
+          completed_lessons: progressRows.filter((row) => row.completed).length,
+          tracked_lessons: progressRows.length,
+          last_activity:
+            progressRows.map((row) => row.updated_at).sort().at(-1) ?? null,
+        };
+      })
+      .filter((row) => row.enrolled || row.blocked || row.tracked_lessons > 0);
+  },
+
+  async adminSetCourseBlock(userId, courseId, blocked, reason): Promise<void> {
+    const db = readDb();
+    requireAdmin(db);
+    mutateDb((inner) => {
+      inner.courseBlocks = inner.courseBlocks.filter(
+        (row) => !(row.user_id === userId && row.course_id === courseId),
+      );
+      if (blocked) {
+        inner.courseBlocks.push({
+          user_id: userId,
+          course_id: courseId,
+          reason: reason?.trim() || null,
+        });
+      }
+    });
+  },
+
+  async uploadCourseMedia(): Promise<string> {
+    throw new Error("رفع الملفات متاح على المنصة الحقيقية فقط.");
   },
 
   async adminSetCodeActive(codeId, active): Promise<void> {
