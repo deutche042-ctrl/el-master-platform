@@ -64,7 +64,6 @@ function friendlyError(message: string): string {
   if (text.includes("not_authenticated")) return "سجّل الدخول الأول.";
   if (text.includes("invalid_grade")) return "الصف الدراسي غير صحيح.";
   if (text.includes("invalid_phone")) return "رقم الهاتف غير صحيح.";
-  if (text.includes("invalid_phone")) return "رقم الهاتف غير صحيح.";
   if (text.includes("row-level security") || text.includes("permission denied"))
     return "مش مسموح لك بالإجراء ده.";
   return "حصلت مشكلة غير متوقعة. جرّب تاني بعد لحظات.";
