@@ -1,9 +1,10 @@
-import { Outlet } from "react-router-dom";
+import { Outlet, useLocation } from "react-router-dom";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { SupportFab } from "@/components/common/SupportFab";
 
 export function SiteLayout() {
+  const { pathname } = useLocation();
   return (
     <div className="relative flex min-h-svh flex-col bg-background">
       <Navbar />
@@ -11,7 +12,7 @@ export function SiteLayout() {
         <Outlet />
       </main>
       <Footer />
-      <SupportFab />
+      {pathname.startsWith("/learn") ? null : <SupportFab />}
     </div>
   );
 }

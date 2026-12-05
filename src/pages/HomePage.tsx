@@ -38,8 +38,8 @@ const gradeCards = [
       </>
     ),
     numeral: "٢",
-    className: "bg-white text-[#0F172A]",
-    ctaClass: "border-[#0F172A]/30",
+    className: "bg-white text-[#0F172A] dark:bg-slate-800 dark:text-white",
+    ctaClass: "border-[#0F172A]/30 dark:border-white/30",
   },
   {
     grade: 3 as GradeLevel,
@@ -140,7 +140,7 @@ export function HomePage() {
 
           {/* Left: bio */}
           <div className="space-y-2 pb-12 text-right lg:col-span-3 lg:pb-24">
-            <h3 className="text-base font-extrabold text-white">منصة المستر :</h3>
+            <h3 className="text-base font-extrabold text-white">منصة المستر:</h3>
             <p className="text-xs leading-relaxed text-slate-300 sm:text-sm">
               منصة متكاملة مصممة لطلاب الثانوية العامة في مادة اللغة الإنجليزية.
               شرح مبسط لكل وحدة، حل بنوك أسئلة ضخمة، وتدريب عملي على القطعة

@@ -159,10 +159,10 @@ export function Footer() {
           </div>
 
           <div className="col-span-1 lg:col-span-2">
-            <h3 className="text-[10px] font-black text-slate-500 lg:text-[11px]">
+            <h3 className="text-[11px] font-black text-slate-400">
               المنصة
             </h3>
-            <ul className="mt-3 space-y-2 text-[11px] lg:mt-4 lg:space-y-2.5 lg:text-xs">
+            <ul className="mt-3 space-y-2 text-xs lg:mt-4 lg:space-y-2.5">
               {platformLinks.map((link) => (
                 <li key={link.label}>
                   <Link
@@ -177,10 +177,10 @@ export function Footer() {
           </div>
 
           <div className="col-span-1 lg:col-span-2">
-            <h3 className="text-[10px] font-black text-slate-500 lg:text-[11px]">
+            <h3 className="text-[11px] font-black text-slate-400">
               الصفوف الدراسية
             </h3>
-            <ul className="mt-3 space-y-2 text-[11px] lg:mt-4 lg:space-y-2.5 lg:text-xs">
+            <ul className="mt-3 space-y-2 text-xs lg:mt-4 lg:space-y-2.5">
               {gradeLinks.map((link) => (
                 <li key={link.label}>
                   <Link
@@ -195,10 +195,10 @@ export function Footer() {
           </div>
 
           <div className="col-span-1 lg:col-span-2">
-            <h3 className="text-[10px] font-black text-slate-500 lg:text-[11px]">
+            <h3 className="text-[11px] font-black text-slate-400">
               حسابك
             </h3>
-            <ul className="mt-3 space-y-2 text-[11px] lg:mt-4 lg:space-y-2.5 lg:text-xs">
+            <ul className="mt-3 space-y-2 text-xs lg:mt-4 lg:space-y-2.5">
               {accountLinks.map((link) => (
                 <li key={link.label}>
                   <Link
@@ -222,18 +222,18 @@ export function Footer() {
           </div>
 
           <div className="hidden lg:col-span-2 lg:block">
-            <h3 className="text-[11px] font-black text-slate-500">
+            <h3 className="text-[11px] font-black text-slate-400">
               تواصل معنا
             </h3>
             <SupportCard className="mt-4" />
-            <p className="mt-2 text-[10px] leading-relaxed text-slate-500">
+            <p className="mt-2 text-[11px] leading-relaxed text-slate-400">
               للاستفسار عن الكورسات وأكواد الاشتراك.
             </p>
           </div>
         </div>
 
         {/* Bottom bar */}
-        <div className="flex flex-col gap-2 border-t border-white/10 py-4 text-[10px] text-slate-500 sm:flex-row sm:items-center sm:justify-between lg:py-5">
+        <div className="flex flex-col gap-2 border-t border-white/10 py-4 text-[10px] text-slate-400 sm:flex-row sm:items-center sm:justify-between lg:py-5">
           <p>
             © {new Date().getFullYear()}{" "}
             <span className="font-bold text-slate-300">منصة المستر</span> — جميع

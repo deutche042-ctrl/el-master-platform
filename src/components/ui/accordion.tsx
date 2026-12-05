@@ -20,7 +20,7 @@ export function AccordionTrigger({
     <AccordionPrimitive.Header className="flex">
       <AccordionPrimitive.Trigger
         className={cn(
-          "group flex flex-1 items-center justify-between gap-3 rounded-lg py-3.5 text-start text-sm font-semibold transition-colors hover:text-primary [&[data-state=open]>svg]:rotate-180",
+          "group flex flex-1 items-center justify-between gap-3 rounded-lg py-3.5 text-start text-sm font-semibold transition-colors hover:text-primary-text [&[data-state=open]>svg]:rotate-180",
           className,
         )}
         {...props}

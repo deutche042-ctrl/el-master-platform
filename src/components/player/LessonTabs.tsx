@@ -70,7 +70,7 @@ export function LessonTabs({
           <TabsTrigger
             key={tab.value}
             value={tab.value}
-            className="h-auto flex-none rounded-xl px-4 py-1.5 text-xs font-bold text-muted-foreground hover:bg-muted data-[state=active]:!bg-[#0F172A] data-[state=active]:!text-white data-[state=active]:!shadow-none"
+            className="h-auto flex-none rounded-xl px-4 py-2 text-xs font-bold text-muted-foreground hover:bg-muted data-[state=active]:!bg-primary data-[state=active]:!text-primary-foreground data-[state=active]:!shadow-none"
           >
             {tab.label}
           </TabsTrigger>

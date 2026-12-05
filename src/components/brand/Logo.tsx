@@ -20,12 +20,14 @@ export function Logo({
         className={cn(
           "flex items-center",
           framed &&
-            "rounded-xl bg-[#0F172A] p-1.5 ring-1 ring-white/10 shadow-sm",
+            "rounded-xl bg-logo-plate p-1.5 ring-1 ring-white/10 shadow-sm",
         )}
       >
         <img
           src="/images/logo-official.png"
           alt="المستر"
+          width={1376}
+          height={768}
           className={cn(
             "w-auto object-contain transition-transform duration-300 group-hover:scale-[1.02]",
             compact ? "h-8" : framed ? "h-10 sm:h-12" : "h-11 sm:h-14",

@@ -298,7 +298,7 @@ export function AdminCodes() {
               الكود بصيغة ENG-XXXX-XXXX ومش بيتكرر.
             </p>
           </div>
-          <span className="grid size-9 place-items-center rounded-lg bg-primary-soft text-primary">
+          <span className="grid size-9 place-items-center rounded-lg bg-primary-soft text-primary-text">
             <KeyRound className="size-4" />
           </span>
         </div>
@@ -441,6 +441,7 @@ export function AdminCodes() {
             <Input
               id="expires"
               type="date"
+              dir="ltr"
               value={expiresAt}
               onChange={(event) => setExpiresAt(event.target.value)}
               className="font-en"
@@ -460,7 +461,7 @@ export function AdminCodes() {
           <div className="mt-4 rounded-xl border border-success/25 bg-success-soft/40 p-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <p className="text-xs font-bold text-success">
+                <p className="text-xs font-bold text-success-text">
                   تم إنشاء {generated.length} كود — جاهزة للتوزيع
                 </p>
                 <p className="mt-0.5 text-[10px] text-muted-foreground">
@@ -594,11 +595,11 @@ export function AdminCodes() {
                               {code.code}
                             </span>
                             <button
-                              className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+                              className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
                               onClick={() => void copy(code.code)}
                               aria-label="نسخ الكود"
                             >
-                              <Copy className="size-3" />
+                              <Copy className="size-3.5" />
                             </button>
                           </div>
                         </td>
@@ -638,9 +639,9 @@ export function AdminCodes() {
                             {!code.is_used ? (
                               <button
                                 className={cn(
-                                  "rounded p-1 transition",
+                                  "rounded-lg p-1.5 transition",
                                   code.is_active
-                                    ? "text-success hover:bg-success-soft"
+                                    ? "text-success-text hover:bg-success-soft"
                                     : "text-muted-foreground hover:bg-muted hover:text-foreground",
                                 )}
                                 onClick={() =>
@@ -653,21 +654,21 @@ export function AdminCodes() {
                                 title={code.is_active ? "إيقاف الكود" : "تفعيل الكود"}
                               >
                                 {code.is_active ? (
-                                  <PauseCircle className="size-3.5" />
+                                  <PauseCircle className="size-4" />
                                 ) : (
-                                  <PlayCircle className="size-3.5" />
+                                  <PlayCircle className="size-4" />
                                 )}
                               </button>
                             ) : null}
                             <button
-                              className="rounded p-1 text-muted-foreground transition hover:bg-danger/10 hover:text-danger"
+                              className="rounded-lg p-1.5 text-muted-foreground transition hover:bg-danger/10 hover:text-danger"
                               onClick={() => {
                                 if (window.confirm(`حذف الكود ${code.code}؟`))
                                   removeCode.mutate(code.id);
                               }}
                               aria-label="حذف الكود"
                             >
-                              <Trash2 className="size-3.5" />
+                              <Trash2 className="size-4" />
                             </button>
                           </div>
                         </td>

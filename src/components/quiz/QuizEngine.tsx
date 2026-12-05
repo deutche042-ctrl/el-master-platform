@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import confetti from "canvas-confetti";
-import { Check, CheckCircle2, Clock, Loader2, RotateCcw } from "lucide-react";
+import { ArrowRight, Check, CheckCircle2, Clock, Loader2, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -154,9 +154,9 @@ export function QuizEngine({
               <button
                 type="button"
                 onClick={onExit}
-                className="rounded-xl bg-muted px-3 py-1.5 text-xs font-bold text-foreground transition hover:text-primary"
+                className="rounded-xl bg-muted px-3 py-1.5 text-xs font-bold text-foreground transition hover:text-primary-text"
               >
-                ← رجوع للدرس
+                <ArrowRight className="size-4" /> رجوع للدرس
               </button>
             ) : null}
             <div>

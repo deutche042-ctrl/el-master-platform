@@ -26,7 +26,7 @@ export class ErrorBoundary extends Component<
             </span>
             <h1 className="mt-4 text-xl font-bold">حصلت مشكلة غير متوقعة</h1>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              جرّب تعيد تحميل الصفحة. لو المشكلة كررت، تواصل مع الدعم على واتساب.
+              جرّب تعيد تحميل الصفحة. لو المشكلة اتكررت، تواصل مع الدعم على واتساب.
             </p>
             <Button className="mt-6" onClick={() => window.location.reload()}>
               <RotateCcw />

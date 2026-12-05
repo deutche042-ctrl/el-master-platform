@@ -3,7 +3,7 @@ import { Loader2 } from "lucide-react";
 export function PageLoader({ label = "جاري التحميل..." }: { label?: string }) {
   return (
     <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3">
-      <Loader2 className="size-7 animate-spin text-primary" />
+      <Loader2 className="size-7 animate-spin text-primary-text" />
       <p className="text-sm text-muted-foreground">{label}</p>
     </div>
   );

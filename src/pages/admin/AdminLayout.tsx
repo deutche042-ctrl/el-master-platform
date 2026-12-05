@@ -60,7 +60,7 @@ export function AdminLayout() {
             cn(
               "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition",
               isActive
-                ? "bg-primary text-white shadow-[0_10px_24px_-14px_rgba(79,70,229,0.9)]"
+                ? "bg-primary text-white shadow-[0_10px_24px_-14px_rgba(190,18,60,0.85)]"
                 : "text-muted-foreground hover:bg-muted hover:text-foreground",
             )
           }
@@ -80,7 +80,7 @@ export function AdminLayout() {
   const userBlock = (
     <div className="border-t border-border p-3">
       <div className="flex items-center gap-2.5 rounded-xl bg-muted/60 p-2.5">
-        <span className="grid size-9 place-items-center rounded-lg bg-primary-soft text-xs font-bold text-primary">
+        <span className="grid size-9 place-items-center rounded-lg bg-primary-soft text-xs font-bold text-primary-text">
           {initials(user?.full_name ?? "مدير")}
         </span>
         <div className="min-w-0 flex-1">
@@ -110,7 +110,7 @@ export function AdminLayout() {
       <aside className="fixed inset-y-0 start-0 z-40 hidden w-72 flex-col border-e border-border bg-card lg:flex">
         <div className="border-b border-border p-5">
           <Logo />
-          <div className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-2.5 py-1 text-[10px] font-semibold text-primary">
+          <div className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-2.5 py-1 text-[10px] font-semibold text-primary-text">
             <ShieldCheck className="size-3" />
             لوحة إدارة المنصة
           </div>
@@ -130,7 +130,7 @@ export function AdminLayout() {
             <Menu className="size-5" />
           </Button>
           <Logo compact />
-          <span className="ms-auto inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-2.5 py-1 text-[10px] font-semibold text-primary">
+          <span className="ms-auto inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-2.5 py-1 text-[10px] font-semibold text-primary-text">
             <ShieldCheck className="size-3" />
             إدارة
           </span>

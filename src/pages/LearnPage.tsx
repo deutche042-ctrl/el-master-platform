@@ -252,7 +252,18 @@ export function LearnPage() {
             variant="outline"
             size="sm"
             className="lg:hidden"
-            onClick={() => setMobileContent((value) => !value)}
+            onClick={() => {
+              setMobileContent((value) => {
+                const next = !value;
+                if (next) {
+                  window.setTimeout(
+                    () => document.getElementById("course-outline")?.scrollIntoView({ block: "start" }),
+                    60,
+                  );
+                }
+                return next;
+              });
+            }}
           >
             {mobileContent ? <X /> : <List />}
             المحتوى
@@ -299,7 +310,7 @@ export function LearnPage() {
                     <Card className="relative overflow-hidden p-7 text-center sm:p-10">
                       <div className="absolute inset-0 grid-pattern opacity-40" />
                       <div className="relative">
-                        <span className="mx-auto grid size-16 place-items-center rounded-2xl bg-primary-soft text-primary">
+                        <span className="mx-auto grid size-16 place-items-center rounded-2xl bg-primary-soft text-primary-text">
                           <Lock className="size-7" />
                         </span>
                         <h2 className="mt-4 text-lg font-bold">الدرس ده مقفول</h2>
@@ -321,7 +332,7 @@ export function LearnPage() {
                               target="_blank"
                               rel="noreferrer"
                             >
-                              <MessageCircle className="text-success" />
+                              <MessageCircle className="text-success-text" />
                               اطلب كود
                             </a>
                           </Button>
@@ -450,6 +461,7 @@ export function LearnPage() {
           </main>
 
           <aside
+            id="course-outline"
             className={cn(
               "lg:sticky lg:top-32",
               mobileContent ? "block" : "hidden lg:block",
@@ -482,7 +494,7 @@ export function LearnPage() {
                     >
                       <AccordionTrigger className="px-2 py-3 text-xs">
                         <span className="flex items-center gap-2">
-                          <span className="grid size-6 shrink-0 place-items-center rounded-md bg-primary-soft font-en text-[10px] font-bold text-primary">
+                          <span className="grid size-6 shrink-0 place-items-center rounded-md bg-primary-soft font-en text-[10px] font-bold text-primary-text">
                             {moduleIndex + 1}
                           </span>
                           <span className="text-start">
@@ -531,7 +543,7 @@ export function LearnPage() {
                     rel="noreferrer"
                     className="inline-flex items-center gap-1 text-[10px] text-muted-foreground hover:text-foreground"
                   >
-                    <MessageCircle className="size-3.5 text-success" />
+                    <MessageCircle className="size-3.5 text-success-text" />
                     مساعدة
                   </a>
                 </div>
@@ -571,7 +583,7 @@ function SidebarLesson({
       className={cn(
         "flex w-full items-center gap-2 rounded-lg px-2 py-2 text-start transition",
         active
-          ? "bg-primary-soft text-primary"
+          ? "bg-primary-soft text-primary-text"
           : accessible
             ? "text-muted-foreground hover:bg-muted/70 hover:text-foreground"
             : "cursor-not-allowed text-muted-foreground/60",
@@ -581,7 +593,7 @@ function SidebarLesson({
         className={cn(
           "grid size-6 shrink-0 place-items-center rounded-full",
           completed
-            ? "bg-success-soft text-success"
+            ? "bg-success-soft text-success-text"
             : active
               ? "bg-primary text-white"
               : "bg-muted text-muted-foreground",

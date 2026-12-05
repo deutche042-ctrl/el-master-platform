@@ -166,7 +166,7 @@ export function AuthPage() {
             <div className="w-full max-w-md">
               {confirmationEmail ? (
                 <div className="rounded-2xl border border-border bg-card p-7 text-center shadow-soft">
-                  <span className="mx-auto grid size-14 place-items-center rounded-2xl bg-primary-soft text-primary">
+                  <span className="mx-auto grid size-14 place-items-center rounded-2xl bg-primary-soft text-primary-text">
                     <Mail className="size-7" />
                   </span>
                   <h2 className="mt-4 text-xl font-bold">حسابك في انتظار الموافقة</h2>
@@ -185,7 +185,7 @@ export function AuthPage() {
               ) : (
                 <>
                   <div className="mb-6">
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary-soft px-3 py-1 text-[11px] font-semibold text-primary">
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary-soft px-3 py-1 text-[11px] font-semibold text-primary-text">
                       <Sparkles className="size-3" />
                       {mode === "login" ? "وحشتنا" : "خطوتك الأولى نحو درجة أعلى"}
                     </span>
@@ -297,7 +297,7 @@ export function AuthPage() {
                           <button
                             type="button"
                             onClick={() => setForgotOpen(true)}
-                            className="text-xs font-medium text-primary hover:underline"
+                            className="-my-1 py-1 text-xs font-medium text-primary-text hover:underline"
                           >
                             نسيت كلمة المرور؟
                           </button>
@@ -318,7 +318,7 @@ export function AuthPage() {
                         <button
                           type="button"
                           onClick={() => setShowPassword((value) => !value)}
-                          className="absolute start-2 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-muted-foreground hover:text-foreground"
+                          className="absolute start-1 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
                           aria-label={showPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}
                         >
                           {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
@@ -343,7 +343,7 @@ export function AuthPage() {
                   {DEMO_MODE ? (
                     <div className="mt-6 rounded-2xl border border-dashed border-border bg-card/70 p-4">
                       <div className="flex items-center gap-2 text-xs font-semibold">
-                        <ShieldCheck className="size-4 text-primary" />
+                        <ShieldCheck className="size-4 text-primary-text" />
                         نسخة استعراضية — دخول سريع
                       </div>
                       <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
