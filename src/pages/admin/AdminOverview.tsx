@@ -16,6 +16,7 @@ import {
 import { AdminHeader, AdminStat } from "@/components/admin/AdminHeader";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { queryKeys } from "@/hooks/useCourses";
 import { data } from "@/lib/data";
@@ -35,21 +36,21 @@ const quickActions = [
     label: "إدارة الطلاب",
     hint: "تعديل البيانات، إيقاف الحساب، إنهاء الجلسة",
     icon: Users,
-    tone: "bg-primary-soft text-primary",
+    tone: "bg-primary-soft text-primary-text",
   },
   {
     to: "/admin/codes",
     label: "توليد أكواد",
     hint: "دفعة أكواد جديدة وتصديرها CSV",
     icon: KeyRound,
-    tone: "bg-gold-soft text-gold",
+    tone: "bg-gold-soft text-gold-text",
   },
   {
     to: "/admin/courses",
     label: "المحتوى والدروس",
     hint: "كورسات، وحدات، دروس وملفات PDF",
     icon: BookOpen,
-    tone: "bg-success-soft text-success",
+    tone: "bg-success-soft text-success-text",
   },
   {
     to: "/admin/quizzes",
@@ -61,12 +62,12 @@ const quickActions = [
 ];
 
 export function AdminOverview() {
-  const { data: overview, isLoading } = useQuery({
+  const { data: overview, isLoading, isError, refetch } = useQuery({
     queryKey: queryKeys.adminOverview,
     queryFn: () => data.adminOverview(),
   });
 
-  if (isLoading || !overview) {
+  if (isLoading) {
     return (
       <div>
         <AdminHeader eyebrow="نظرة عامة" title="لوحة الإدارة" />
@@ -76,6 +77,23 @@ export function AdminOverview() {
           ))}
         </div>
         <Skeleton className="mt-4 h-72 rounded-2xl" />
+      </div>
+    );
+  }
+
+  if (isError || !overview) {
+    return (
+      <div>
+        <AdminHeader eyebrow="نظرة عامة" title="لوحة الإدارة" />
+        <Card className="p-8 text-center">
+          <p className="text-sm font-semibold">تعذّر تحميل بيانات اللوحة</p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            تأكد من الاتصال بالإنترنت وجرّب تاني.
+          </p>
+          <Button className="mt-4" size="sm" onClick={() => void refetch()}>
+            إعادة المحاولة
+          </Button>
+        </Card>
       </div>
     );
   }
@@ -143,7 +161,7 @@ export function AdminOverview() {
         <Card className="p-4 lg:col-span-1">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-bold">توزيع الطلاب على الصفوف</h2>
-            <GraduationCap className="size-4 text-primary" />
+            <GraduationCap className="size-4 text-primary-text" />
           </div>
           <div className="mt-4 space-y-3">
             {overview.by_grade.length === 0 ? (
@@ -168,7 +186,7 @@ export function AdminOverview() {
 
           <div className="mt-5 rounded-xl border border-border bg-muted/40 p-3">
             <div className="flex items-center gap-2 text-[11px] font-semibold">
-              <ShieldAlert className="size-3.5 text-gold" />
+              <ShieldAlert className="size-3.5 text-gold-text" />
               أكواد مستخدمة
             </div>
             <p className="mt-1 font-en text-lg font-extrabold">
@@ -188,7 +206,7 @@ export function AdminOverview() {
             <h2 className="text-sm font-bold">أحدث الطلاب</h2>
             <Link
               to="/admin/students"
-              className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary hover:underline"
+              className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary-text hover:underline"
             >
               الكل
               <ArrowLeft className="size-3" />
@@ -202,7 +220,7 @@ export function AdminOverview() {
             ) : (
               overview.recent_students.map((student) => (
                 <div key={student.id} className="flex items-center gap-3 py-2.5">
-                  <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary-soft text-[10px] font-bold text-primary">
+                  <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary-soft text-[10px] font-bold text-primary-text">
                     {initials(student.full_name)}
                   </span>
                   <div className="min-w-0 flex-1">
@@ -216,9 +234,9 @@ export function AdminOverview() {
                     className={cn(
                       "inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold",
                       student.status === "active"
-                        ? "bg-success-soft text-success"
+                        ? "bg-success-soft text-success-text"
                         : student.status === "pending"
-                          ? "bg-gold-soft text-gold"
+                          ? "bg-gold-soft text-gold-text"
                           : "bg-danger/10 text-danger",
                     )}
                   >
@@ -239,7 +257,7 @@ export function AdminOverview() {
         <Card className="p-4">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-bold">آخر محاولات الكويزات</h2>
-            <Trophy className="size-4 text-gold" />
+            <Trophy className="size-4 text-gold-text" />
           </div>
           <div className="mt-3 divide-y divide-border">
             {overview.recent_attempts.length === 0 ? (
@@ -259,7 +277,7 @@ export function AdminOverview() {
                     className={cn(
                       "font-en text-xs font-extrabold",
                       percent(attempt.score, attempt.total_questions) >= 60
-                        ? "text-success"
+                        ? "text-success-text"
                         : "text-danger",
                     )}
                   >

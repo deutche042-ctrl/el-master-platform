@@ -145,7 +145,7 @@ export function RedeemCodeModal({
         <div className="p-6 pt-5">
           {success ? (
             <div className="flex flex-col items-center py-6 text-center">
-              <span className="grid size-16 place-items-center rounded-full bg-success-soft text-success">
+              <span className="grid size-16 place-items-center rounded-full bg-success-soft text-success-text">
                 <CheckCircle2 className="size-8" />
               </span>
               <h3 className="mt-4 text-lg font-bold">{successTitle}</h3>
@@ -209,14 +209,14 @@ export function RedeemCodeModal({
               {DEMO_MODE ? (
                 <div className="rounded-xl border border-dashed border-border bg-muted/60 p-3 text-xs text-muted-foreground">
                   <span className="inline-flex items-center gap-1.5 font-semibold text-foreground">
-                    <Sparkles className="size-3.5 text-gold" />
+                    <Sparkles className="size-3.5 text-gold-text" />
                     نسخة استعراضية
                   </span>
                   <p className="mt-1">
                     للتجربة استخدم:{" "}
                     <button
                       type="button"
-                      className="font-en font-bold tracking-wider text-primary underline decoration-dotted"
+                      className="font-en font-bold tracking-wider text-primary-text underline decoration-dotted"
                       onClick={() => setCode(DEMO_CODES[0])}
                     >
                       {DEMO_CODES[0]}
@@ -242,7 +242,7 @@ export function RedeemCodeModal({
                 rel="noreferrer"
                 className="flex items-center justify-center gap-2 text-xs font-medium text-muted-foreground transition hover:text-foreground"
               >
-                <MessageCircle className="size-3.5 text-success" />
+                <MessageCircle className="size-3.5 text-success-text" />
                 تواصل معنا للحصول على كود الاشتراك
               </a>
             </form>

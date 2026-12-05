@@ -15,7 +15,7 @@ export function AdminHeader({
     <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div>
         {eyebrow ? (
-          <p className="text-[10px] font-semibold uppercase tracking-wider text-primary">
+          <p className="text-[10px] font-semibold uppercase tracking-wider text-primary-text">
             {eyebrow}
           </p>
         ) : null}
@@ -43,7 +43,7 @@ export function AdminStat({
   tone?: "primary" | "success" | "gold" | "danger";
 }) {
   const tones = {
-    primary: "bg-primary-soft text-primary",
+    primary: "bg-primary-soft text-primary-text",
     success: "bg-success-soft text-success",
     gold: "bg-gold-soft text-gold",
     danger: "bg-danger/10 text-danger",
@@ -55,7 +55,7 @@ export function AdminStat({
       </span>
       <div className="min-w-0">
         <p className="truncate font-en text-lg font-extrabold leading-none">{value}</p>
-        <p className="mt-1 truncate text-[10px] text-muted-foreground">{label}</p>
+        <p className="mt-1 truncate text-[11px] text-muted-foreground">{label}</p>
       </div>
     </div>
   );

@@ -15,7 +15,7 @@ export const buttonVariants = cva(
         outline:
           "border border-border-strong bg-transparent text-foreground hover:bg-muted",
         ghost: "text-foreground hover:bg-muted",
-        link: "text-primary underline-offset-4 hover:underline",
+        link: "text-primary-text underline-offset-4 hover:underline",
         success:
           "bg-[#059669] text-white shadow-[0_10px_24px_-14px_rgba(5,150,105,0.7)] hover:bg-[#047857]",
         gold: "bg-[#F59E0B] text-[#0F172A] shadow-[0_10px_24px_-14px_rgba(245,158,11,0.8)] hover:bg-[#D97706]",

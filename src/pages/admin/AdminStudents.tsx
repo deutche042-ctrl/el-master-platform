@@ -63,9 +63,9 @@ type StatusFilter = "all" | AccountStatus;
 function StatusPill({ status }: { status: AccountStatus }) {
   const tone =
     status === "active"
-      ? "bg-success-soft text-success"
+      ? "bg-success-soft text-success-text"
       : status === "pending"
-        ? "bg-gold-soft text-gold"
+        ? "bg-gold-soft text-gold-text"
         : "bg-danger/10 text-danger";
   const dot =
     status === "active" ? "bg-success" : status === "pending" ? "bg-gold" : "bg-danger";
@@ -258,7 +258,7 @@ export function AdminStudents() {
         formatDate(student.created_at),
       ]),
     ]);
-    toast.success(`تم تصدير ${filtered.length} طالب`);
+    toast.success(`تم تصدير ${filtered.length} طلاب`);
   };
 
   const selected = students.find((student) => student.id === selectedId) ?? null;
@@ -314,7 +314,7 @@ export function AdminStudents() {
           <div>
             <h2 className="text-base font-bold">كل الطلاب</h2>
             <p className="mt-0.5 text-[10px] text-muted-foreground">
-              {filtered.length} من {students.length} طالب
+              {filtered.length} من {students.length} طلاب
             </p>
           </div>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
@@ -392,8 +392,8 @@ export function AdminStudents() {
                       student.status === "suspended"
                         ? "bg-danger/10 text-danger"
                         : student.status === "pending"
-                          ? "bg-gold-soft text-gold"
-                          : "bg-primary-soft text-primary",
+                          ? "bg-gold-soft text-gold-text"
+                          : "bg-primary-soft text-primary-text",
                     )}
                   >
                     {initials(student.full_name)}
@@ -414,19 +414,19 @@ export function AdminStudents() {
                 <div className="mt-3 grid grid-cols-4 gap-1.5 rounded-lg bg-muted/50 p-2 text-center">
                   <div>
                     <p className="font-en text-xs font-bold">{student.enrollments.length}</p>
-                    <p className="text-[9px] text-muted-foreground">كورسات</p>
+                    <p className="text-[11px] text-muted-foreground">كورسات</p>
                   </div>
                   <div>
                     <p className="font-en text-xs font-bold">{student.completed_lessons}</p>
-                    <p className="text-[9px] text-muted-foreground">دروس</p>
+                    <p className="text-[11px] text-muted-foreground">دروس</p>
                   </div>
                   <div>
                     <p className="font-en text-xs font-bold">{student.attempts_count}</p>
-                    <p className="text-[9px] text-muted-foreground">كويزات</p>
+                    <p className="text-[11px] text-muted-foreground">كويزات</p>
                   </div>
                   <div>
                     <p className="font-en text-xs font-bold">{student.average_score}%</p>
-                    <p className="text-[9px] text-muted-foreground">متوسط</p>
+                    <p className="text-[11px] text-muted-foreground">متوسط</p>
                   </div>
                 </div>
 
@@ -495,7 +495,7 @@ export function AdminStudents() {
 
               <section>
                 <h3 className="mb-2 flex items-center gap-1.5 text-xs font-bold">
-                  <GraduationCap className="size-3.5 text-primary" />
+                  <GraduationCap className="size-3.5 text-primary-text" />
                   بيانات الحساب
                 </h3>
                 <div className="grid gap-3 sm:grid-cols-2">
@@ -568,7 +568,7 @@ export function AdminStudents() {
               <section className="rounded-xl border border-border p-3">
                 <h3 className="flex items-center gap-1.5 text-xs font-bold">
                   {detail.profile.status === "active" ? (
-                    <ShieldCheck className="size-3.5 text-success" />
+                    <ShieldCheck className="size-3.5 text-success-text" />
                   ) : (
                     <ShieldOff className="size-3.5 text-danger" />
                   )}
@@ -698,7 +698,7 @@ export function AdminStudents() {
 
               <section className="rounded-xl border border-border p-3">
                 <h3 className="flex items-center gap-1.5 text-xs font-bold">
-                  <KeyRound className="size-3.5 text-primary" />
+                  <KeyRound className="size-3.5 text-primary-text" />
                   كلمة المرور
                 </h3>
                 <p className="mt-1 text-[10px] leading-relaxed text-muted-foreground">
@@ -750,7 +750,7 @@ export function AdminStudents() {
               <section>
                 <h3 className="mb-2 flex items-center justify-between text-xs font-bold">
                   <span className="flex items-center gap-1.5">
-                    <KeyRound className="size-3.5 text-gold" />
+                    <KeyRound className="size-3.5 text-gold-text" />
                     الاشتراكات
                   </span>
                   <span className="font-en text-[10px] font-medium text-muted-foreground">
@@ -817,7 +817,7 @@ export function AdminStudents() {
               {detail.grade_grants.length || detail.lesson_grants_count ? (
                 <section className="rounded-xl border border-gold/25 bg-gold/[0.04] p-3">
                   <h3 className="flex items-center gap-1.5 text-xs font-bold">
-                    <Layers className="size-3.5 text-gold" />
+                    <Layers className="size-3.5 text-gold-text" />
                     صلاحيات فتحها الأكواد
                   </h3>
                   <div className="mt-1.5 flex flex-wrap gap-1.5">
@@ -838,7 +838,7 @@ export function AdminStudents() {
 
               <section>
                 <h3 className="mb-2 flex items-center gap-1.5 text-xs font-bold">
-                  <Award className="size-3.5 text-gold" />
+                  <Award className="size-3.5 text-gold-text" />
                   آخر محاولات الكويزات
                 </h3>
                 {detail.attempts.length === 0 ? (
@@ -861,7 +861,7 @@ export function AdminStudents() {
                           className={cn(
                             "font-en text-xs font-extrabold",
                             percent(attempt.score, attempt.total_questions) >= 60
-                              ? "text-success"
+                              ? "text-success-text"
                               : "text-danger",
                           )}
                         >

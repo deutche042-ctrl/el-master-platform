@@ -390,7 +390,7 @@ export function AdminCourses() {
         />
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-[320px_minmax(0,1fr)] lg:items-start">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[320px_minmax(0,1fr)] lg:items-start">
         <Card className="p-3">
           <div className="flex items-center justify-between px-1.5 pb-2">
             <p className="text-xs font-semibold">كل الكورسات</p>
@@ -574,7 +574,7 @@ export function AdminCourses() {
                       <Card key={module.id} className="overflow-hidden p-0">
                         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/30 p-3">
                           <div className="flex min-w-0 items-center gap-2.5">
-                            <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-primary-soft font-en text-[10px] font-bold text-primary">
+                            <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-primary-soft font-en text-[10px] font-bold text-primary-text">
                               {moduleIndex + 1}
                             </span>
                             <div className="min-w-0">
@@ -657,7 +657,7 @@ export function AdminCourses() {
                                       <span>{LESSON_TYPE_LABELS[lesson.lesson_type]}</span>
                                       <span>• {lesson.duration_minutes} دقيقة</span>
                                       {lesson.is_free_preview ? (
-                                        <span className="font-semibold text-success">
+                                        <span className="font-semibold text-success-text">
                                           معاينة مجانية
                                         </span>
                                       ) : null}
@@ -1053,7 +1053,7 @@ export function AdminCourses() {
                         row.blocked
                           ? "bg-danger/10 text-danger"
                           : row.enrolled
-                            ? "bg-success-soft text-success"
+                            ? "bg-success-soft text-success-text"
                             : "bg-muted text-muted-foreground",
                       )}
                     >

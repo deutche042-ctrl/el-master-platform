@@ -72,13 +72,13 @@ export function Navbar() {
               onClick={toggleTheme}
               aria-label={theme === "dark" ? "الوضع النهاري" : "الوضع الليلي"}
               className={cn(
-                "flex h-7 w-12 shrink-0 items-center rounded-full p-1 transition-colors",
+                "flex h-9 w-14 shrink-0 items-center rounded-full p-1 transition-colors",
                 theme === "dark" ? "bg-slate-700" : "bg-amber-200/95",
               )}
             >
               <span
                 className={cn(
-                  "flex size-5 items-center justify-center rounded-full bg-white text-amber-500 shadow transition-transform",
+                  "flex size-7 items-center justify-center rounded-full bg-white text-amber-500 shadow transition-transform",
                   theme === "dark" && "translate-x-5",
                 )}
               >
@@ -105,7 +105,7 @@ export function Navbar() {
                         ? "bg-white/12 text-amber-300"
                         : "text-white/80 hover:bg-white/10 hover:text-white"
                       : isActive
-                        ? "bg-primary-soft text-primary"
+                        ? "bg-primary-soft text-primary-text"
                         : "text-muted-foreground hover:bg-muted hover:text-foreground",
                   )
                 }
@@ -124,7 +124,7 @@ export function Navbar() {
                         ? "bg-white/12 text-amber-300"
                         : "text-white/80 hover:bg-white/10 hover:text-white"
                       : isActive
-                        ? "bg-primary-soft text-primary"
+                        ? "bg-primary-soft text-primary-text"
                         : "text-muted-foreground hover:bg-muted hover:text-foreground",
                   )
                 }
@@ -142,7 +142,7 @@ export function Navbar() {
                 "hidden items-center gap-1.5 rounded-xl border px-4 py-2 text-xs font-bold transition-colors sm:inline-flex sm:text-sm",
                 isHome
                   ? "border-amber-400/80 text-amber-300 hover:bg-amber-400/10"
-                  : "border-primary/30 text-primary hover:bg-primary-soft",
+                  : "border-primary/30 text-primary-text hover:bg-primary-soft",
               )}
             >
               <KeyRound className="size-4" />
@@ -163,7 +163,7 @@ export function Navbar() {
                     <span
                       className={cn(
                         "grid size-8 place-items-center rounded-lg text-xs font-black",
-                        isHome ? "bg-amber-400 text-[#0F172A]" : "bg-primary/10 text-primary",
+                        isHome ? "bg-amber-400 text-[#0F172A]" : "bg-primary/10 text-primary-text",
                       )}
                     >
                       {initials(user.full_name)}
@@ -275,7 +275,7 @@ export function Navbar() {
                           ? "bg-white/10 text-amber-300"
                           : "text-white/80"
                         : isActive
-                          ? "bg-primary-soft text-primary"
+                          ? "bg-primary-soft text-primary-text"
                           : "text-muted-foreground",
                     )
                   }
@@ -305,7 +305,7 @@ export function Navbar() {
                   "mt-2 flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2.5 text-sm font-bold",
                   isHome
                     ? "border-amber-400/70 text-amber-300"
-                    : "border-primary/30 text-primary",
+                    : "border-primary/30 text-primary-text",
                 )}
               >
                 <KeyRound className="size-4" />
