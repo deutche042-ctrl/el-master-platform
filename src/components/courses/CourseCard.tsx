@@ -165,7 +165,7 @@ export function CourseCard({
 
       <div className="mt-4 space-y-2 border-t border-border pt-4">
         <Button variant="navy" asChild className="h-10 w-full text-xs">
-          <Link to={startHref}>الدخول للكورس</Link>
+          <Link to={startHref}>{enrolled ? "الدخول للكورس" : "تفاصيل الكورس"}</Link>
         </Button>
         {enrolled ? (
           <Button variant="gold" asChild className="h-10 w-full text-xs">
