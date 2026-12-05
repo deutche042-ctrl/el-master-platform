@@ -1,6 +1,7 @@
 import type { PlatformApi } from "@/types/api";
 import type {
   AdminOverview,
+  AdminContentGaps,
   AdminQuiz,
   AdminStudentDetail,
   AdminStudentPatch,
@@ -114,6 +115,16 @@ function deleteLessonsCascade(db: DemoDatabase, lessonIds: Set<string>) {
 function mapEnrollments(db: DemoDatabase, userId: string): EnrollmentWithCourse[] {
   return db.enrollments
     .filter((enrollment) => enrollment.user_id === userId && isActiveEnrollment(enrollment))
+    .map((enrollment) => {
+      const course = db.courses.find((item) => item.id === enrollment.course_id);
+      return course ? { ...enrollment, course } : null;
+    })
+    .filter((row): row is EnrollmentWithCourse => row !== null);
+}
+
+function mapLapsedEnrollments(db: DemoDatabase, userId: string): EnrollmentWithCourse[] {
+  return db.enrollments
+    .filter((enrollment) => enrollment.user_id === userId && !isActiveEnrollment(enrollment))
     .map((enrollment) => {
       const course = db.courses.find((item) => item.id === enrollment.course_id);
       return course ? { ...enrollment, course } : null;
@@ -406,6 +417,10 @@ export const demoApi: PlatformApi = {
 
   async getMyEnrollments(userId) {
     return mapEnrollments(readDb(), userId);
+  },
+
+  async getMyLapsedEnrollments(userId) {
+    return mapLapsedEnrollments(readDb(), userId);
   },
 
   async getEnrollment(userId, courseId) {
@@ -1236,6 +1251,45 @@ export const demoApi: PlatformApi = {
             completed_at: row.completed_at,
           };
         }),
+    };
+  },
+
+  async adminContentGaps(): Promise<AdminContentGaps> {
+    const db = readDb();
+    requireAdmin(db);
+    const pdfLessons = db.lessons.filter((lesson) => lesson.lesson_type === "pdf");
+    const videoLessons = db.lessons.filter(
+      (lesson) => lesson.lesson_type === "explanation" || lesson.lesson_type === "homework_solution",
+    );
+    const quizLessonIds = new Set(db.quizzes.map((quiz) => quiz.lesson_id));
+    const moduleCourse = new Map(db.modules.map((module) => [module.id, module.course_id]));
+    const courses = db.courses.filter((course) => course.is_published);
+    const quizCourses = new Set(
+      db.lessons
+        .filter((lesson) => quizLessonIds.has(lesson.id))
+        .map((lesson) => moduleCourse.get(lesson.module_id))
+        .filter(Boolean),
+    );
+    const previewCourses = new Set(
+      db.lessons
+        .filter((lesson) => lesson.is_free_preview)
+        .map((lesson) => moduleCourse.get(lesson.module_id))
+        .filter(Boolean),
+    );
+    return {
+      pdf_lessons: pdfLessons.length,
+      pdf_missing: pdfLessons.filter((lesson) => !lesson.pdf_url).length,
+      video_lessons: videoLessons.length,
+      video_missing: videoLessons.filter((lesson) => !lesson.video_ref).length,
+      sample_videos: videoLessons.filter(
+        (lesson) =>
+          lesson.video_ref?.includes("mdn.mozilla") ||
+          lesson.video_ref?.includes("media.w3.org") ||
+          lesson.video_ref?.includes("test-videos.co.uk"),
+      ).length,
+      published_courses: courses.length,
+      courses_without_quiz: courses.filter((course) => !quizCourses.has(course.id)).length,
+      courses_without_preview: courses.filter((course) => !previewCourses.has(course.id)).length,
     };
   },
 
