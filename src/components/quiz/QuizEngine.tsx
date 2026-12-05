@@ -5,11 +5,56 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { SplitComprehension } from "@/components/quiz/SplitComprehension";
+import { useAuth } from "@/hooks/useAuth";
 import { useSubmitAttempt } from "@/hooks/useCourses";
 import type { AttemptResult, QuizForStudent } from "@/types/database";
 import { cn, percent } from "@/lib/utils";
 
 const letters = ["A", "B", "C", "D"];
+
+interface QuizDraft {
+  answers: Record<string, number | null>;
+  deadline: number;
+}
+
+function draftKeyFor(userId: string | undefined, quizId: string) {
+  return `elmestar.quiz-draft.${userId ?? "guest"}.${quizId}`;
+}
+
+function readDraft(key: string): QuizDraft | null {
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<QuizDraft>;
+    if (
+      !parsed ||
+      typeof parsed.deadline !== "number" ||
+      !parsed.answers ||
+      typeof parsed.answers !== "object"
+    ) {
+      return null;
+    }
+    return { answers: parsed.answers as Record<string, number | null>, deadline: parsed.deadline };
+  } catch {
+    return null;
+  }
+}
+
+function writeDraft(key: string, draft: QuizDraft) {
+  try {
+    window.localStorage.setItem(key, JSON.stringify(draft));
+  } catch {
+    /* storage can be unavailable in private mode */
+  }
+}
+
+function clearDraft(key: string) {
+  try {
+    window.localStorage.removeItem(key);
+  } catch {
+    /* ignore */
+  }
+}
 
 export function QuizEngine({
   quiz,
@@ -25,17 +70,33 @@ export function QuizEngine({
   onExit?: () => void;
 }) {
   const submitAttempt = useSubmitAttempt();
-  const [answers, setAnswers] = useState<Record<string, number | null>>({});
-  const [deadline, setDeadline] = useState(
-    () => Date.now() + quiz.time_limit_minutes * 60 * 1000,
+  const { user } = useAuth();
+  const draftKey = draftKeyFor(user?.id, quiz.id);
+  const [initialDraft] = useState(() => readDraft(draftKey));
+  const [answers, setAnswers] = useState<Record<string, number | null>>(
+    initialDraft?.answers ?? {},
   );
-  const [secondsLeft, setSecondsLeft] = useState(quiz.time_limit_minutes * 60);
+  const [deadline, setDeadline] = useState(() => {
+    if (initialDraft?.deadline) return initialDraft.deadline;
+    return Date.now() + quiz.time_limit_minutes * 60 * 1000;
+  });
+  const [secondsLeft, setSecondsLeft] = useState(() =>
+    Math.max(
+      0,
+      Math.ceil(
+        ((initialDraft?.deadline ?? Date.now() + quiz.time_limit_minutes * 60 * 1000) -
+          Date.now()) /
+          1000,
+      ),
+    ),
+  );
   const [result, setResult] = useState<AttemptResult | null>(null);
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const submitRef = useRef<(auto?: boolean) => void>(() => {});
   const submittingRef = useRef(false);
   const autoSubmittedRef = useRef(false);
+  const warnedRef = useRef({ five: false, one: false });
 
   const passage =
     quiz.questions.find((question) => question.passage_text)?.passage_text ?? null;
@@ -61,6 +122,7 @@ export function QuizEngine({
       });
       setResult(output);
       setSubmitted(true);
+      clearDraft(draftKey);
       const pct = percent(output.attempt.score, output.attempt.total_questions);
       if (pct >= quiz.passing_score) {
         confetti({
@@ -104,13 +166,42 @@ export function QuizEngine({
     return () => window.clearInterval(timer);
   }, [deadline, submitted]);
 
+  useEffect(() => {
+    if (submitted) return;
+    writeDraft(draftKey, { answers, deadline });
+  }, [answers, deadline, draftKey, submitted]);
+
+  useEffect(() => {
+    if (submitted) return;
+    if (quiz.time_limit_minutes > 5 && !warnedRef.current.five && secondsLeft <= 300 && secondsLeft > 60) {
+      warnedRef.current.five = true;
+      toast.warning("فاضل 5 دقايق على انتهاء وقت الكويز.");
+    }
+    if (!warnedRef.current.one && secondsLeft <= 60 && secondsLeft > 0) {
+      warnedRef.current.one = true;
+      toast.error("فاضل دقيقة واحدة — راجع إجاباتك وسلّم.");
+    }
+  }, [secondsLeft, submitted, quiz.time_limit_minutes]);
+
+  useEffect(() => {
+    if (submitted) return;
+    const handler = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", handler);
+    return () => window.removeEventListener("beforeunload", handler);
+  }, [submitted]);
+
   const retry = () => {
+    clearDraft(draftKey);
     setAnswers({});
     setResult(null);
     setSubmitted(false);
     setSubmitting(false);
     submittingRef.current = false;
     autoSubmittedRef.current = false;
+    warnedRef.current = { five: false, one: false };
     setDeadline(Date.now() + quiz.time_limit_minutes * 60 * 1000);
     setSecondsLeft(quiz.time_limit_minutes * 60);
     window.scrollTo({ top: 90, behavior: "smooth" });
