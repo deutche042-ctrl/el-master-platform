@@ -137,8 +137,10 @@ export function percent(part: number, total: number) {
 
 export function scoreTone(score: number, total: number) {
   const ratio = total ? score / total : 0;
-  if (ratio >= 0.8) return { label: "ممتاز", className: "text-success", color: "var(--success)" };
-  if (ratio >= 0.6) return { label: "جيد جدًا", className: "text-gold", color: "var(--gold)" };
+  if (ratio >= 0.8)
+    return { label: "ممتاز", className: "text-success-text", color: "var(--success-text)" };
+  if (ratio >= 0.6)
+    return { label: "جيد جدًا", className: "text-gold-text", color: "var(--gold-text)" };
   return { label: "يحتاج مراجعة", className: "text-danger", color: "var(--danger)" };
 }
 

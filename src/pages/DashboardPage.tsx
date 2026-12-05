@@ -88,7 +88,12 @@ export function DashboardPage() {
       setSavingPassword(false);
     }
   };
-  const { data: enrollments = [], isLoading: enrollmentsLoading } = useMyEnrollments(user?.id);
+  const {
+    data: enrollments = [],
+    isLoading: enrollmentsLoading,
+    isError: enrollmentsFailed,
+    refetch: refetchEnrollments,
+  } = useMyEnrollments(user?.id);
   const { data: progress = [] } = useMyProgress(user?.id);
   const { data: attempts = [] } = useMyAttempts(user?.id);
   const { data: courses = [] } = useCourses();
@@ -299,6 +304,13 @@ export function DashboardPage() {
       <section className="container-page py-8">
         {enrollmentsLoading ? (
           <Skeleton className="h-52 w-full rounded-2xl" />
+        ) : enrollmentsFailed ? (
+          <EmptyState
+            icon={GraduationCap}
+            title="تعذّر تحميل كورساتك"
+            description="حصلت مشكلة في الاتصال. جرّب تاني."
+            action={<Button onClick={() => void refetchEnrollments()}>إعادة المحاولة</Button>}
+          />
         ) : courseCards.length === 0 ? (
           <EmptyState
             icon={GraduationCap}
@@ -314,8 +326,8 @@ export function DashboardPage() {
             }
           />
         ) : (
-          <div className="grid gap-6 lg:grid-cols-[1.45fr_0.55fr]">
-            <div className="space-y-6">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.45fr_0.55fr]">
+            <div className="min-w-0 space-y-6">
               {continueCard && continueLesson ? (
                 <Reveal>
                   <Card className="relative overflow-hidden">
@@ -394,7 +406,7 @@ export function DashboardPage() {
                             <BookOpen className="size-4.5" />
                           </span>
                           <div className="min-w-0">
-                            <h3 className="truncate text-sm font-bold">{card.course.title}</h3>
+                            <h3 className="line-clamp-2 break-words text-sm font-bold">{card.course.title}</h3>
                             <p className="mt-0.5 text-[10px] text-muted-foreground">
                               {COURSE_TYPE_LABELS[card.course.course_type]} •{" "}
                               {GRADE_SHORT[card.course.grade_level]}

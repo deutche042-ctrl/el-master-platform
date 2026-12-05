@@ -25,6 +25,7 @@ export function VideoPlayer({
   watermarkName,
   watermarkPhone,
   userId,
+  lessonId,
   initialPosition = 0,
   onProgress,
   onEnded,
@@ -35,6 +36,7 @@ export function VideoPlayer({
   watermarkName: string;
   watermarkPhone: string;
   userId?: string;
+  lessonId?: string;
   initialPosition?: number;
   onProgress?: (position: number, duration: number) => void;
   onEnded?: () => void;
@@ -86,7 +88,7 @@ export function VideoPlayer({
             "Content-Type": "application/json",
             ...(session ? { Authorization: `Bearer ${session.access_token}` } : {}),
           },
-          body: JSON.stringify({ provider, ref: videoRef, userId }),
+          body: JSON.stringify({ provider, ref: videoRef, userId, lessonId }),
         });
         if (!response.ok) throw new Error("sign_failed");
         const payload = (await response.json()) as SignedSource;
@@ -103,7 +105,7 @@ export function VideoPlayer({
     return () => {
       cancelled = true;
     };
-  }, [provider, videoRef, userId]);
+  }, [provider, videoRef, userId, lessonId]);
 
   useEffect(() => {
     const handler = () => setFullscreen(Boolean(document.fullscreenElement));

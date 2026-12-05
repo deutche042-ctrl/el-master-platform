@@ -524,7 +524,7 @@ export function AdminCodes() {
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder="ابحث بالكود..."
                 aria-label="ابحث عن كود"
-                className="h-9 w-full pe-9 text-xs sm:w-56"
+                className="h-9 w-full pe-9 sm:w-56"
               />
             </div>
             <Select value={status} onValueChange={setStatus}>

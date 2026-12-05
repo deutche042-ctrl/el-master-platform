@@ -211,6 +211,7 @@ export const remoteApi: PlatformApi = {
     const client = requireClient();
     const result = await client.auth.updateUser({ password });
     if (result.error) fail(result.error.message);
+    await client.auth.signOut({ scope: "others" });
   },
 
   async updateProfile(patch) {
@@ -310,9 +311,16 @@ export const remoteApi: PlatformApi = {
           .select("grade_level, term")
           .eq("user_id", userId)
           .eq("grade_level", course.grade_level);
-        enrolled = Boolean(
-          grant.data?.some((row) => row.term === 0 || row.term === course.term),
-        );
+        const revoked = await client
+          .from("enrollments")
+          .select("status")
+          .eq("user_id", userId)
+          .eq("course_id", courseId)
+          .eq("status", "revoked")
+          .maybeSingle();
+        enrolled =
+          !revoked.data &&
+          Boolean(grant.data?.some((row) => row.term === 0 || row.term === course.term));
       }
       const profile = await client
         .from("profiles")
@@ -524,7 +532,12 @@ export const remoteApi: PlatformApi = {
     ]);
     if (enrollments.error) fail(enrollments.error.message);
     if (attempts.error) fail(attempts.error.message);
-    const blocked = (enrollments.count ?? 0) + (attempts.count ?? 0);
+    const codes = await client
+      .from("enrollment_codes")
+      .select("id", { count: "exact", head: true })
+      .eq("course_id", courseId);
+    if (codes.error) fail(codes.error.message);
+    const blocked = (enrollments.count ?? 0) + (attempts.count ?? 0) + (codes.count ?? 0);
     if (blocked > 0) {
       throw new ApiError(
         "الكورس فيه اشتراكات أو محاولات طلاب. أخفيه بدل حذفه أو احذف بياناته أولًا.",
@@ -752,14 +765,17 @@ export const remoteApi: PlatformApi = {
   },
 
   async getMediaUrl(ref) {
-    if (!ref.startsWith("storage://")) return ref;
-    const client = requireClient();
+    if (!ref.startsWith("storage://")) {
+      if (/^https:\/\//i.test(ref)) return ref;
+      fail("unsupported_media");
+    }
     const remainder = ref.slice("storage://".length);
-    const slash = remainder.indexOf("/");
-    const bucket = remainder.slice(0, slash);
-    const path = remainder.slice(slash + 1);
+    if (!remainder.startsWith("course-files/")) fail("unsupported_media");
+    const path = remainder.slice("course-files/".length);
+    if (!path || path.includes("..")) fail("unsupported_media");
+    const client = requireClient();
     const { data, error } = await client.storage
-      .from(bucket)
+      .from("course-files")
       .createSignedUrl(path, 3600);
     if (error || !data?.signedUrl) fail(error?.message ?? "signed_url_failed");
     return data.signedUrl;
@@ -1052,6 +1068,14 @@ export const remoteApi: PlatformApi = {
 
   async adminDeleteQuiz(quizId) {
     const client = requireClient();
+    const attempts = await client
+      .from("quiz_attempts")
+      .select("id", { count: "exact", head: true })
+      .eq("quiz_id", quizId);
+    if (attempts.error) fail(attempts.error.message);
+    if ((attempts.count ?? 0) > 0) {
+      throw new ApiError("الكويز فيه محاولات طلاب. اقفله أو اتركه بدل حذفه.");
+    }
     const result = await client.from("quizzes").delete().eq("id", quizId);
     if (result.error) fail(result.error.message);
   },
@@ -1093,7 +1117,12 @@ async function assertLessonHasNoStudentData(
     if (result.error) fail(result.error.message);
     attempts = result.count ?? 0;
   }
-  if ((progress.count ?? 0) + (codes.count ?? 0) + attempts > 0) {
+  const grants = await client
+    .from("lesson_grants")
+    .select("lesson_id", { count: "exact", head: true })
+    .in("lesson_id", lessonIds);
+  if (grants.error) fail(grants.error.message);
+  if ((progress.count ?? 0) + (codes.count ?? 0) + attempts + (grants.count ?? 0) > 0) {
     throw new ApiError(
       "الدرس/الوحدة فيها تقدّم أو محاولات أو أكواد طلاب. أخفي الدرس أو احذف بياناته أولًا.",
     );

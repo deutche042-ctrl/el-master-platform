@@ -41,7 +41,7 @@ https://elmestar.deutche042.workers.dev
 
 - الواجهة: React + Vite على Cloudflare Workers (Static Assets).
 - قاعدة البيانات: Supabase (PostgreSQL + Auth + RLS).
-- الملفات: `supabase/migrations` فيها كل مخطط القاعدة بالترتيب (001 → 006).
+- الملفات: `supabase/migrations` فيها كل مخطط القاعدة بالترتيب (001 → 007).
 - النشر: `npm run build && npx wrangler deploy`، أو من GitHub عبر `.github/workflows/deploy.yml` بعد إضافة السر `CLOUDFLARE_API_TOKEN`.
 
 ## حدود معروفة
