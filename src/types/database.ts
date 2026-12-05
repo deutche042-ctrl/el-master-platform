@@ -294,6 +294,20 @@ export interface AdminStudentDetail {
   grade_grants: AdminGradeGrant[];
 }
 
+export interface CourseAudienceRow {
+  user_id: string;
+  full_name: string;
+  phone: string;
+  grade_level: GradeLevel;
+  status: AccountStatus;
+  enrolled: boolean;
+  blocked: boolean;
+  blocked_reason: string | null;
+  completed_lessons: number;
+  tracked_lessons: number;
+  last_activity: string | null;
+}
+
 export interface AdminStudentPatch {
   full_name?: string;
   phone?: string;

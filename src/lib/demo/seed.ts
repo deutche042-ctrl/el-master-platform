@@ -1010,6 +1010,7 @@ export interface DemoDatabase {
   attempts: QuizAttempt[];
   progress: LessonProgress[];
   lessonGrants: Array<{ user_id: string; lesson_id: string }>;
+  courseBlocks: Array<{ user_id: string; course_id: string; reason: string | null }>;
   gradeGrants: Array<{ user_id: string; grade_level: number; term: number }>;
   passwords: Record<string, string>;
   emails: Record<string, string>;
@@ -1329,6 +1330,7 @@ export function buildSeedDatabase(): DemoDatabase {
     attempts,
     progress,
     lessonGrants: [],
+    courseBlocks: [],
     gradeGrants: [],
     passwords: {
       "admin@elmestar.app": "elmestar123",

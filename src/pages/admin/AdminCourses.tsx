@@ -9,6 +9,8 @@ import {
   Pencil,
   Plus,
   Trash2,
+  Upload,
+  Users,
   Video,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -41,6 +43,7 @@ import { queryKeys } from "@/hooks/useCourses";
 import { data } from "@/lib/data";
 import type {
   Course,
+  CourseAudienceRow,
   CourseType,
   GradeLevel,
   LessonType,
@@ -53,6 +56,7 @@ import {
   GRADE_SHORT,
   LESSON_TYPE_LABELS,
   cn,
+  formatDate,
   formatDuration,
   formatNumber,
 } from "@/lib/utils";
@@ -128,6 +132,8 @@ export function AdminCourses() {
   const [courseForm, setCourseForm] = useState<CourseForm | null>(null);
   const [moduleForm, setModuleForm] = useState<ModuleForm | null>(null);
   const [lessonForm, setLessonForm] = useState<LessonForm | null>(null);
+  const [audienceOpen, setAudienceOpen] = useState(false);
+  const [uploading, setUploading] = useState<"cover" | "pdf" | null>(null);
 
   const { data: courses = [], isLoading } = useQuery({
     queryKey: queryKeys.adminCourses,
@@ -141,6 +147,29 @@ export function AdminCourses() {
     queryFn: () => data.adminGetCourseContent(selected?.id as string),
     enabled: Boolean(selected?.id),
   });
+
+  const audienceQuery = useQuery({
+    queryKey: ["admin-audience", selected?.id ?? ""],
+    queryFn: () => data.adminCourseAudience(selected?.id as string),
+    enabled: audienceOpen && Boolean(selected?.id),
+  });
+
+  const uploadMedia = async (file: File, kind: "cover" | "pdf") => {
+    setUploading(kind);
+    try {
+      const url = await data.uploadCourseMedia(file, kind === "cover" ? "covers" : "pdfs");
+      if (kind === "cover") {
+        setCourseForm((form) => (form ? { ...form, thumbnail_url: url } : form));
+      } else {
+        setLessonForm((form) => (form ? { ...form, pdf_url: url } : form));
+      }
+      toast.success(kind === "cover" ? "تم رفع صورة الغلاف" : "تم رفع ملف الـ PDF");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "تعذّر رفع الملف.");
+    } finally {
+      setUploading(null);
+    }
+  };
 
   const stats = useMemo(
     () => ({
@@ -195,6 +224,30 @@ export function AdminCourses() {
     },
     onError: (error) =>
       toast.error(error instanceof Error ? error.message : "تعذّر حذف الكورس."),
+  });
+
+  const blockMutation = useMutation({
+    mutationFn: (input: { userId: string; blocked: boolean }) =>
+      data.adminSetCourseBlock(input.userId, selected?.id as string, input.blocked),
+    onSuccess: (_result, input) => {
+      toast.success(input.blocked ? "تم منع الطالب من الكورس" : "تم رفع المنع");
+      void queryClient.invalidateQueries({ queryKey: ["admin-audience", selected?.id] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.adminStudents });
+    },
+    onError: (error) =>
+      toast.error(error instanceof Error ? error.message : "تعذّر تحديث المنع."),
+  });
+
+  const audienceEnrollmentMutation = useMutation({
+    mutationFn: (input: { userId: string; active: boolean }) =>
+      data.adminSetEnrollment(input.userId, selected?.id as string, input.active),
+    onSuccess: (_result, input) => {
+      toast.success(input.active ? "تم فتح الكورس للطالب" : "تم إلغاء اشتراك الطالب");
+      void queryClient.invalidateQueries({ queryKey: ["admin-audience", selected?.id] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.adminStudents });
+    },
+    onError: (error) =>
+      toast.error(error instanceof Error ? error.message : "تعذّر تحديث الوصول."),
   });
 
   const publishMutation = useMutation({
@@ -439,6 +492,10 @@ export function AdminCourses() {
                     </p>
                   </div>
                   <div className="flex shrink-0 items-center gap-1.5">
+                    <Button variant="outline" size="sm" onClick={() => setAudienceOpen(true)}>
+                      <Users />
+                      الحضور والوصول
+                    </Button>
                     <Button variant="outline" size="sm" onClick={() => openEditCourse(selected)}>
                       <Pencil />
                       تعديل
@@ -799,17 +856,49 @@ export function AdminCourses() {
                 </div>
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="course-thumb">رابط صورة الغلاف (اختياري)</Label>
-                <Input
-                  id="course-thumb"
-                  dir="ltr"
-                  value={courseForm.thumbnail_url}
-                  onChange={(event) =>
-                    setCourseForm({ ...courseForm, thumbnail_url: event.target.value })
-                  }
-                  placeholder="https://..."
-                  className="font-en text-start"
-                />
+                <Label htmlFor="course-thumb">صورة غلاف الكورس (اختياري)</Label>
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <Input
+                    id="course-thumb"
+                    dir="ltr"
+                    value={courseForm.thumbnail_url}
+                    onChange={(event) =>
+                      setCourseForm({ ...courseForm, thumbnail_url: event.target.value })
+                    }
+                    placeholder="https://..."
+                    className="font-en text-start"
+                  />
+                  <Button asChild variant="outline" size="sm" disabled={uploading === "cover"}>
+                    <label className="cursor-pointer">
+                      {uploading === "cover" ? (
+                        <Loader2 className="animate-spin" />
+                      ) : (
+                        <Upload />
+                      )}
+                      رفع صورة
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        className="hidden"
+                        onChange={(event) => {
+                          const file = event.target.files?.[0];
+                          if (file) void uploadMedia(file, "cover");
+                          event.currentTarget.value = "";
+                        }}
+                      />
+                    </label>
+                  </Button>
+                </div>
+                <p className="text-[10px] text-muted-foreground">
+                  لو سبتها فاضية هيتم استخدام التصميم الثابت للكورس.
+                </p>
+                {courseForm.thumbnail_url ? (
+                  <img
+                    src={courseForm.thumbnail_url}
+                    alt=""
+                    className="mt-1 h-24 w-full rounded-lg border border-border object-cover"
+                  />
+                ) : null}
               </div>
               <div className="flex items-center justify-between rounded-xl border border-border p-3">
                 <div>
@@ -912,6 +1001,98 @@ export function AdminCourses() {
       </Dialog>
 
       {/* Lesson dialog */}
+      <Dialog open={audienceOpen} onOpenChange={setAudienceOpen}>
+        <DialogContent className="max-h-[88vh] max-w-2xl overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>الحضور والوصول — {selected?.title}</DialogTitle>
+            <DialogDescription>
+              الطلاب اللي ليهم اشتراك أو فتحوا دروس أو اتمنعوا. من هنا تفتح الكورس أو تمنع
+              طالب، والمنع بيتغلب على أي كود أو اشتراك.
+            </DialogDescription>
+          </DialogHeader>
+
+          {audienceQuery.isLoading ? (
+            <div className="space-y-2">
+              {Array.from({ length: 4 }).map((_, index) => (
+                <Skeleton key={index} className="h-14 rounded-xl" />
+              ))}
+            </div>
+          ) : (audienceQuery.data ?? []).length === 0 ? (
+            <EmptyState
+              className="border-0"
+              icon={Users}
+              title="مفيش طلاب على الكورس لسه"
+              description="أول ما حد يفعّل كود أو تفتحه يدويًا هيظهر هنا مع تقدمه."
+            />
+          ) : (
+            <div className="divide-y divide-border rounded-xl border border-border">
+              {(audienceQuery.data ?? []).map((row: CourseAudienceRow) => (
+                <div key={row.user_id} className="flex flex-wrap items-center gap-3 p-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-xs font-semibold">{row.full_name}</p>
+                    <p className="mt-0.5 font-en text-[10px] text-muted-foreground" dir="ltr">
+                      {row.phone}
+                    </p>
+                  </div>
+                  <div className="text-center">
+                    <p className="font-en text-xs font-bold">
+                      {row.completed_lessons}/{row.tracked_lessons}
+                    </p>
+                    <p className="text-[10px] text-muted-foreground">دروس</p>
+                  </div>
+                  <div className="text-center">
+                    <p className="text-[10px] font-medium">
+                      {row.last_activity ? formatDate(row.last_activity) : "—"}
+                    </p>
+                    <p className="text-[10px] text-muted-foreground">آخر نشاط</p>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <span
+                      className={cn(
+                        "rounded-full px-2 py-0.5 text-[10px] font-semibold",
+                        row.blocked
+                          ? "bg-danger/10 text-danger"
+                          : row.enrolled
+                            ? "bg-success-soft text-success"
+                            : "bg-muted text-muted-foreground",
+                      )}
+                    >
+                      {row.blocked ? "ممنوع" : row.enrolled ? "مفتوح" : "من غير اشتراك"}
+                    </span>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={audienceEnrollmentMutation.isPending}
+                      onClick={() =>
+                        audienceEnrollmentMutation.mutate({
+                          userId: row.user_id,
+                          active: !row.enrolled,
+                        })
+                      }
+                    >
+                      {row.enrolled ? "إلغاء الفتح" : "فتح"}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant={row.blocked ? "secondary" : "destructive"}
+                      disabled={blockMutation.isPending}
+                      onClick={() =>
+                        blockMutation.mutate({
+                          userId: row.user_id,
+                          blocked: !row.blocked,
+                        })
+                      }
+                    >
+                      {row.blocked ? "رفع المنع" : "منع"}
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
       <Dialog open={lessonForm !== null} onOpenChange={(open) => !open && setLessonForm(null)}>
         <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
           <DialogHeader>
@@ -1040,6 +1221,11 @@ export function AdminCourses() {
                       placeholder="YouTube ID أو object key أو رابط https"
                       className="font-en text-start"
                     />
+                    <p className="text-[10px] leading-relaxed text-muted-foreground">
+                      ارفع الفيديو على YouTube كـ «Unlisted» وحط الـ ID أو الرابط هنا، أو
+                      استخدم مفتاح R2/Bunny بعد ضبط الـ CDN. رفع الفيديوهات مباشرة غير مدعوم
+                      على الخطة المجانية.
+                    </p>
                   </div>
                 </>
               ) : (
@@ -1050,17 +1236,35 @@ export function AdminCourses() {
               )}
 
               <div className="space-y-1.5">
-                <Label htmlFor="lesson-pdf">رابط ملخص PDF (اختياري)</Label>
-                <Input
-                  id="lesson-pdf"
-                  dir="ltr"
-                  value={lessonForm.pdf_url}
-                  onChange={(event) =>
-                    setLessonForm({ ...lessonForm, pdf_url: event.target.value })
-                  }
-                  placeholder="https://.../summary.pdf"
-                  className="font-en text-start"
-                />
+                <Label htmlFor="lesson-pdf">ملف الـ PDF (اختياري)</Label>
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <Input
+                    id="lesson-pdf"
+                    dir="ltr"
+                    value={lessonForm.pdf_url}
+                    onChange={(event) =>
+                      setLessonForm({ ...lessonForm, pdf_url: event.target.value })
+                    }
+                    placeholder="https://.../summary.pdf"
+                    className="font-en text-start"
+                  />
+                  <Button asChild variant="outline" size="sm" disabled={uploading === "pdf"}>
+                    <label className="cursor-pointer">
+                      {uploading === "pdf" ? <Loader2 className="animate-spin" /> : <Upload />}
+                      رفع PDF
+                      <input
+                        type="file"
+                        accept="application/pdf"
+                        className="hidden"
+                        onChange={(event) => {
+                          const file = event.target.files?.[0];
+                          if (file) void uploadMedia(file, "pdf");
+                          event.currentTarget.value = "";
+                        }}
+                      />
+                    </label>
+                  </Button>
+                </div>
               </div>
 
               <div className="flex items-center justify-between rounded-xl border border-border p-3">

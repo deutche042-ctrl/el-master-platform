@@ -10,6 +10,7 @@ import type {
   AttemptResult,
   AuthUser,
   CodeWithMeta,
+  CourseAudienceRow,
   Course,
   CourseDetail,
   CourseStat,
@@ -700,6 +701,38 @@ export const remoteApi: PlatformApi = {
     const client = requireClient();
     const result = await client.from("enrollment_codes").delete().eq("id", codeId);
     if (result.error) fail(result.error.message);
+  },
+
+  async adminCourseAudience(courseId): Promise<CourseAudienceRow[]> {
+    const client = requireClient();
+    const result = await client.rpc("admin_course_audience", { p_course_id: courseId });
+    if (result.error) fail(result.error.message);
+    return (result.data ?? []) as CourseAudienceRow[];
+  },
+
+  async adminSetCourseBlock(userId, courseId, blocked, reason?: string | null) {
+    const client = requireClient();
+    const result = await client.rpc("admin_set_course_block", {
+      p_user_id: userId,
+      p_course_id: courseId,
+      p_blocked: blocked,
+      p_reason: reason ?? null,
+    });
+    if (result.error) fail(result.error.message);
+  },
+
+  async uploadCourseMedia(file, folder) {
+    const client = requireClient();
+    const ext = file.name.split(".").pop()?.toLowerCase() || "bin";
+    const path = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+    const upload = await client.storage.from("course-media").upload(path, file, {
+      cacheControl: "31536000",
+      upsert: false,
+      contentType: file.type || undefined,
+    });
+    if (upload.error) fail(upload.error.message);
+    const { data } = client.storage.from("course-media").getPublicUrl(path);
+    return data.publicUrl;
   },
 
   async adminSetCodeActive(codeId, active) {

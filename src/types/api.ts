@@ -9,6 +9,7 @@ import type {
   AccountStatus,
   CodeScope,
   CodeWithMeta,
+  CourseAudienceRow,
   Course,
   CourseDetail,
   Enrollment,
@@ -105,6 +106,15 @@ export interface PlatformApi {
   adminGenerateCodes(input: GenerateCodesInput): Promise<EnrollmentCode[]>;
   adminDeleteCode(codeId: string): Promise<void>;
   adminSetCodeActive(codeId: string, active: boolean): Promise<void>;
+
+  adminCourseAudience(courseId: string): Promise<CourseAudienceRow[]>;
+  adminSetCourseBlock(
+    userId: string,
+    courseId: string,
+    blocked: boolean,
+    reason?: string | null,
+  ): Promise<void>;
+  uploadCourseMedia(file: File, folder: "covers" | "pdfs"): Promise<string>;
 
   adminListStudents(): Promise<StudentSummary[]>;
   adminStudentDetail(userId: string): Promise<AdminStudentDetail>;
