@@ -1,4 +1,5 @@
 import { Suspense, useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
   ArrowRight,
@@ -15,6 +16,8 @@ import {
 import { Logo } from "@/components/brand/Logo";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
+import { queryKeys } from "@/hooks/useCourses";
+import { data } from "@/lib/data";
 import { cn, GRADE_SHORT, initials } from "@/lib/utils";
 
 const adminNav = [
@@ -27,6 +30,12 @@ const adminNav = [
 
 export function AdminLayout() {
   const { user, signOut } = useAuth();
+  const { data: overview } = useQuery({
+    queryKey: queryKeys.adminOverview,
+    queryFn: () => data.adminOverview(),
+    staleTime: 30_000,
+  });
+  const pendingStudents = overview?.students_pending ?? 0;
   const navigate = useNavigate();
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -58,6 +67,11 @@ export function AdminLayout() {
         >
           <item.icon className="size-4.5" />
           {item.label}
+          {item.to === "/admin/students" && pendingStudents > 0 ? (
+            <span className="ms-auto inline-flex min-w-5 items-center justify-center rounded-full bg-gold px-1.5 py-0.5 font-en text-[10px] font-bold text-[#0F172A]">
+              {pendingStudents}
+            </span>
+          ) : null}
         </NavLink>
       ))}
     </nav>
