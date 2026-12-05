@@ -319,41 +319,75 @@ export function LearnPage() {
 
                 <div className="mt-4">
                   {!activeAccessible ? (
-                    <Card className="relative overflow-hidden p-7 text-center sm:p-10">
-                      <div className="absolute inset-0 grid-pattern opacity-40" />
-                      <div className="relative">
-                        <span className="mx-auto grid size-16 place-items-center rounded-2xl bg-primary-soft text-primary-text">
-                          <Lock className="size-7" />
-                        </span>
-                        <h2 className="mt-4 text-lg font-bold">الدرس ده مقفول</h2>
-                        <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
-                          فعّل الكورس بكود الاشتراك عشان تفتح كل الدروس، الملخصات،
-                          والكويزات على حسابك.
-                        </p>
-                        <div className="mt-5 flex flex-col items-center justify-center gap-2 sm:flex-row">
-                          <Button onClick={() => setRedeemOpen(true)}>
-                            <KeyRound />
-                            فعّل كود الاشتراك
-                          </Button>
-                          <Button variant="outline" asChild>
-                            <a
-                              href={whatsappUrl(
-                                SUPPORT_WHATSAPP,
-                                `السلام عليكم، محتاج كود اشتراك في كورس: ${detail.title}`,
-                              )}
-                              target="_blank"
-                              rel="noreferrer"
-                            >
-                              <MessageCircle className="text-success-text" />
-                              اطلب كود
-                            </a>
-                          </Button>
+                    detail?.blocked ? (
+                      <Card className="relative overflow-hidden p-7 text-center sm:p-10">
+                        <div className="absolute inset-0 grid-pattern opacity-40" />
+                        <div className="relative">
+                          <span className="mx-auto grid size-16 place-items-center rounded-2xl bg-danger/10 text-danger">
+                            <Lock className="size-7" />
+                          </span>
+                          <h2 className="mt-4 text-lg font-bold">تم منعك من الكورس ده</h2>
+                          <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
+                            حسابك موقوف من الوصول للكورس ده من إدارة المنصة. لو ده حصل بالغلط، كلّم الدعم
+                            على واتساب وهما هيراجعوا الحساب.
+                          </p>
+                          <div className="mt-5 flex flex-col items-center justify-center gap-2 sm:flex-row">
+                            <Button asChild>
+                              <a
+                                href={whatsappUrl(
+                                  SUPPORT_WHATSAPP,
+                                  `السلام عليكم، حسابي ممنوع من كورس: ${detail.title}`,
+                                )}
+                                target="_blank"
+                                rel="noreferrer"
+                              >
+                                <MessageCircle />
+                                كلّم الدعم
+                              </a>
+                            </Button>
+                            <Button variant="outline" asChild>
+                              <Link to="/courses">تصفح كورساتك التانية</Link>
+                            </Button>
+                          </div>
                         </div>
-                        <p className="mt-4 text-[10px] text-muted-foreground">
-                          أو شاهد دروس المعاينة المجانية من قائمة المحتوى.
-                        </p>
-                      </div>
-                    </Card>
+                      </Card>
+                    ) : (
+                      <Card className="relative overflow-hidden p-7 text-center sm:p-10">
+                        <div className="absolute inset-0 grid-pattern opacity-40" />
+                        <div className="relative">
+                          <span className="mx-auto grid size-16 place-items-center rounded-2xl bg-primary-soft text-primary-text">
+                            <Lock className="size-7" />
+                          </span>
+                          <h2 className="mt-4 text-lg font-bold">الدرس ده مقفول</h2>
+                          <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
+                            فعّل الكورس بكود الاشتراك عشان تفتح كل الدروس، الملخصات،
+                            والكويزات على حسابك.
+                          </p>
+                          <div className="mt-5 flex flex-col items-center justify-center gap-2 sm:flex-row">
+                            <Button onClick={() => setRedeemOpen(true)}>
+                              <KeyRound />
+                              فعّل كود الاشتراك
+                            </Button>
+                            <Button variant="outline" asChild>
+                              <a
+                                href={whatsappUrl(
+                                  SUPPORT_WHATSAPP,
+                                  `السلام عليكم، محتاج كود اشتراك في كورس: ${detail.title}`,
+                                )}
+                                target="_blank"
+                                rel="noreferrer"
+                              >
+                                <MessageCircle className="text-success-text" />
+                                اطلب كود
+                              </a>
+                            </Button>
+                          </div>
+                          <p className="mt-4 text-[10px] text-muted-foreground">
+                            أو شاهد دروس المعاينة المجانية من قائمة المحتوى.
+                          </p>
+                        </div>
+                      </Card>
+                    )
                   ) : quizOpen && bundle?.quiz ? (
                     <QuizEngine
                       key={bundle.quiz.id}
