@@ -55,6 +55,7 @@ export function VideoPlayer({
   const [rate, setRate] = useState(1);
   const [fullscreen, setFullscreen] = useState(false);
   const [shield, setShield] = useState(false);
+  const shieldTimer = useRef<number | null>(null);
 
   useEffect(() => {
     if (!videoRef) return;
@@ -119,7 +120,8 @@ export function VideoPlayer({
     const armShield = () => {
       mediaRef.current?.pause();
       setShield(true);
-      window.setTimeout(() => setShield(false), 1800);
+      if (shieldTimer.current) window.clearTimeout(shieldTimer.current);
+      shieldTimer.current = window.setTimeout(() => setShield(false), 1800);
     };
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "PrintScreen") {
@@ -138,12 +140,13 @@ export function VideoPlayer({
     return () => {
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("keyup", onKey);
+      if (shieldTimer.current) window.clearTimeout(shieldTimer.current);
     };
   }, []);
 
   useEffect(() => {
-    const element = mediaRef.current;
     return () => {
+      const element = mediaRef.current;
       if (element && element.currentTime > 0) {
         progressCallback.current?.(element.currentTime, element.duration || 0);
       }

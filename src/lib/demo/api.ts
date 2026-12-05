@@ -1019,6 +1019,10 @@ export const demoApi: PlatformApi = {
     throw new Error("رفع الملفات متاح على المنصة الحقيقية فقط.");
   },
 
+  async getMediaUrl(ref): Promise<string> {
+    return ref;
+  },
+
   async adminSetCodeActive(codeId, active): Promise<void> {
     const db = readDb();
     requireAdmin(db);
@@ -1180,6 +1184,13 @@ export const demoApi: PlatformApi = {
       ).length,
       codes_used: db.codes.filter((row) => row.is_used).length,
       codes_disabled: db.codes.filter((row) => !row.is_used && !row.is_active).length,
+      codes_expired: db.codes.filter(
+        (row) =>
+          !row.is_used &&
+          row.is_active &&
+          row.expires_at &&
+          new Date(row.expires_at) < new Date(),
+      ).length,
       courses_total: db.courses.length,
       courses_published: db.courses.filter((row) => row.is_published).length,
       lessons_total: db.lessons.length,

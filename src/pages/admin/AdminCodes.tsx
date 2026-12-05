@@ -523,11 +523,12 @@ export function AdminCodes() {
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder="ابحث بالكود..."
+                aria-label="ابحث عن كود"
                 className="h-9 w-full pe-9 text-xs sm:w-56"
               />
             </div>
             <Select value={status} onValueChange={setStatus}>
-              <SelectTrigger className="h-9 w-full text-xs sm:w-36">
+              <SelectTrigger className="h-9 w-full text-xs sm:w-36" aria-label="فلتر حالة الكود">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -538,7 +539,7 @@ export function AdminCodes() {
               </SelectContent>
             </Select>
             <Select value={scopeFilter} onValueChange={setScopeFilter}>
-              <SelectTrigger className="h-9 w-full text-xs sm:w-36">
+              <SelectTrigger className="h-9 w-full text-xs sm:w-36" aria-label="فلتر نطاق الكود">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

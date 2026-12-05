@@ -324,6 +324,7 @@ export function AdminStudents() {
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder="ابحث بالاسم أو رقم الموبايل..."
+                aria-label="ابحث عن طالب بالاسم أو رقم الموبايل"
                 className="h-9 pe-9 text-xs"
               />
             </div>
@@ -331,7 +332,7 @@ export function AdminStudents() {
               value={gradeFilter}
               onValueChange={(value) => setGradeFilter(value as GradeFilter)}
             >
-              <SelectTrigger className="h-9 w-full text-xs sm:w-32">
+              <SelectTrigger className="h-9 w-full text-xs sm:w-32" aria-label="فلتر الصف الدراسي">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -345,7 +346,7 @@ export function AdminStudents() {
               value={statusFilter}
               onValueChange={(value) => setStatusFilter(value as StatusFilter)}
             >
-              <SelectTrigger className="h-9 w-full text-xs sm:w-32">
+              <SelectTrigger className="h-9 w-full text-xs sm:w-32" aria-label="فلتر حالة الحساب">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
