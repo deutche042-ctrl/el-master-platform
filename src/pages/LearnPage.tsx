@@ -396,7 +396,6 @@ export function LearnPage() {
                       lessonId={bundle.lesson.id}
                       initialPosition={lessonProgress?.last_position_seconds ?? 0}
                       onProgress={(position) => void handleVideoProgress(position)}
-                      onEnded={() => void handleComplete()}
                     />
                   ) : (
                     <Card className="grid aspect-video place-items-center p-8 text-center">
