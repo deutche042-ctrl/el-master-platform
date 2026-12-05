@@ -122,9 +122,9 @@ export function CourseCard({
             <span className="inline-block rounded bg-[#F59E0B] px-2 py-0.5 text-[10px] font-extrabold text-[#0F172A]">
               {COURSE_TYPE_LABELS[course.course_type]}
             </span>
-            <h3 className="line-clamp-2 text-base font-black leading-snug sm:text-lg">
+            <p aria-hidden="true" className="line-clamp-2 text-base font-black leading-snug sm:text-lg">
               {course.title}
-            </h3>
+            </p>
             <span className="inline-block rounded-full bg-black/45 px-2.5 py-0.5 text-xs font-bold text-amber-300">
               {price}
             </span>
