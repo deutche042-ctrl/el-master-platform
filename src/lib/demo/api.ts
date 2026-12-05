@@ -1,6 +1,9 @@
 import type { PlatformApi } from "@/types/api";
 import type {
+  AdminOverview,
   AdminQuiz,
+  AdminStudentDetail,
+  AdminStudentPatch,
   AuthUser,
   CodeWithMeta,
   Course,
@@ -51,6 +54,9 @@ function currentDbUser(db: DemoDatabase): AuthUser {
   if (!session) unauthorized();
   const profile = profileById(db, session.profileId);
   if (!profile) unauthorized();
+  if (profile.status !== "active") {
+    unauthorized("تم إيقاف حسابك. تواصل مع الدعم لإعادة تفعيله.");
+  }
   return { ...profile, email: session.email };
 }
 
@@ -68,8 +74,8 @@ function isActiveEnrollment(enrollment: Enrollment): boolean {
 
 function hasAccess(db: DemoDatabase, course: Course, user: AuthUser | null): boolean {
   if (user?.role === "admin") return true;
-  if (course.is_free) return true;
-  if (!user) return false;
+  if (!user) return course.is_free;
+  if (user.status !== "active") return false;
   return db.enrollments.some(
     (enrollment) =>
       enrollment.user_id === user.id &&
@@ -117,7 +123,7 @@ function leaderboardFor(db: DemoDatabase, grade?: number): LeaderboardEntry[] {
   const rows = new Map<string, { points: number; count: number; totalPct: number }>();
   for (const attempt of db.attempts) {
     const profile = profileById(db, attempt.user_id);
-    if (!profile || profile.role !== "student") continue;
+    if (!profile || profile.role !== "student" || profile.status !== "active") continue;
     if (grade && profile.grade_level !== grade) continue;
     const percent = attempt.total_questions
       ? (attempt.score / attempt.total_questions) * 100
@@ -153,6 +159,10 @@ export const demoApi: PlatformApi = {
     if (!session) return null;
     const profile = profileById(db, session.profileId);
     if (!profile) return null;
+    if (profile.status !== "active") {
+      clearStoredSession();
+      return null;
+    }
     return { ...profile, email: session.email };
   },
 
@@ -174,6 +184,9 @@ export const demoApi: PlatformApi = {
       throw new Error("البريد الإلكتروني أو كلمة المرور غير صحيحة.");
     const profile = profileById(db, profileId);
     if (!profile) throw new Error("البريد الإلكتروني أو كلمة المرور غير صحيحة.");
+    if (profile.status !== "active") {
+      throw new Error("تم إيقاف حسابك. تواصل مع الدعم لإعادة تفعيله.");
+    }
 
     const sessionId = uid("sess");
     profile.active_session_id = sessionId;
@@ -202,6 +215,9 @@ export const demoApi: PlatformApi = {
         phone,
         grade_level: input.grade_level,
         role: "student",
+        status: "active",
+        suspended_at: null,
+        suspended_reason: null,
         active_session_id: null,
         created_at: now(),
       };
@@ -256,14 +272,23 @@ export const demoApi: PlatformApi = {
   async setActiveSession(profileId, sessionId) {
     mutateDb((db) => {
       const profile = profileById(db, profileId);
-      if (profile) profile.active_session_id = sessionId;
+      if (!profile) return;
+      if (profile.status !== "active") {
+        throw new Error("تم إيقاف حسابك. تواصل مع الدعم لإعادة تفعيله.");
+      }
+      profile.active_session_id = sessionId;
     });
   },
 
   subscribeSession(profileId, callback) {
     const check = () => {
       const db = readDb();
-      callback(profileById(db, profileId)?.active_session_id ?? null);
+      const profile = profileById(db, profileId);
+      if (!profile) {
+        callback(null);
+        return;
+      }
+      callback(profile.status === "active" ? profile.active_session_id : "suspended");
     };
     const unsubscribe = subscribeDb(check);
     check();
@@ -364,6 +389,9 @@ export const demoApi: PlatformApi = {
   async redeemCode(code): Promise<RedeemResult> {
     const session = readSession();
     if (!session) return { success: false, error: "unauthenticated" };
+    if (profileById(readDb(), session.profileId)?.status !== "active") {
+      return { success: false, error: "suspended" };
+    }
     let result: RedeemResult = { success: false, error: "unknown" };
     mutateDb((db) => {
       const normalized = code.trim().toUpperCase();
@@ -791,11 +819,15 @@ export const demoApi: PlatformApi = {
             sum + (attempt.total_questions ? (attempt.score / attempt.total_questions) * 100 : 0),
           0,
         );
+        const completedLessons = db.progress.filter(
+          (row) => row.user_id === profile.id && row.completed,
+        ).length;
         return {
           ...profile,
           enrollments,
           attempts_count: attempts.length,
           average_score: Math.round(totalPct / Math.max(1, attempts.length)),
+          completed_lessons: completedLessons,
         };
       })
       .sort((a, b) => b.attempts_count - a.attempts_count);
@@ -826,6 +858,160 @@ export const demoApi: PlatformApi = {
           expires_at: null,
         });
       }
+    });
+  },
+
+  async adminStudentDetail(userId): Promise<AdminStudentDetail> {
+    const db = readDb();
+    requireAdmin(db);
+    const profile = profileById(db, userId);
+    if (!profile) throw new Error("الطالب غير موجود.");
+    const enrollments = db.enrollments
+      .filter((row) => row.user_id === userId)
+      .map((row) => {
+        const course = db.courses.find((item) => item.id === row.course_id);
+        return {
+          id: row.id,
+          course_id: row.course_id,
+          course_title: course?.title ?? "—",
+          grade_level: course?.grade_level ?? profile.grade_level,
+          source: row.source,
+          status: row.status,
+          enrolled_at: row.enrolled_at,
+          expires_at: row.expires_at,
+        };
+      })
+      .sort((a, b) => b.enrolled_at.localeCompare(a.enrolled_at));
+    const attempts = db.attempts
+      .filter((row) => row.user_id === userId)
+      .sort((a, b) => b.completed_at.localeCompare(a.completed_at))
+      .slice(0, 20)
+      .map((row) => {
+        const quiz = db.quizzes.find((item) => item.id === row.quiz_id);
+        const lesson = quiz ? db.lessons.find((item) => item.id === quiz.lesson_id) : undefined;
+        const module = lesson
+          ? db.modules.find((item) => item.id === lesson.module_id)
+          : undefined;
+        const course = module
+          ? db.courses.find((item) => item.id === module.course_id)
+          : undefined;
+        return {
+          id: row.id,
+          quiz_title: quiz?.title ?? "—",
+          course_title: course?.title ?? "—",
+          score: row.score,
+          total_questions: row.total_questions,
+          completed_at: row.completed_at,
+        };
+      });
+    const progressRows = db.progress.filter((row) => row.user_id === userId);
+    return {
+      profile: { ...profile, email: db.emails[userId] ?? null },
+      enrollments,
+      attempts,
+      completed_lessons: progressRows.filter((row) => row.completed).length,
+      tracked_lessons: progressRows.length,
+    };
+  },
+
+  async adminOverview(): Promise<AdminOverview> {
+    const db = readDb();
+    requireAdmin(db);
+    const students = db.profiles.filter((profile) => profile.role === "student");
+    const byGrade = new Map<number, number>();
+    for (const student of students) {
+      byGrade.set(student.grade_level, (byGrade.get(student.grade_level) ?? 0) + 1);
+    }
+    return {
+      students_total: students.length,
+      students_active: students.filter((student) => student.status === "active").length,
+      students_suspended: students.filter((student) => student.status === "suspended").length,
+      enrollments_active: db.enrollments.filter((row) => row.status === "active").length,
+      enrollments_revoked: db.enrollments.filter((row) => row.status === "revoked").length,
+      codes_total: db.codes.length,
+      codes_available: db.codes.filter((row) => !row.is_used).length,
+      courses_total: db.courses.length,
+      courses_published: db.courses.filter((row) => row.is_published).length,
+      lessons_total: db.lessons.length,
+      quizzes_total: db.quizzes.length,
+      questions_total: db.questions.length,
+      attempts_total: db.attempts.length,
+      by_grade: [...byGrade.entries()]
+        .sort((a, b) => a[0] - b[0])
+        .map(([grade, count]) => ({ grade_level: grade as 1 | 2 | 3, students: count })),
+      recent_students: [...students]
+        .sort((a, b) => b.created_at.localeCompare(a.created_at))
+        .slice(0, 6)
+        .map((student) => ({
+          id: student.id,
+          full_name: student.full_name,
+          phone: student.phone,
+          grade_level: student.grade_level,
+          status: student.status,
+          created_at: student.created_at,
+        })),
+      recent_attempts: [...db.attempts]
+        .sort((a, b) => b.completed_at.localeCompare(a.completed_at))
+        .slice(0, 6)
+        .map((row) => {
+          const profile = profileById(db, row.user_id);
+          const quiz = db.quizzes.find((item) => item.id === row.quiz_id);
+          return {
+            id: row.id,
+            full_name: profile?.full_name ?? "طالب",
+            quiz_title: quiz?.title ?? "—",
+            score: row.score,
+            total_questions: row.total_questions,
+            completed_at: row.completed_at,
+          };
+        }),
+    };
+  },
+
+  async adminSetStudentStatus(userId, status, reason): Promise<void> {
+    const db = readDb();
+    const admin = requireAdmin(db);
+    if (userId === admin.id) throw new Error("تقدر تعدّل حسابك من صفحة إعداداتك.");
+    mutateDb((inner) => {
+      const profile = profileById(inner, userId);
+      if (!profile) throw new Error("الطالب غير موجود.");
+      if (profile.role !== "student") throw new Error("الإجراء ده للطلاب فقط.");
+      profile.status = status;
+      profile.suspended_at = status === "suspended" ? now() : null;
+      profile.suspended_reason =
+        status === "suspended" ? reason?.trim() || null : null;
+      profile.active_session_id = status === "suspended" ? "suspended" : null;
+    });
+  },
+
+  async adminUpdateStudent(userId, patch: AdminStudentPatch): Promise<void> {
+    const db = readDb();
+    requireAdmin(db);
+    const phone = patch.phone?.trim();
+    if (phone) {
+      if (!/^[0-9]{10,15}$/.test(phone)) throw new Error("رقم الهاتف غير صحيح.");
+      const taken = db.profiles.some(
+        (profile) => profile.id !== userId && profile.phone === phone,
+      );
+      if (taken) throw new Error("رقم الهاتف مسجل بالفعل لطالب آخر.");
+    }
+    mutateDb((inner) => {
+      const profile = profileById(inner, userId);
+      if (!profile) throw new Error("الطالب غير موجود.");
+      if (profile.role !== "student") throw new Error("الإجراء ده للطلاب فقط.");
+      if (patch.full_name?.trim()) profile.full_name = patch.full_name.trim();
+      if (phone) profile.phone = phone;
+      if (patch.grade_level) profile.grade_level = patch.grade_level;
+    });
+  },
+
+  async adminResetStudentSession(userId): Promise<void> {
+    const db = readDb();
+    requireAdmin(db);
+    mutateDb((inner) => {
+      const profile = profileById(inner, userId);
+      if (!profile) throw new Error("الطالب غير موجود.");
+      profile.active_session_id = "revoked";
     });
   },
 

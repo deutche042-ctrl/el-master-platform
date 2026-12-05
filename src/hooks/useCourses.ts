@@ -14,6 +14,8 @@ export const queryKeys = {
   adminCourses: ["admin-courses"] as const,
   adminCodes: ["admin-codes"] as const,
   adminStudents: ["admin-students"] as const,
+  adminStudent: (userId: string) => ["admin-student", userId] as const,
+  adminOverview: ["admin-overview"] as const,
   adminQuizzes: ["admin-quizzes"] as const,
   adminQuestions: (quizId: string) => ["admin-questions", quizId] as const,
 };
