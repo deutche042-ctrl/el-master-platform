@@ -246,14 +246,14 @@ export function AuthPage() {
                             ) : null}
                           </div>
                           <div className="space-y-1.5">
-                            <Label>الصف الدراسي</Label>
+                            <Label htmlFor="grade">الصف الدراسي</Label>
                             <Select
                               value={grade ? String(grade) : ""}
                               onValueChange={(value) =>
                                 setGrade(Number(value) as GradeLevel)
                               }
                             >
-                              <SelectTrigger>
+                              <SelectTrigger id="grade" aria-label="الصف الدراسي">
                                 <SelectValue placeholder="اختار صفك" />
                               </SelectTrigger>
                               <SelectContent>

@@ -9,7 +9,7 @@ SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS
 
 [assets]
 not_found_handling = "single-page-application"
-run_worker_first = ["/api/*"]
+run_worker_first = ["/api/*", "/api"]
 
 # Secrets are not stored here.
 # Local: .dev.vars   |   Production: npx wrangler secret put VIDEO_SIGNING_SECRET

@@ -25,7 +25,7 @@ payment gateway.
   (hover `#D97706`), deep navy `#0F172A` / `#0B1120`, with emerald for completion and
   amber-gold for rewards. No purple/violet gradients.
 - **Assets**: `public/images/teacher_cutout.png`, `bento_quiz_illustration.jpg`,
-  `bento_progress_illustration.jpg`, and `logo.png` are applied in the hero, course
+  `bento_progress_illustration.jpg`, and `logo-brand.png` are applied in the hero, course
   banners, bento cards, the academic-years band, and the brand mark.
 
 ---
@@ -73,7 +73,7 @@ progress, and a leaderboard.
    - `update_my_profile(...)`, `set_active_session(...)`
 3. **Authentication → Providers → Email**: enable Email. Keep “Confirm email” on if you
    want verification (the UI handles the confirmation screen); turn it off for fastest onboarding.
-4. **Storage**: create a public bucket (e.g. `lesson-files`) for PDF summaries, upload files,
+4. **Storage**: `course-media` (public) holds covers; `course-files` (private) holds PDF summaries and is read through signed URLs,
    and paste public URLs into a lesson’s `pdf_url`.
 5. **Realtime**: the migration adds `public.profiles` to the `supabase_realtime` publication.
    This powers the single-device session guard.
@@ -178,7 +178,6 @@ src/hooks/useAuth.tsx               auth + single-session guard
 src/hooks/useCourses.ts             TanStack Query hooks
 src/components/                     player, quiz, courses, layout, ui, modals
 src/pages/                          public, student, learn, admin
-public/samples/unit-1-summary.pdf   branded demo PDF summary
 ```
 
 ## Verification

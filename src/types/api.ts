@@ -115,6 +115,7 @@ export interface PlatformApi {
     reason?: string | null,
   ): Promise<void>;
   uploadCourseMedia(file: File, folder: "covers" | "pdfs"): Promise<string>;
+  getMediaUrl(ref: string): Promise<string>;
 
   adminListStudents(): Promise<StudentSummary[]>;
   adminStudentDetail(userId: string): Promise<AdminStudentDetail>;
