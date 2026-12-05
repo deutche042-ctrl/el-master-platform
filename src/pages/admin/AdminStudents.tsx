@@ -2,10 +2,12 @@ import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Award,
-  BookOpen,
+  Clock3,
+  Copy,
   Download,
   GraduationCap,
   KeyRound,
+  Layers,
   Loader2,
   LogOut,
   Phone,
@@ -59,20 +61,23 @@ type GradeFilter = "all" | "1" | "2" | "3";
 type StatusFilter = "all" | AccountStatus;
 
 function StatusPill({ status }: { status: AccountStatus }) {
+  const tone =
+    status === "active"
+      ? "bg-success-soft text-success"
+      : status === "pending"
+        ? "bg-gold-soft text-gold"
+        : "bg-danger/10 text-danger";
+  const dot =
+    status === "active" ? "bg-success" : status === "pending" ? "bg-gold" : "bg-danger";
   return (
     <span
       className={cn(
         "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold",
-        status === "active" ? "bg-success-soft text-success" : "bg-danger/10 text-danger",
+        tone,
       )}
     >
-      <span
-        className={cn(
-          "size-1.5 rounded-full",
-          status === "active" ? "bg-success" : "bg-danger",
-        )}
-      />
-      {status === "active" ? "نشط" : "موقوف"}
+      <span className={cn("size-1.5 rounded-full", dot)} />
+      {status === "active" ? "نشط" : status === "pending" ? "قيد المراجعة" : "موقوف"}
     </span>
   );
 }
@@ -107,6 +112,8 @@ export function AdminStudents() {
   });
   const [reason, setReason] = useState("");
   const [statusArmed, setStatusArmed] = useState(false);
+  const [tempPassword, setTempPassword] = useState("");
+  const [lastPassword, setLastPassword] = useState("");
 
   useEffect(() => {
     if (!detail) return;
@@ -117,6 +124,8 @@ export function AdminStudents() {
     });
     setReason("");
     setStatusArmed(false);
+    setTempPassword("");
+    setLastPassword("");
   }, [detail]);
 
   const filtered = useMemo(() => {
@@ -136,6 +145,7 @@ export function AdminStudents() {
     () => ({
       students: students.length,
       active: students.filter((student) => student.status === "active").length,
+      pending: students.filter((student) => student.status === "pending").length,
       suspended: students.filter((student) => student.status === "suspended").length,
       enrollments: students.reduce((sum, student) => sum + student.enrollments.length, 0),
     }),
@@ -183,6 +193,19 @@ export function AdminStudents() {
     },
     onError: (error) =>
       toast.error(error instanceof Error ? error.message : "تعذّر تحديث الحساب."),
+  });
+
+  const resetPassword = useMutation({
+    mutationFn: (input: { userId: string; password: string }) =>
+      data.adminSetStudentPassword(input.userId, input.password),
+    onSuccess: (_result, input) => {
+      setLastPassword(input.password);
+      setTempPassword("");
+      toast.success("تم تعيين كلمة المرور المؤقتة وإنهاء جلسات الطالب");
+      void queryClient.invalidateQueries({ queryKey: queryKeys.adminStudent(input.userId) });
+    },
+    onError: (error) =>
+      toast.error(error instanceof Error ? error.message : "تعذّر تعيين كلمة المرور."),
   });
 
   const resetSession = useMutation({
@@ -264,6 +287,12 @@ export function AdminStudents() {
       <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <AdminStat label="إجمالي الطلاب" value={formatNumber(stats.students)} icon={Users} />
         <AdminStat
+          label="في انتظار الموافقة"
+          value={formatNumber(stats.pending)}
+          icon={Clock3}
+          tone="gold"
+        />
+        <AdminStat
           label="حسابات نشطة"
           value={formatNumber(stats.active)}
           icon={ShieldCheck}
@@ -274,12 +303,6 @@ export function AdminStudents() {
           value={formatNumber(stats.suspended)}
           icon={ShieldOff}
           tone="danger"
-        />
-        <AdminStat
-          label="اشتراكات نشطة"
-          value={formatNumber(stats.enrollments)}
-          icon={BookOpen}
-          tone="gold"
         />
       </div>
 
@@ -324,6 +347,7 @@ export function AdminStudents() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">كل الحالات</SelectItem>
+                <SelectItem value="pending">قيد المراجعة</SelectItem>
                 <SelectItem value="active">نشط</SelectItem>
                 <SelectItem value="suspended">موقوف</SelectItem>
               </SelectContent>
@@ -353,7 +377,9 @@ export function AdminStudents() {
                   "flex flex-col rounded-xl border p-3.5 transition",
                   student.status === "suspended"
                     ? "border-danger/25 bg-danger/[0.03]"
-                    : "border-border hover:border-primary/25",
+                    : student.status === "pending"
+                      ? "border-gold/30 bg-gold/[0.04]"
+                      : "border-border hover:border-primary/25",
                 )}
               >
                 <div className="flex items-start gap-2.5">
@@ -362,7 +388,9 @@ export function AdminStudents() {
                       "grid size-10 shrink-0 place-items-center rounded-xl text-xs font-bold",
                       student.status === "suspended"
                         ? "bg-danger/10 text-danger"
-                        : "bg-primary-soft text-primary",
+                        : student.status === "pending"
+                          ? "bg-gold-soft text-gold"
+                          : "bg-primary-soft text-primary",
                     )}
                   >
                     {initials(student.full_name)}
@@ -548,7 +576,49 @@ export function AdminStudents() {
                   المفتوحة فورًا. البيانات والتقدم بيتحفظوا زي ما هما.
                 </p>
 
-                {detail.profile.status === "suspended" ? (
+                {detail.profile.status === "pending" ? (
+                  <div className="mt-3 space-y-2">
+                    <p className="rounded-lg bg-gold-soft/60 p-2 text-[10px] leading-relaxed text-foreground/80">
+                      الحساب اتسجل ومستني مراجعتك. القبول بيفتح له الدخول والكورسات فورًا.
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        size="sm"
+                        variant="success"
+                        disabled={setStatus.isPending}
+                        onClick={() =>
+                          setStatus.mutate({
+                            userId: detail.profile.id,
+                            status: "active",
+                            reason: "",
+                          })
+                        }
+                      >
+                        {setStatus.isPending ? (
+                          <Loader2 className="animate-spin" />
+                        ) : (
+                          <ShieldCheck />
+                        )}
+                        قبول الحساب
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="destructive"
+                        disabled={setStatus.isPending}
+                        onClick={() =>
+                          setStatus.mutate({
+                            userId: detail.profile.id,
+                            status: "suspended",
+                            reason: "مرفوض في مراجعة الحساب",
+                          })
+                        }
+                      >
+                        <ShieldOff />
+                        رفض
+                      </Button>
+                    </div>
+                  </div>
+                ) : detail.profile.status === "suspended" ? (
                   <div className="mt-3 space-y-2">
                     {detail.profile.suspended_reason ? (
                       <p className="rounded-lg bg-danger/5 p-2 text-[10px] text-danger">
@@ -623,6 +693,57 @@ export function AdminStudents() {
                 )}
               </section>
 
+              <section className="rounded-xl border border-border p-3">
+                <h3 className="flex items-center gap-1.5 text-xs font-bold">
+                  <KeyRound className="size-3.5 text-primary" />
+                  كلمة المرور
+                </h3>
+                <p className="mt-1 text-[10px] leading-relaxed text-muted-foreground">
+                  كلمات المرور مشفّرة ومحدش يقدر يشوفها — لا أنت ولا أي حد. اكتب كلمة مرور
+                  مؤقتة وابعتها للطالب على واتساب، وهيتقفل أي جهاز مفتوح عليه.
+                </p>
+                <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+                  <Input
+                    value={tempPassword}
+                    onChange={(event) => setTempPassword(event.target.value)}
+                    placeholder="كلمة مرور مؤقتة (6 أحرف على الأقل)"
+                    dir="ltr"
+                    className="h-9 flex-1 font-en text-xs"
+                  />
+                  <Button
+                    size="sm"
+                    disabled={tempPassword.length < 6 || resetPassword.isPending}
+                    onClick={() =>
+                      resetPassword.mutate({
+                        userId: detail.profile.id,
+                        password: tempPassword,
+                      })
+                    }
+                  >
+                    {resetPassword.isPending ? <Loader2 className="animate-spin" /> : null}
+                    تعيين
+                  </Button>
+                </div>
+                {lastPassword ? (
+                  <div className="mt-2 flex items-center justify-between gap-2 rounded-lg border border-success/25 bg-success-soft/40 p-2">
+                    <span className="font-en text-[11px] font-bold" dir="ltr">
+                      {lastPassword}
+                    </span>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => {
+                        void navigator.clipboard.writeText(lastPassword);
+                        toast.success("تم نسخ كلمة المرور");
+                      }}
+                    >
+                      <Copy />
+                      نسخ
+                    </Button>
+                  </div>
+                ) : null}
+              </section>
+
               <section>
                 <h3 className="mb-2 flex items-center justify-between text-xs font-bold">
                   <span className="flex items-center gap-1.5">
@@ -689,6 +810,28 @@ export function AdminStudents() {
                   ))}
                 </div>
               </section>
+
+              {detail.grade_grants.length || detail.lesson_grants_count ? (
+                <section className="rounded-xl border border-gold/25 bg-gold/[0.04] p-3">
+                  <h3 className="flex items-center gap-1.5 text-xs font-bold">
+                    <Layers className="size-3.5 text-gold" />
+                    صلاحيات فتحها الأكواد
+                  </h3>
+                  <div className="mt-1.5 flex flex-wrap gap-1.5">
+                    {detail.grade_grants.map((grant) => (
+                      <Badge key={`${grant.grade_level}-${grant.term}`} variant="gold">
+                        {GRADE_SHORT[grant.grade_level]} •{" "}
+                        {grant.term === 0 ? "كل الترمين" : `الترم ${grant.term}`}
+                      </Badge>
+                    ))}
+                    {detail.lesson_grants_count ? (
+                      <Badge variant="secondary">
+                        {detail.lesson_grants_count} حصة مفتوحة
+                      </Badge>
+                    ) : null}
+                  </div>
+                </section>
+              ) : null}
 
               <section>
                 <h3 className="mb-2 flex items-center gap-1.5 text-xs font-bold">

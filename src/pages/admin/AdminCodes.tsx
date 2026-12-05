@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  CalendarClock,
   Copy,
   Download,
   KeyRound,
+  Layers,
   Loader2,
+  PauseCircle,
+  PlayCircle,
   Search,
   Sparkles,
   Trash2,
@@ -28,26 +30,40 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/common/EmptyState";
 import { queryKeys } from "@/hooks/useCourses";
 import { data } from "@/lib/data";
-import type { EnrollmentCode } from "@/types/database";
-import {
-  cn,
-  downloadCsv,
-  formatDate,
-  formatNumber,
-} from "@/lib/utils";
+import type { CodeScope, EnrollmentCode } from "@/types/database";
+import { cn, downloadCsv, formatDate, formatNumber } from "@/lib/utils";
 
 const ALL = "all";
 
+const SCOPE_OPTIONS: Array<{ value: CodeScope; label: string; hint: string }> = [
+  { value: "lesson", label: "حصة واحدة", hint: "يفتح درس/محاضرة بعينها داخل كورس" },
+  { value: "course", label: "كورس كامل", hint: "يفتح كورس واحد بكل دروسه" },
+  { value: "term", label: "ترم كامل", hint: "يفتح كل كورسات ترم معين لصف" },
+  { value: "grade", label: "سنة دراسية", hint: "يفتح كل كورسات الصف بالكامل" },
+];
+
+const SCOPE_LABELS: Record<CodeScope, string> = {
+  lesson: "حصة",
+  course: "كورس",
+  term: "ترم",
+  grade: "سنة دراسية",
+};
+
 export function AdminCodes() {
   const queryClient = useQueryClient();
+  const [scope, setScope] = useState<CodeScope>("course");
   const [courseId, setCourseId] = useState("");
+  const [lessonCourseId, setLessonCourseId] = useState("");
+  const [lessonId, setLessonId] = useState("");
+  const [grade, setGrade] = useState("1");
+  const [term, setTerm] = useState("1");
   const [quantity, setQuantity] = useState("50");
   const [batchName, setBatchName] = useState("");
   const [expiresAt, setExpiresAt] = useState("");
   const [generated, setGenerated] = useState<EnrollmentCode[]>([]);
   const [search, setSearch] = useState("");
-  const [status, setStatus] = useState("all");
-  const [courseFilter, setCourseFilter] = useState(ALL);
+  const [status, setStatus] = useState(ALL);
+  const [scopeFilter, setScopeFilter] = useState(ALL);
   const [visible, setVisible] = useState(60);
 
   const { data: codes = [], isLoading } = useQuery({
@@ -60,20 +76,49 @@ export function AdminCodes() {
     queryFn: () => data.adminListCourses(),
   });
 
+  const { data: lessonModules = [] } = useQuery({
+    queryKey: [...queryKeys.adminCourses, "content", lessonCourseId],
+    queryFn: () => data.adminGetCourseContent(lessonCourseId),
+    enabled: scope === "lesson" && Boolean(lessonCourseId),
+  });
+
   useEffect(() => {
     if (!courseId && courses[0]) setCourseId(courses[0].id);
   }, [courses, courseId]);
 
+  useEffect(() => {
+    if (!lessonCourseId && courses[0]) setLessonCourseId(courses[0].id);
+  }, [courses, lessonCourseId]);
+
+  const lessonOptions = useMemo(
+    () =>
+      lessonModules.flatMap((module) =>
+        module.lessons.map((lesson) => ({
+          id: lesson.id,
+          title: lesson.title,
+          module: module.title,
+        })),
+      ),
+    [lessonModules],
+  );
+
+  useEffect(() => {
+    if (!lessonId && lessonOptions[0]) setLessonId(lessonOptions[0].id);
+  }, [lessonOptions, lessonId]);
+
   const stats = useMemo(() => {
     const used = codes.filter((code) => code.is_used).length;
     const expired = codes.filter(
-      (code) => !code.is_used && code.expires_at && new Date(code.expires_at) < new Date(),
+      (code) =>
+        !code.is_used && code.expires_at && new Date(code.expires_at) < new Date(),
     ).length;
+    const disabled = codes.filter((code) => !code.is_used && !code.is_active).length;
     return {
       total: codes.length,
       used,
-      available: codes.length - used - expired,
       expired,
+      disabled,
+      available: codes.length - used - expired - disabled,
     };
   }, [codes]);
 
@@ -81,25 +126,36 @@ export function AdminCodes() {
     const normalized = search.trim().toLowerCase();
     return codes.filter((code) => {
       if (status === "used" && !code.is_used) return false;
-      if (status === "unused" && code.is_used) return false;
-      if (courseFilter !== ALL && code.course_id !== courseFilter) return false;
+      if (status === "available" && (code.is_used || !code.is_active)) return false;
+      if (status === "disabled" && code.is_active) return false;
+      if (scopeFilter !== ALL && code.scope !== scopeFilter) return false;
       if (
         normalized &&
-        !`${code.code} ${code.batch_name ?? ""} ${code.course_title} ${code.used_by_name ?? ""}`
+        !`${code.code} ${code.batch_name ?? ""} ${code.target_label} ${code.used_by_name ?? ""}`
           .toLowerCase()
           .includes(normalized)
       )
         return false;
       return true;
     });
-  }, [codes, search, status, courseFilter]);
+  }, [codes, search, status, scopeFilter]);
+
+  const targetReady =
+    (scope === "course" && Boolean(courseId)) ||
+    (scope === "lesson" && Boolean(lessonId)) ||
+    (scope === "term" && Boolean(grade) && Boolean(term)) ||
+    (scope === "grade" && Boolean(grade));
 
   const generate = useMutation({
     mutationFn: () =>
       data.adminGenerateCodes({
-        course_id: courseId,
+        scope,
         quantity: Number(quantity) || 0,
         batch_name: batchName.trim(),
+        course_id: scope === "course" ? courseId : null,
+        lesson_id: scope === "lesson" ? lessonId : null,
+        grade_level: scope === "grade" || scope === "term" ? Number(grade) : null,
+        term: scope === "term" ? Number(term) : null,
         expires_at: expiresAt ? new Date(expiresAt).toISOString() : null,
       }),
     onSuccess: (rows) => {
@@ -109,6 +165,17 @@ export function AdminCodes() {
     },
     onError: (error) =>
       toast.error(error instanceof Error ? error.message : "تعذّر إنشاء الأكواد."),
+  });
+
+  const toggleActive = useMutation({
+    mutationFn: (input: { codeId: string; active: boolean }) =>
+      data.adminSetCodeActive(input.codeId, input.active),
+    onSuccess: (_result, input) => {
+      toast.success(input.active ? "تم تفعيل الكود" : "تم إيقاف الكود");
+      void queryClient.invalidateQueries({ queryKey: queryKeys.adminCodes });
+    },
+    onError: (error) =>
+      toast.error(error instanceof Error ? error.message : "تعذّر تحديث الكود."),
   });
 
   const removeCode = useMutation({
@@ -131,20 +198,20 @@ export function AdminCodes() {
   };
 
   const exportCodes = (
-    rows: Array<
-      EnrollmentCode & { course_title?: string; used_by_name?: string | null }
-    >,
+    rows: Array<EnrollmentCode & { target_label?: string; used_by_name?: string | null }>,
     filename: string,
   ) => {
     downloadCsv(filename, [
-      ["الكود", "الكورس", "الدفعة", "الحالة", "المستخدم", "تاريخ الإنشاء", "تاريخ الانتهاء"],
+      ["الكود", "النطاق", "الهدف", "الدفعة", "الحالة", "المستخدم", "تاريخ الإنشاء", "تاريخ الانتهاء"],
       ...rows.map((code) => [
         code.code,
-        courses.find((course) => course.id === code.course_id)?.title ??
-          code.course_title ??
-          "—",
+        SCOPE_LABELS[code.scope],
+        code.target_label ??
+          (code.course_id
+            ? (courses.find((course) => course.id === code.course_id)?.title ?? "—")
+            : "—"),
         code.batch_name ?? "",
-        code.is_used ? "مستخدم" : "متاح",
+        code.is_used ? "مستخدم" : !code.is_active ? "متوقف" : "متاح",
         code.used_by_name ?? "",
         formatDate(code.created_at),
         code.expires_at ? formatDate(code.expires_at) : "—",
@@ -154,12 +221,25 @@ export function AdminCodes() {
 
   const shown = filtered.slice(0, visible);
 
+  const generatedTarget = (() => {
+    if (!generated.length) return "";
+    if (scope === "lesson")
+      return lessonOptions.find((lesson) => lesson.id === lessonId)?.title ?? "";
+    if (scope === "course")
+      return courses.find((course) => course.id === courseId)?.title ?? "";
+    const gradeName =
+      grade === "1" ? "أولى ثانوي" : grade === "2" ? "تانية ثانوي" : "تالتة ثانوي";
+    return scope === "term"
+      ? `${gradeName} • الترم ${term === "2" ? "الثاني" : "الأول"}`
+      : `${gradeName} • كل الترمين`;
+  })();
+
   return (
     <div>
       <AdminHeader
         eyebrow="الوصول والاشتراكات"
         title="أكواد التفعيل"
-        description="أنشئ أكواد اشتراك دفعات، حمّلها CSV، وتابع مين استخدم كل كود. الطالب بيفعّل الكود من المنصة مباشرة."
+        description="ولّد أكواد تفعيل لحصة واحدة، كورس كامل، ترم، أو سنة دراسية كاملة — ووقّف أي كود أو رجّعه شغال في ثانية."
         action={
           <Button
             variant="outline"
@@ -187,9 +267,9 @@ export function AdminCodes() {
           tone="gold"
         />
         <AdminStat
-          label="أكواد منتهية"
-          value={formatNumber(stats.expired)}
-          icon={CalendarClock}
+          label="متوقفة أو منتهية"
+          value={formatNumber(stats.disabled + stats.expired)}
+          icon={PauseCircle}
           tone="danger"
         />
       </div>
@@ -207,29 +287,128 @@ export function AdminCodes() {
           </span>
         </div>
 
+        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {SCOPE_OPTIONS.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              onClick={() => setScope(option.value)}
+              className={cn(
+                "rounded-xl border p-2.5 text-start transition",
+                scope === option.value
+                  ? "border-primary bg-primary-soft/60"
+                  : "border-border hover:border-primary/30",
+              )}
+            >
+              <span className="flex items-center gap-1.5 text-xs font-bold">
+                <Layers className="size-3.5" />
+                {option.label}
+              </span>
+              <span className="mt-0.5 block text-[10px] leading-relaxed text-muted-foreground">
+                {option.hint}
+              </span>
+            </button>
+          ))}
+        </div>
+
         <form
-          className="mt-4 grid gap-3 lg:grid-cols-[1.3fr_0.6fr_1fr_0.8fr_auto] lg:items-end"
+          className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5 lg:items-end"
           onSubmit={(event) => {
             event.preventDefault();
-            if (!courseId) return;
+            if (!targetReady) return;
             generate.mutate();
           }}
         >
-          <div className="space-y-1.5">
-            <Label>الكورس</Label>
-            <Select value={courseId} onValueChange={setCourseId}>
-              <SelectTrigger>
-                <SelectValue placeholder="اختر الكورس" />
-              </SelectTrigger>
-              <SelectContent>
-                {courses.map((course) => (
-                  <SelectItem key={course.id} value={course.id}>
-                    {course.title}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+          {scope === "course" ? (
+            <div className="space-y-1.5 sm:col-span-2">
+              <Label>الكورس</Label>
+              <Select value={courseId} onValueChange={setCourseId}>
+                <SelectTrigger>
+                  <SelectValue placeholder="اختر الكورس" />
+                </SelectTrigger>
+                <SelectContent>
+                  {courses.map((course) => (
+                    <SelectItem key={course.id} value={course.id}>
+                      {course.title}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          ) : null}
+
+          {scope === "lesson" ? (
+            <>
+              <div className="space-y-1.5">
+                <Label>الكورس</Label>
+                <Select
+                  value={lessonCourseId}
+                  onValueChange={(value) => {
+                    setLessonCourseId(value);
+                    setLessonId("");
+                  }}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="اختر الكورس" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {courses.map((course) => (
+                      <SelectItem key={course.id} value={course.id}>
+                        {course.title}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <Label>الحصة / الدرس</Label>
+                <Select value={lessonId} onValueChange={setLessonId}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="اختر الدرس" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {lessonOptions.map((lesson) => (
+                      <SelectItem key={lesson.id} value={lesson.id}>
+                        {lesson.title}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </>
+          ) : null}
+
+          {scope === "grade" || scope === "term" ? (
+            <div className="space-y-1.5">
+              <Label>الصف الدراسي</Label>
+              <Select value={grade} onValueChange={setGrade}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="1">الصف الأول الثانوي</SelectItem>
+                  <SelectItem value="2">الصف الثاني الثانوي</SelectItem>
+                  <SelectItem value="3">الصف الثالث الثانوي</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          ) : null}
+
+          {scope === "term" ? (
+            <div className="space-y-1.5">
+              <Label>الترم</Label>
+              <Select value={term} onValueChange={setTerm}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="1">الترم الأول</SelectItem>
+                  <SelectItem value="2">الترم الثاني</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          ) : null}
+
           <div className="space-y-1.5">
             <Label htmlFor="quantity">العدد</Label>
             <Input
@@ -262,7 +441,8 @@ export function AdminCodes() {
           </div>
           <Button
             type="submit"
-            disabled={!courseId || generate.isPending || Number(quantity) < 1}
+            disabled={!targetReady || generate.isPending || Number(quantity) < 1}
+            className="sm:col-span-2 lg:col-span-1"
           >
             {generate.isPending ? <Loader2 className="animate-spin" /> : <KeyRound />}
             توليد
@@ -278,7 +458,7 @@ export function AdminCodes() {
                 </p>
                 <p className="mt-0.5 text-[10px] text-muted-foreground">
                   {generated[0]?.batch_name || "بدون اسم دفعة"} •{" "}
-                  {courses.find((course) => course.id === generated[0]?.course_id)?.title}
+                  {SCOPE_LABELS[scope]} • {generatedTarget}
                 </p>
               </div>
               <div className="flex gap-2">
@@ -335,24 +515,25 @@ export function AdminCodes() {
               />
             </div>
             <Select value={status} onValueChange={setStatus}>
-              <SelectTrigger className="h-9 w-full text-xs sm:w-32">
+              <SelectTrigger className="h-9 w-full text-xs sm:w-36">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">كل الحالات</SelectItem>
-                <SelectItem value="unused">متاح</SelectItem>
+                <SelectItem value={ALL}>كل الحالات</SelectItem>
+                <SelectItem value="available">متاح</SelectItem>
                 <SelectItem value="used">مستخدم</SelectItem>
+                <SelectItem value="disabled">متوقف</SelectItem>
               </SelectContent>
             </Select>
-            <Select value={courseFilter} onValueChange={setCourseFilter}>
-              <SelectTrigger className="h-9 w-full text-xs sm:w-44">
+            <Select value={scopeFilter} onValueChange={setScopeFilter}>
+              <SelectTrigger className="h-9 w-full text-xs sm:w-36">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value={ALL}>كل الكورسات</SelectItem>
-                {courses.map((course) => (
-                  <SelectItem key={course.id} value={course.id}>
-                    {course.title}
+                <SelectItem value={ALL}>كل النطاقات</SelectItem>
+                {SCOPE_OPTIONS.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -376,11 +557,11 @@ export function AdminCodes() {
         ) : (
           <>
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[820px] border-collapse text-xs">
+              <table className="w-full min-w-[900px] border-collapse text-xs">
                 <thead>
                   <tr className="bg-muted/50 text-start text-[10px] uppercase tracking-wider text-muted-foreground">
                     <th className="px-4 py-2.5 text-start font-semibold">الكود</th>
-                    <th className="px-3 py-2.5 text-start font-semibold">الكورس</th>
+                    <th className="px-3 py-2.5 text-start font-semibold">النطاق</th>
                     <th className="px-3 py-2.5 text-start font-semibold">الدفعة</th>
                     <th className="px-3 py-2.5 text-start font-semibold">الحالة</th>
                     <th className="px-3 py-2.5 text-start font-semibold">المستخدم</th>
@@ -411,8 +592,11 @@ export function AdminCodes() {
                             </button>
                           </div>
                         </td>
-                        <td className="max-w-48 truncate px-3 py-2.5 text-muted-foreground">
-                          {code.course_title}
+                        <td className="max-w-56 px-3 py-2.5">
+                          <p className="truncate font-medium">{code.target_label}</p>
+                          <p className="mt-0.5 text-[10px] text-muted-foreground">
+                            {SCOPE_LABELS[code.scope]}
+                          </p>
                         </td>
                         <td className="px-3 py-2.5 text-muted-foreground">
                           {code.batch_name || "—"}
@@ -422,6 +606,8 @@ export function AdminCodes() {
                             <Badge variant="secondary">مستخدم</Badge>
                           ) : expired ? (
                             <Badge variant="danger">منتهي</Badge>
+                          ) : !code.is_active ? (
+                            <Badge variant="gold">متوقف</Badge>
                           ) : (
                             <Badge variant="success">متاح</Badge>
                           )}
@@ -441,16 +627,42 @@ export function AdminCodes() {
                           {code.expires_at ? formatDate(code.expires_at) : "—"}
                         </td>
                         <td className="px-3 py-2.5">
-                          <button
-                            className="rounded p-1 text-muted-foreground transition hover:bg-danger/10 hover:text-danger"
-                            onClick={() => {
-                              if (window.confirm(`حذف الكود ${code.code}؟`))
-                                removeCode.mutate(code.id);
-                            }}
-                            aria-label="حذف الكود"
-                          >
-                            <Trash2 className="size-3.5" />
-                          </button>
+                          <div className="flex items-center gap-1">
+                            {!code.is_used ? (
+                              <button
+                                className={cn(
+                                  "rounded p-1 transition",
+                                  code.is_active
+                                    ? "text-success hover:bg-success-soft"
+                                    : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                                )}
+                                onClick={() =>
+                                  toggleActive.mutate({
+                                    codeId: code.id,
+                                    active: !code.is_active,
+                                  })
+                                }
+                                aria-label={code.is_active ? "إيقاف الكود" : "تفعيل الكود"}
+                                title={code.is_active ? "إيقاف الكود" : "تفعيل الكود"}
+                              >
+                                {code.is_active ? (
+                                  <PauseCircle className="size-3.5" />
+                                ) : (
+                                  <PlayCircle className="size-3.5" />
+                                )}
+                              </button>
+                            ) : null}
+                            <button
+                              className="rounded p-1 text-muted-foreground transition hover:bg-danger/10 hover:text-danger"
+                              onClick={() => {
+                                if (window.confirm(`حذف الكود ${code.code}؟`))
+                                  removeCode.mutate(code.id);
+                              }}
+                              aria-label="حذف الكود"
+                            >
+                              <Trash2 className="size-3.5" />
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     );

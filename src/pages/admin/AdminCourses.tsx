@@ -63,6 +63,7 @@ interface CourseForm {
   description: string;
   grade_level: GradeLevel;
   course_type: CourseType;
+  term: string;
   price_display: string;
   is_free: boolean;
   is_published: boolean;
@@ -94,6 +95,7 @@ const emptyCourse: CourseForm = {
   description: "",
   grade_level: 1,
   course_type: "unit",
+  term: "1",
   price_display: "",
   is_free: false,
   is_published: true,
@@ -166,6 +168,7 @@ export function AdminCourses() {
         description: form.description.trim(),
         grade_level: form.grade_level,
         course_type: form.course_type,
+        term: form.term === "0" ? null : (Number(form.term) as 1 | 2),
         price_display: form.is_free ? 0 : Number(form.price_display) || 0,
         is_free: form.is_free,
         is_published: form.is_published,
@@ -279,6 +282,7 @@ export function AdminCourses() {
       description: course.description ?? "",
       grade_level: course.grade_level,
       course_type: course.course_type,
+      term: course.term ? String(course.term) : "0",
       price_display: course.price_display ? String(course.price_display) : "",
       is_free: course.is_free,
       is_published: course.is_published,
@@ -745,6 +749,25 @@ export function AdminCourses() {
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label>الترم</Label>
+                  <Select
+                    value={courseForm.term}
+                    onValueChange={(value) => setCourseForm({ ...courseForm, term: value })}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="1">الترم الأول</SelectItem>
+                      <SelectItem value="2">الترم الثاني</SelectItem>
+                      <SelectItem value="0">على مدار السنة</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <p className="text-[10px] text-muted-foreground">
+                    بيحدد أكواد الترم بتفتح إيه.
+                  </p>
+                </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="course-price">السعر (ج.م)</Label>
                   <Input
