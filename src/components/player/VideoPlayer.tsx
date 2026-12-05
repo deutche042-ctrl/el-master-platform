@@ -11,6 +11,7 @@ import {
   VolumeX,
 } from "lucide-react";
 import type { VideoProvider } from "@/types/database";
+import { supabase } from "@/lib/supabase";
 
 interface SignedSource {
   url: string;
@@ -77,9 +78,13 @@ export function VideoPlayer({
 
     const load = async () => {
       try {
+        const session = supabase ? (await supabase.auth.getSession()).data.session : null;
         const response = await fetch("/api/video/sign", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            ...(session ? { Authorization: `Bearer ${session.access_token}` } : {}),
+          },
           body: JSON.stringify({ provider, ref: videoRef, userId }),
         });
         if (!response.ok) throw new Error("sign_failed");
@@ -235,6 +240,7 @@ export function VideoPlayer({
           disablePictureInPicture
           controlsList="nodownload noplaybackrate noremoteplayback"
           onContextMenu={(event) => event.preventDefault()}
+          onError={() => setFailed(true)}
           onLoadedMetadata={(event) => {
             const element = event.currentTarget;
             setDuration(element.duration || 0);
