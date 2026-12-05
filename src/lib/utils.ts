@@ -123,7 +123,10 @@ export function whatsappUrl(phone: string, message: string) {
 
 export function downloadCsv(filename: string, rows: (string | number)[][]) {
   const escape = (cell: string | number) => {
-    const text = String(cell ?? "");
+    let text = String(cell ?? "");
+    // Spreadsheet apps execute cells that start with these characters, so a
+    // student-controlled name could run a formula when an admin opens the file.
+    if (/^[=+\-@\t\r]/.test(text)) text = `'${text}`;
     return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
   };
   const content = rows.map((row) => row.map(escape).join(",")).join("\r\n");
