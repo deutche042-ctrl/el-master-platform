@@ -351,7 +351,7 @@ export function VideoPlayer({
               {title}
             </span>
             <span className="mt-1 block text-[10px] font-normal text-white/55">
-              اضغط للتشغيل — العلامة المائية تتحرك تلقائيًا لحماية المحتوى
+              اضغط للتشغيل — العلامة المائية مسجّلة باسمك لحماية المحتوى
             </span>
           </span>
         </button>
