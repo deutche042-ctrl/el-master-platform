@@ -288,7 +288,7 @@ export function CourseDetailPage() {
               <div className="mt-6 flex items-center gap-3">
                 <span className="size-10 shrink-0 overflow-hidden rounded-xl border border-white/15 bg-[#0F172A]">
                   <img
-                    src="/images/teacher_cutout.png"
+                    src="/images/teacher/course.jpg"
                     alt="المستر"
                     className="size-full object-cover object-top"
                   />
@@ -494,6 +494,21 @@ export function CourseDetailPage() {
                     : "الوصول بيتم بكود تفعيل من الدعم — من غير أي دفع أونلاين."}
                 </p>
 
+                <div className="mt-4 flex items-center gap-3 rounded-xl border border-border bg-muted/40 p-3">
+                  <img
+                    src="/images/teacher/course.jpg"
+                    alt="المستر"
+                    loading="lazy"
+                    className="size-12 rounded-full border border-border object-cover object-top"
+                  />
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold">المستر</p>
+                    <p className="text-[10px] leading-relaxed text-muted-foreground">
+                      مدرّس اللغة الإنجليزية — الثانوية
+                    </p>
+                  </div>
+                </div>
+
                 <div className="my-4 h-px bg-border" />
 
                 <p className="text-xs font-semibold">الكورس شامل:</p>
@@ -533,7 +548,7 @@ export function CourseDetailPage() {
               <div className="flex items-start gap-3 p-5">
                 <span className="size-12 shrink-0 overflow-hidden rounded-xl border border-border bg-[#0F172A]">
                   <img
-                    src="/images/teacher_cutout.png"
+                    src="/images/teacher/years.jpg"
                     alt="المستر"
                     className="size-full object-cover object-top"
                   />
