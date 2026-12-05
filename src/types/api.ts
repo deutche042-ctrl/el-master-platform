@@ -7,6 +7,7 @@ import type {
   AttemptResult,
   AuthUser,
   AccountStatus,
+  CodeScope,
   CodeWithMeta,
   Course,
   CourseDetail,
@@ -39,9 +40,13 @@ export interface CourseFilters {
 }
 
 export interface GenerateCodesInput {
-  course_id: string;
+  scope: CodeScope;
   quantity: number;
   batch_name: string;
+  course_id?: string | null;
+  lesson_id?: string | null;
+  grade_level?: number | null;
+  term?: number | null;
   expires_at?: string | null;
 }
 
@@ -99,6 +104,7 @@ export interface PlatformApi {
   adminListCodes(): Promise<CodeWithMeta[]>;
   adminGenerateCodes(input: GenerateCodesInput): Promise<EnrollmentCode[]>;
   adminDeleteCode(codeId: string): Promise<void>;
+  adminSetCodeActive(codeId: string, active: boolean): Promise<void>;
 
   adminListStudents(): Promise<StudentSummary[]>;
   adminStudentDetail(userId: string): Promise<AdminStudentDetail>;
@@ -110,6 +116,7 @@ export interface PlatformApi {
   ): Promise<void>;
   adminUpdateStudent(userId: string, patch: AdminStudentPatch): Promise<void>;
   adminResetStudentSession(userId: string): Promise<void>;
+  adminSetStudentPassword(userId: string, password: string): Promise<void>;
   adminSetEnrollment(
     userId: string,
     courseId: string,

@@ -49,7 +49,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [queryClient, user]);
 
   const handleConflict = useCallback(
-    async (reason: "device" | "suspended" | "revoked" = "device") => {
+    async (reason: "device" | "suspended" | "revoked" | "pending" = "device") => {
       if (conflictRef.current) return;
       conflictRef.current = true;
       if (reason === "suspended") {
@@ -60,6 +60,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       } else if (reason === "revoked") {
         toast.info("تم إنهاء الجلسة من الإدارة", {
           description: "سجّل الدخول تاني عشان تكمّل من نفس المكان.",
+          duration: 9000,
+        });
+      } else if (reason === "pending") {
+        toast.info("حسابك في انتظار موافقة الإدارة", {
+          description: "هيتم تفعيل حسابك قريبًا. لو استمرت المشكلة كلّم الدعم على واتساب.",
           duration: 9000,
         });
       } else {
@@ -96,7 +101,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return;
     }
     if (user.status !== "active") {
-      void handleConflict("suspended");
+      void handleConflict(
+        user.status === "suspended"
+          ? "suspended"
+          : user.status === "pending"
+            ? "pending"
+            : "revoked",
+      );
       return;
     }
     const key = tokenKey(user.id);
@@ -124,7 +135,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           ? "suspended"
           : activeSessionId === "revoked"
             ? "revoked"
-            : "device";
+            : activeSessionId === "pending"
+              ? "pending"
+              : "device";
       void handleConflict(reason);
     });
     return unsubscribe;

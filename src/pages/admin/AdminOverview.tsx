@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import {
   ArrowLeft,
   BookOpen,
-  FileQuestion,
+  Clock3,
   GraduationCap,
   KeyRound,
   ListChecks,
@@ -97,6 +97,12 @@ export function AdminOverview() {
           icon={Users}
         />
         <AdminStat
+          label="في انتظار الموافقة"
+          value={formatNumber(overview.students_pending)}
+          icon={Clock3}
+          tone="gold"
+        />
+        <AdminStat
           label="حسابات نشطة"
           value={formatNumber(overview.students_active)}
           icon={UserCheck}
@@ -130,11 +136,7 @@ export function AdminOverview() {
           value={`${formatNumber(overview.quizzes_total)} / ${formatNumber(overview.attempts_total)}`}
           icon={Trophy}
         />
-        <AdminStat
-          label="أسئلة في البنك"
-          value={formatNumber(overview.questions_total)}
-          icon={FileQuestion}
-        />
+
       </div>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-3">
@@ -212,10 +214,16 @@ export function AdminOverview() {
                       "inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold",
                       student.status === "active"
                         ? "bg-success-soft text-success"
-                        : "bg-danger/10 text-danger",
+                        : student.status === "pending"
+                          ? "bg-gold-soft text-gold"
+                          : "bg-danger/10 text-danger",
                     )}
                   >
-                    {student.status === "active" ? "نشط" : "موقوف"}
+                    {student.status === "active"
+                      ? "نشط"
+                      : student.status === "pending"
+                        ? "قيد المراجعة"
+                        : "موقوف"}
                   </span>
                 </div>
               ))

@@ -89,10 +89,17 @@ const quizLesson = (
 });
 
 const makeCourse = (
-  course: Omit<Course, "created_at">,
+  course: Omit<Course, "created_at" | "term"> & { term?: 1 | 2 | null },
   modules: ModuleSeed[],
 ): CourseSeed => ({
   ...course,
+  term:
+    course.term ??
+    (course.course_type === "annual"
+      ? null
+      : course.title.startsWith("Unit 2")
+        ? 2
+        : 1),
   created_at: "2026-09-14T09:00:00.000Z",
   modules,
 });
@@ -1002,6 +1009,8 @@ export interface DemoDatabase {
   questions: Question[];
   attempts: QuizAttempt[];
   progress: LessonProgress[];
+  lessonGrants: Array<{ user_id: string; lesson_id: string }>;
+  gradeGrants: Array<{ user_id: string; grade_level: number; term: number }>;
   passwords: Record<string, string>;
   emails: Record<string, string>;
 }
@@ -1110,7 +1119,29 @@ export function buildSeedDatabase(): DemoDatabase {
     },
   ];
 
-  const codes: EnrollmentCode[] = [
+  const codes: EnrollmentCode[] = ([
+    {
+      id: "code-demo-lesson",
+      code: "ENG-HISSA-2026",
+      course_id: null,
+      batch_name: "Demo-Lesson",
+      is_used: false,
+      used_by: null,
+      used_at: null,
+      expires_at: null,
+      created_at: "2026-11-12T09:00:00.000Z",
+    },
+    {
+      id: "code-demo-term",
+      code: "ENG-TERM1-G2",
+      course_id: null,
+      batch_name: "Demo-Term",
+      is_used: false,
+      used_by: null,
+      used_at: null,
+      expires_at: null,
+      created_at: "2026-11-12T09:01:00.000Z",
+    },
     {
       id: "code-demo-1",
       code: "ENG-DEMO-2026",
@@ -1177,7 +1208,22 @@ export function buildSeedDatabase(): DemoDatabase {
       expires_at: "2027-06-30T21:00:00.000Z",
       created_at: "2026-11-10T09:00:00.000Z",
     },
-  ];
+  ] as Array<
+    Omit<EnrollmentCode, "scope" | "lesson_id" | "grade_level" | "term" | "is_active"> & {
+      scope?: EnrollmentCode["scope"];
+      lesson_id?: string | null;
+      grade_level?: EnrollmentCode["grade_level"];
+      term?: number | null;
+      is_active?: boolean;
+    }
+  >).map((row): EnrollmentCode => ({
+    ...row,
+    scope: row.scope ?? (row.id === "code-demo-lesson" ? "lesson" : row.id === "code-demo-term" ? "term" : "course"),
+    lesson_id: row.lesson_id ?? (row.id === "code-demo-lesson" ? "l-g2u1-1" : null),
+    grade_level: row.grade_level ?? (row.id === "code-demo-term" ? 2 : null),
+    term: row.term ?? (row.id === "code-demo-term" ? 1 : null),
+    is_active: row.is_active ?? true,
+  }));
 
   const quizzes: Quiz[] = QUIZZES.map(({ questions: _questions, ...quiz }) => quiz);
   const questions: Question[] = QUIZZES.flatMap((quiz) =>
@@ -1282,6 +1328,8 @@ export function buildSeedDatabase(): DemoDatabase {
     questions,
     attempts,
     progress,
+    lessonGrants: [],
+    gradeGrants: [],
     passwords: {
       "admin@elmaster.app": "elmaster123",
       "student@elmaster.app": "elmaster123",
