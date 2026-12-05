@@ -43,7 +43,6 @@ export function StudentWatermark({
 }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const badgeRef = useRef<HTMLDivElement>(null);
 
   const maskedPhone = maskPhone(phone);
   const label = maskedPhone ? `${name} • ${maskedPhone}` : name;
@@ -87,7 +86,7 @@ export function StudentWatermark({
         const centerY =
           (row + 0.5) * cellHeight + (random() - 0.5) * cellHeight * 0.35;
         const angle = (random() - 0.5) * (Math.PI / 3);
-        const alpha = 0.08 + random() * 0.04;
+        const alpha = 0.09 + random() * 0.04;
 
         ctx.save();
         ctx.translate(centerX, centerY);
@@ -113,91 +112,6 @@ export function StudentWatermark({
     };
   }, [label, seed]);
 
-  useEffect(() => {
-    const host = hostRef.current;
-    const badge = badgeRef.current;
-    if (!host || !badge) return;
-
-    let animation: Animation | null = null;
-    let resizeTimer = 0;
-
-    const place = (x: number, y: number) => {
-      badge.style.transform = `translate3d(${x}px, ${y}px, 0)`;
-    };
-
-    const start = () => {
-      const width = host.clientWidth;
-      const height = host.clientHeight;
-      const badgeWidth = badge.offsetWidth;
-      const badgeHeight = badge.offsetHeight;
-      if (!width || !height || !badgeWidth) return;
-
-      const paddingX = Math.max(12, width * 0.06);
-      const paddingY = Math.max(12, height * 0.08);
-      const maxX = Math.max(paddingX, width - badgeWidth - paddingX);
-      const maxY = Math.max(paddingY, height - height * 0.22 - badgeHeight);
-
-      const random = mulberry32((Math.random() * 2 ** 32) >>> 0);
-      const points = Array.from({ length: 5 }, () => ({
-        x: paddingX + random() * (maxX - paddingX),
-        y: paddingY + random() * Math.max(0, maxY - paddingY),
-      }));
-
-      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        const point = points[0];
-        place(point.x, point.y);
-        return;
-      }
-
-      const keyframes = [...points, points[0]].map((point) => ({
-        transform: `translate3d(${point.x}px, ${point.y}px, 0)`,
-      }));
-
-      badge.style.transform = keyframes[0].transform;
-      animation = badge.animate(keyframes, {
-        duration: 22000 + random() * 18000,
-        delay: random() * 4000,
-        iterations: Infinity,
-        easing: "linear",
-      });
-    };
-
-    start();
-
-    const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const onMotionChange = () => {
-      animation?.cancel();
-      animation = null;
-      start();
-    };
-    motionQuery.addEventListener("change", onMotionChange);
-
-    const observer = new ResizeObserver(() => {
-      window.clearTimeout(resizeTimer);
-      resizeTimer = window.setTimeout(() => {
-        animation?.cancel();
-        animation = null;
-        start();
-      }, 150);
-    });
-    observer.observe(host);
-
-    return () => {
-      motionQuery.removeEventListener("change", onMotionChange);
-      observer.disconnect();
-      window.clearTimeout(resizeTimer);
-      animation?.cancel();
-    };
-  }, [label]);
-
-  useEffect(() => {
-    const badge = badgeRef.current;
-    if (!badge) return;
-    badge.style.setProperty("opacity", "1", "important");
-    badge.style.setProperty("visibility", "visible", "important");
-    badge.style.setProperty("display", "block", "important");
-  }, []);
-
   return (
     <div
       ref={hostRef}
@@ -206,22 +120,6 @@ export function StudentWatermark({
       className="pointer-events-none absolute inset-0 z-20 overflow-hidden"
     >
       <canvas ref={canvasRef} className="absolute inset-0 size-full" />
-      <div
-        ref={badgeRef}
-        dir="rtl"
-        className="absolute left-0 top-0 whitespace-nowrap rounded-md bg-black/45 px-2.5 py-1 text-[10px] font-semibold tracking-wide text-white/75 shadow-sm will-change-transform sm:text-[11px]"
-        style={{ opacity: 1, visibility: "visible" }}
-      >
-        {name}
-        {maskedPhone ? (
-          <>
-            {" • "}
-            <bdi dir="ltr" className="font-en">
-              {maskedPhone}
-            </bdi>
-          </>
-        ) : null}
-      </div>
     </div>
   );
 }
