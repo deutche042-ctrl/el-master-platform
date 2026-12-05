@@ -1,0 +1,16 @@
+language: ar
+tone_instructions: "راجع بالعربي وركّز على الأمان وRLS وأخطاء الواجهة وسلوك التطبيق."
+reviews:
+  profile: chill
+  request_changes_workflow: false
+  high_level_summary: true
+  poem: false
+  review_status: true
+  collapse_walkthrough: false
+  auto_review:
+    enabled: true
+    drafts: false
+    base_branches:
+      - "review/.*"
+chat:
+  auto_reply: true
