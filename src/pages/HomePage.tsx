@@ -367,16 +367,12 @@ export function HomePage() {
         </div>
 
         <div className="relative mt-28 bg-[#0F172A] px-4 pb-12 pt-44 sm:mt-32 sm:px-6 sm:pt-52">
-          <div className="pointer-events-none absolute -top-28 left-1/2 z-0 -translate-x-1/2">
-            <div className="overflow-hidden rounded-full border-[6px] border-[#0F172A] shadow-2xl">
-              <img
-                src="/images/teacher/years.jpg"
-                alt="المستر"
-                loading="lazy"
-                className="size-56 select-none object-cover object-top sm:size-64"
-              />
-            </div>
-          </div>
+          <img
+            src="/images/teacher_cutout.png"
+            alt="المستر"
+            loading="lazy"
+            className="pointer-events-none absolute -top-36 left-1/2 z-0 h-auto w-60 -translate-x-1/2 select-none object-contain drop-shadow-2xl sm:-top-44 sm:w-72"
+          />
 
           <div className="relative z-10 mx-auto grid max-w-6xl grid-cols-1 gap-5 md:grid-cols-3">
             {gradeCards.map((card) => (
