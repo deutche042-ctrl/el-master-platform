@@ -286,23 +286,6 @@
   background-position: 0 0, 21px 21px;
 }
 
-@keyframes floatWatermark {
-  0% { top: 14%; right: 10%; }
-  25% { top: 68%; right: 18%; }
-  50% { top: 64%; right: 62%; }
-  75% { top: 18%; right: 58%; }
-  100% { top: 14%; right: 10%; }
-}
-
-.watermark-float {
-  animation: floatWatermark 18s linear infinite;
-  will-change: top, right;
-}
-
-.video-shell:fullscreen .watermark-float {
-  animation-duration: 22s;
-}
-
 @keyframes float {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-10px); }
