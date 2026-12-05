@@ -337,10 +337,10 @@ export function VideoPlayer({
 
           <span className="pointer-events-none absolute bottom-5 left-5 size-16 overflow-hidden rounded-full border border-white/25 opacity-40">
             <img
-              src="/images/teacher/about.jpg"
+              src="/images/teacher/cutout/auth.png"
               alt=""
               aria-hidden
-              className="size-full object-cover object-top"
+              className="size-full object-contain"
             />
           </span>
 

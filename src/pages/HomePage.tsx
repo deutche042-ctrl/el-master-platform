@@ -129,14 +129,12 @@ export function HomePage() {
           <div className="relative flex justify-center self-end lg:col-span-4">
             <div className="relative -mb-4 w-72 sm:-mb-6 sm:w-80 lg:w-[330px]">
               <div className="pointer-events-none absolute left-1/2 top-10 size-60 -translate-x-1/2 rounded-full bg-[#BE123C]/45 blur-3xl" />
-              <div className="relative z-10 overflow-hidden rounded-[2rem] shadow-[0_24px_60px_rgba(0,0,0,0.55)]">
-                <img
-                  src="/images/teacher/hero.jpg"
-                  alt="مستر اللغة الإنجليزية"
-                  fetchPriority="high"
-                  className="aspect-[3/4] w-full object-cover object-top"
-                />
-              </div>
+              <img
+                src="/images/teacher/cutout/hero.png"
+                alt="مستر اللغة الإنجليزية"
+                fetchPriority="high"
+                className="relative z-10 h-auto w-full select-none object-contain drop-shadow-[0_30px_60px_rgba(0,0,0,0.6)]"
+              />
             </div>
           </div>
 
@@ -144,10 +142,10 @@ export function HomePage() {
           <div className="space-y-2 pb-12 text-right lg:col-span-3 lg:pb-24">
             <div className="flex items-center gap-2.5">
               <img
-                src="/images/teacher/about.jpg"
+                src="/images/teacher/cutout/auth.png"
                 alt="المستر"
                 loading="lazy"
-                className="size-9 rounded-full border border-white/25 object-cover object-top"
+                className="size-9 rounded-full border border-white/25 object-contain"
               />
               <h3 className="text-base font-extrabold text-white">منصة المستر:</h3>
             </div>
@@ -368,10 +366,10 @@ export function HomePage() {
 
         <div className="relative mt-28 bg-[#0F172A] px-4 pb-12 pt-44 sm:mt-32 sm:px-6 sm:pt-52">
           <img
-            src="/images/teacher_cutout.png"
+            src="/images/teacher/cutout/years.png"
             alt="المستر"
             loading="lazy"
-            className="pointer-events-none absolute -top-36 left-1/2 z-0 h-auto w-60 -translate-x-1/2 select-none object-contain drop-shadow-2xl sm:-top-44 sm:w-72"
+            className="pointer-events-none absolute -top-36 left-1/2 z-0 h-auto w-60 -translate-x-1/2 select-none object-contain drop-shadow-[0_30px_60px_rgba(0,0,0,0.6)] sm:-top-44 sm:w-72"
           />
 
           <div className="relative z-10 mx-auto grid max-w-6xl grid-cols-1 gap-5 md:grid-cols-3">

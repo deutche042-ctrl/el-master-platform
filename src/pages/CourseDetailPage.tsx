@@ -288,9 +288,9 @@ export function CourseDetailPage() {
               <div className="mt-6 flex items-center gap-3">
                 <span className="size-10 shrink-0 overflow-hidden rounded-xl border border-white/15 bg-[#0F172A]">
                   <img
-                    src="/images/teacher/course.jpg"
+                    src="/images/teacher/cutout/course.png"
                     alt="المستر"
-                    className="size-full object-cover object-top"
+                    className="size-full object-contain"
                   />
                 </span>
                 <div className="text-xs">
@@ -496,10 +496,10 @@ export function CourseDetailPage() {
 
                 <div className="mt-4 flex items-center gap-3 rounded-xl border border-border bg-muted/40 p-3">
                   <img
-                    src="/images/teacher/course.jpg"
+                    src="/images/teacher/cutout/course.png"
                     alt="المستر"
                     loading="lazy"
-                    className="size-12 rounded-full border border-border object-cover object-top"
+                    className="size-12 rounded-full border border-border object-contain"
                   />
                   <div className="min-w-0">
                     <p className="text-xs font-bold">المستر</p>
@@ -548,9 +548,9 @@ export function CourseDetailPage() {
               <div className="flex items-start gap-3 p-5">
                 <span className="size-12 shrink-0 overflow-hidden rounded-xl border border-border bg-[#0F172A]">
                   <img
-                    src="/images/teacher/years.jpg"
+                    src="/images/teacher/cutout/years.png"
                     alt="المستر"
-                    className="size-full object-cover object-top"
+                    className="size-full object-contain"
                   />
                 </span>
                 <div>
