@@ -366,12 +366,16 @@ export function HomePage() {
           </h2>
         </div>
 
-        <div className="relative mt-28 bg-[#0F172A] px-4 pb-12 pt-44 sm:mt-32 sm:px-6 sm:pt-52">
+        <div className="relative mt-32 overflow-hidden bg-[#0B1220] px-4 pb-14 pt-52 sm:mt-40 sm:px-6 sm:pt-60">
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-[radial-gradient(ellipse_at_top,rgba(190,18,60,0.3),transparent_65%)]" />
+          <div className="pointer-events-none absolute inset-0 opacity-[0.07] [background-image:linear-gradient(to_right,rgba(255,255,255,0.35)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.35)_1px,transparent_1px)] [background-size:56px_56px] [mask-image:linear-gradient(to_bottom,black,transparent_70%)]" />
+          <div className="pointer-events-none absolute -top-10 left-1/2 h-72 w-72 -translate-x-1/2 rounded-t-full border border-white/10 bg-white/[0.03] sm:h-80 sm:w-80" />
+          <div className="pointer-events-none absolute -top-2 left-1/2 h-64 w-64 -translate-x-1/2 rounded-t-full bg-[#BE123C]/25 blur-3xl sm:h-72 sm:w-72" />
           <img
             src="/images/teacher_cutout.png"
             alt="المستر"
             loading="lazy"
-            className="pointer-events-none absolute -top-36 left-1/2 z-0 h-auto w-60 -translate-x-1/2 select-none object-contain drop-shadow-2xl sm:-top-44 sm:w-72"
+            className="pointer-events-none absolute -top-36 left-1/2 z-0 h-auto w-56 -translate-x-1/2 select-none object-contain drop-shadow-[0_30px_60px_rgba(0,0,0,0.65)] sm:-top-44 sm:w-72"
           />
 
           <div className="relative z-10 mx-auto grid max-w-6xl grid-cols-1 gap-5 md:grid-cols-3">
