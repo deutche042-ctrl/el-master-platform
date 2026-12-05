@@ -9,6 +9,7 @@ import {
   Loader2,
   Lock,
   Mail,
+  MessageCircle,
   Moon,
   ShieldCheck,
   Sparkles,
@@ -21,6 +22,13 @@ import { Logo } from "@/components/brand/Logo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Select,
@@ -33,7 +41,7 @@ import { useTheme } from "@/components/theme-provider";
 import { useAuth } from "@/hooks/useAuth";
 import { DEMO_LOGINS } from "@/lib/demo/seed";
 import { DEMO_MODE } from "@/lib/data";
-import { SUPPORT_WHATSAPP } from "@/lib/supabase";
+import { SUPPORT_MESSAGE, SUPPORT_WHATSAPP } from "@/lib/supabase";
 import {
   GRADE_LABELS,
   isValidEgyptPhone,
@@ -63,6 +71,7 @@ export function AuthPage() {
   const [submitting, setSubmitting] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [confirmationEmail, setConfirmationEmail] = useState<string | null>(null);
+  const [forgotOpen, setForgotOpen] = useState(false);
 
   useEffect(() => {
     if (user) navigate(from, { replace: true });
@@ -103,7 +112,7 @@ export function AuthPage() {
           email: email.trim(),
           password,
         });
-        if (result.needsEmailConfirmation) {
+        if (result.needsApproval || result.needsEmailConfirmation) {
           setConfirmationEmail(email.trim());
         } else {
           toast.success("حسابك جاهز — أهلاً بيك في المستر");
@@ -283,17 +292,13 @@ export function AuthPage() {
                       <div className="flex items-center justify-between">
                         <Label htmlFor="password">كلمة المرور</Label>
                         {mode === "login" ? (
-                          <a
-                            href={whatsappUrl(
-                              SUPPORT_WHATSAPP,
-                              "السلام عليكم، نسيت كلمة المرور وعايز أساعدني في استعادتها.",
-                            )}
-                            target="_blank"
-                            rel="noreferrer"
+                          <button
+                            type="button"
+                            onClick={() => setForgotOpen(true)}
                             className="text-xs font-medium text-primary hover:underline"
                           >
                             نسيت كلمة المرور؟
-                          </a>
+                          </button>
                         ) : null}
                       </div>
                       <div className="relative">
@@ -417,6 +422,46 @@ export function AuthPage() {
           </div>
         </div>
       </div>
+
+      <Dialog open={forgotOpen} onOpenChange={setForgotOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>استعادة كلمة المرور</DialogTitle>
+            <DialogDescription>
+              كلمات المرور على المنصة مشفّرة، ومحدش — ولا الإدارة — يقدر يشوفها. الحل
+              الآمن إننا نعملك كلمة مرور مؤقتة.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-3 text-sm leading-relaxed text-muted-foreground">
+            <p>ابعت لنا على واتساب بالبيانات دي:</p>
+            <ul className="space-y-1.5 text-xs">
+              <li>• اسمك بالكامل زي ما سجّلت بيه</li>
+              <li>• رقم الموبايل اللي على الحساب</li>
+              <li>• الصف الدراسي</li>
+            </ul>
+            <p className="text-xs">
+              هنبعتلك كلمة مرور مؤقتة على نفس الرقم، وتقدر تدخل بيها وتكمّل من مكانك.
+            </p>
+          </div>
+
+          <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+            <Button asChild className="flex-1">
+              <a
+                href={whatsappUrl(SUPPORT_WHATSAPP, SUPPORT_MESSAGE)}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <MessageCircle />
+                كلّم الدعم على واتساب
+              </a>
+            </Button>
+            <Button variant="outline" onClick={() => setForgotOpen(false)}>
+              إلغاء
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

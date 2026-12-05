@@ -72,15 +72,23 @@ function isActiveEnrollment(enrollment: Enrollment): boolean {
   return true;
 }
 
-function hasAccess(db: DemoDatabase, course: Course, user: AuthUser | null): boolean {
+function hasAccess(db: DemoDatabase, course: Course, user: Profile | null): boolean {
   if (user?.role === "admin") return true;
   if (!user) return course.is_free;
   if (user.status !== "active") return false;
-  return db.enrollments.some(
+  if (course.is_free) return true;
+  const enrolled = db.enrollments.some(
     (enrollment) =>
       enrollment.user_id === user.id &&
       enrollment.course_id === course.id &&
       isActiveEnrollment(enrollment),
+  );
+  if (enrolled) return true;
+  return db.gradeGrants.some(
+    (grant) =>
+      grant.user_id === user.id &&
+      grant.grade_level === course.grade_level &&
+      (grant.term === 0 || grant.term === course.term),
   );
 }
 
@@ -184,8 +192,11 @@ export const demoApi: PlatformApi = {
       throw new Error("البريد الإلكتروني أو كلمة المرور غير صحيحة.");
     const profile = profileById(db, profileId);
     if (!profile) throw new Error("البريد الإلكتروني أو كلمة المرور غير صحيحة.");
-    if (profile.status !== "active") {
+    if (profile.status === "suspended") {
       throw new Error("تم إيقاف حسابك. تواصل مع الدعم لإعادة تفعيله.");
+    }
+    if (profile.status === "pending") {
+      throw new Error("حسابك في انتظار موافقة الإدارة. جرّب تاني بعد شوية.");
     }
 
     const sessionId = uid("sess");
@@ -199,7 +210,6 @@ export const demoApi: PlatformApi = {
   async signUp(input: SignUpInput): Promise<SignUpResult> {
     const email = input.email.trim().toLowerCase();
     const phone = input.phone.trim();
-    let created: AuthUser | null = null;
 
     mutateDb((db) => {
       if (db.passwords[email] || Object.values(db.emails).includes(email)) {
@@ -215,7 +225,7 @@ export const demoApi: PlatformApi = {
         phone,
         grade_level: input.grade_level,
         role: "student",
-        status: "active",
+        status: "pending",
         suspended_at: null,
         suspended_reason: null,
         active_session_id: null,
@@ -224,13 +234,10 @@ export const demoApi: PlatformApi = {
       db.profiles.push(profile);
       db.emails[id] = email;
       db.passwords[email] = input.password;
-      const sessionId = uid("sess");
-      profile.active_session_id = sessionId;
-      writeSession({ profileId: id, sessionId, email, createdAt: now() });
-      created = { ...profile, email };
     });
 
-    return { user: created, needsEmailConfirmation: false };
+    clearStoredSession();
+    return { user: null, needsEmailConfirmation: false, needsApproval: true };
   },
 
   async signOut() {
@@ -273,8 +280,11 @@ export const demoApi: PlatformApi = {
     mutateDb((db) => {
       const profile = profileById(db, profileId);
       if (!profile) return;
-      if (profile.status !== "active") {
+      if (profile.status === "suspended") {
         throw new Error("تم إيقاف حسابك. تواصل مع الدعم لإعادة تفعيله.");
+      }
+      if (profile.status === "pending") {
+        throw new Error("حسابك في انتظار موافقة الإدارة. جرّب تاني بعد شوية.");
       }
       profile.active_session_id = sessionId;
     });
@@ -288,7 +298,13 @@ export const demoApi: PlatformApi = {
         callback(null);
         return;
       }
-      callback(profile.status === "active" ? profile.active_session_id : "suspended");
+      callback(
+        profile.status === "active"
+          ? profile.active_session_id
+          : profile.status === "pending"
+            ? "pending"
+            : "suspended",
+      );
     };
     const unsubscribe = subscribeDb(check);
     check();
@@ -321,7 +337,7 @@ export const demoApi: PlatformApi = {
     const db = readDb();
     const course = db.courses.find((item) => item.id === courseId);
     if (!course) return null;
-    const user = userId ? profileById(db, userId) : null;
+    const user = (userId ? profileById(db, userId) : null) ?? null;
     if (!course.is_published && user?.role !== "admin") return null;
 
     const modules = db.modules
@@ -344,6 +360,12 @@ export const demoApi: PlatformApi = {
             has_quiz: db.quizzes.some((quiz) => quiz.lesson_id === lesson.id),
             quiz_id:
               db.quizzes.find((quiz) => quiz.lesson_id === lesson.id)?.id ?? null,
+            can_open:
+              lesson.is_free_preview ||
+              hasAccess(db, course, user) ||
+              db.lessonGrants.some(
+                (grant) => grant.user_id === userId && grant.lesson_id === lesson.id,
+              ),
           })),
       }));
 
@@ -362,6 +384,7 @@ export const demoApi: PlatformApi = {
       ...course,
       modules,
       enrolled,
+      has_access: Boolean(hasAccess(db, course, user)),
       is_admin: user?.role === "admin",
       stats: {
         total_lessons: lessons.length,
@@ -404,24 +427,118 @@ export const demoApi: PlatformApi = {
         result = { success: false, error: "used" };
         return;
       }
+      if (!codeRow.is_active) {
+        result = { success: false, error: "disabled" };
+        return;
+      }
       if (codeRow.expires_at && new Date(codeRow.expires_at) < new Date()) {
         result = { success: false, error: "expired" };
+        return;
+      }
+
+      if (codeRow.scope === "lesson" && codeRow.lesson_id) {
+        const existingGrant = db.lessonGrants.some(
+          (grant) =>
+            grant.user_id === session.profileId && grant.lesson_id === codeRow.lesson_id,
+        );
+        if (existingGrant) {
+          result = { success: false, error: "already_enrolled", scope: "lesson" };
+          return;
+        }
+        db.lessonGrants.push({
+          user_id: session.profileId,
+          lesson_id: codeRow.lesson_id,
+        });
+        const lesson = db.lessons.find((item) => item.id === codeRow.lesson_id);
+        const module = lesson
+          ? db.modules.find((item) => item.id === lesson.module_id)
+          : undefined;
+        codeRow.is_used = true;
+        codeRow.used_by = session.profileId;
+        codeRow.used_at = now();
+        result = {
+          success: true,
+          scope: "lesson",
+          lesson_id: codeRow.lesson_id,
+          course_id: module?.course_id,
+        };
+        return;
+      }
+
+      if (codeRow.scope === "grade" || codeRow.scope === "term") {
+        const term = codeRow.scope === "term" ? (codeRow.term ?? 1) : 0;
+        const grade = codeRow.grade_level ?? 1;
+        const existingGrant = db.gradeGrants.some(
+          (grant) =>
+            grant.user_id === session.profileId &&
+            grant.grade_level === grade &&
+            grant.term === term,
+        );
+        if (existingGrant) {
+          result = { success: false, error: "already_enrolled", scope: codeRow.scope };
+          return;
+        }
+        db.gradeGrants.push({ user_id: session.profileId, grade_level: grade, term });
+        db.courses
+          .filter(
+            (course) =>
+              course.grade_level === grade &&
+              (codeRow.scope === "grade" || course.term === codeRow.term),
+          )
+          .forEach((course) => {
+            const row = db.enrollments.find(
+              (enrollment) =>
+                enrollment.user_id === session.profileId &&
+                enrollment.course_id === course.id,
+            );
+            if (row) {
+              row.status = "active";
+              row.source = "code";
+              row.enrolled_at = now();
+              row.expires_at = null;
+            } else {
+              db.enrollments.push({
+                id: uid("e"),
+                user_id: session.profileId,
+                course_id: course.id,
+                source: "code",
+                status: "active",
+                enrolled_at: now(),
+                expires_at: null,
+              });
+            }
+          });
+        codeRow.is_used = true;
+        codeRow.used_by = session.profileId;
+        codeRow.used_at = now();
+        result = {
+          success: true,
+          scope: codeRow.scope,
+          grade_level: grade as 1 | 2 | 3,
+          term: codeRow.term,
+        };
+        return;
+      }
+
+      const courseId = codeRow.course_id;
+      if (!courseId) {
+        result = { success: false, error: "not_found" };
         return;
       }
       const existing = db.enrollments.find(
         (enrollment) =>
           enrollment.user_id === session.profileId &&
-          enrollment.course_id === codeRow.course_id &&
+          enrollment.course_id === courseId &&
           isActiveEnrollment(enrollment),
       );
       if (existing) {
-        result = { success: false, error: "already_enrolled" };
+        result = { success: false, error: "already_enrolled", scope: "course" };
         return;
       }
       const revoked = db.enrollments.find(
         (enrollment) =>
           enrollment.user_id === session.profileId &&
-          enrollment.course_id === codeRow.course_id,
+          enrollment.course_id === courseId,
       );
       if (revoked) {
         revoked.status = "active";
@@ -431,7 +548,7 @@ export const demoApi: PlatformApi = {
         db.enrollments.push({
           id: uid("e"),
           user_id: session.profileId,
-          course_id: codeRow.course_id,
+          course_id: courseId,
           source: "code",
           status: "active",
           enrolled_at: now(),
@@ -441,7 +558,7 @@ export const demoApi: PlatformApi = {
       codeRow.is_used = true;
       codeRow.used_by = session.profileId;
       codeRow.used_at = now();
-      result = { success: true, course_id: codeRow.course_id };
+      result = { success: true, scope: "course", course_id: courseId };
     });
     return result;
   },
@@ -457,7 +574,12 @@ export const demoApi: PlatformApi = {
     if (!course.is_published) return null;
 
     const user = readSession() ? currentDbUser(db) : null;
-    if (!hasAccess(db, course, user) && !lesson.is_free_preview) return null;
+    const lessonGranted = db.lessonGrants.some(
+      (grant) => grant.user_id === user?.id && grant.lesson_id === lesson.id,
+    );
+    if (!hasAccess(db, course, user) && !lesson.is_free_preview && !lessonGranted) {
+      return null;
+    }
 
     const quizRow = db.quizzes.find((quiz) => quiz.lesson_id === lesson.id);
     const quiz: Quiz & { questions: PublicQuestion[] } | null = quizRow
@@ -581,6 +703,7 @@ export const demoApi: PlatformApi = {
           is_free: input.is_free ?? false,
           is_published: input.is_published ?? true,
           price_display: input.price_display ?? null,
+          term: null,
           sort_order:
             input.sort_order ??
             Math.max(0, ...inner.courses.map((course) => course.sort_order)) + 1,
@@ -753,14 +876,35 @@ export const demoApi: PlatformApi = {
     requireAdmin(db);
     return [...db.codes]
       .sort((a, b) => +new Date(b.created_at) - +new Date(a.created_at))
-      .map((code) => ({
-        ...code,
-        course_title:
-          db.courses.find((course) => course.id === code.course_id)?.title ?? "—",
-        used_by_name: code.used_by
-          ? (profileById(db, code.used_by)?.full_name ?? "—")
-          : null,
-      }));
+      .map((code) => {
+        const lesson = db.lessons.find((item) => item.id === code.lesson_id);
+        const gradeName =
+          code.grade_level === 1
+            ? "أولى ثانوي"
+            : code.grade_level === 2
+              ? "تانية ثانوي"
+              : code.grade_level === 3
+                ? "تالتة ثانوي"
+                : "—";
+        return {
+          ...code,
+          course_title:
+            db.courses.find((course) => course.id === code.course_id)?.title ?? "—",
+          lesson_title: lesson?.title ?? null,
+          target_label:
+            code.scope === "lesson"
+              ? `حصة: ${lesson?.title ?? "—"}`
+              : code.scope === "term"
+                ? `${gradeName} • الترم ${code.term === 2 ? "الثاني" : "الأول"}`
+                : code.scope === "grade"
+                  ? `${gradeName} • كل الترمين`
+                  : (db.courses.find((course) => course.id === code.course_id)?.title ??
+                    "—"),
+          used_by_name: code.used_by
+            ? (profileById(db, code.used_by)?.full_name ?? "—")
+            : null,
+        };
+      });
   },
 
   async adminGenerateCodes(input: GenerateCodesInput) {
@@ -769,8 +913,11 @@ export const demoApi: PlatformApi = {
     const quantity = Math.min(500, Math.max(1, Math.floor(input.quantity)));
     let generated: EnrollmentCode[] = [];
     mutateDb((inner) => {
-      if (!inner.courses.some((course) => course.id === input.course_id)) {
+      if (input.scope === "course" && !inner.courses.some((c) => c.id === input.course_id)) {
         throw new Error("الكورس غير موجود.");
+      }
+      if (input.scope === "lesson" && !inner.lessons.some((l) => l.id === input.lesson_id)) {
+        throw new Error("الدرس غير موجود.");
       }
       const existing = new Set(inner.codes.map((row) => row.code));
       const rows: EnrollmentCode[] = [];
@@ -783,8 +930,16 @@ export const demoApi: PlatformApi = {
         rows.push({
           id: uid("code"),
           code,
-          course_id: input.course_id,
+          course_id: input.scope === "course" ? (input.course_id ?? null) : null,
+          scope: input.scope,
+          lesson_id: input.scope === "lesson" ? (input.lesson_id ?? null) : null,
+          grade_level:
+            input.scope === "grade" || input.scope === "term"
+              ? ((input.grade_level ?? null) as EnrollmentCode["grade_level"])
+              : null,
+          term: input.scope === "term" ? (input.term ?? null) : null,
           batch_name: input.batch_name.trim() || null,
+          is_active: true,
           is_used: false,
           used_by: null,
           used_at: null,
@@ -803,6 +958,28 @@ export const demoApi: PlatformApi = {
     requireAdmin(db);
     mutateDb((inner) => {
       inner.codes = inner.codes.filter((code) => code.id !== codeId);
+    });
+  },
+
+  async adminSetCodeActive(codeId, active): Promise<void> {
+    const db = readDb();
+    requireAdmin(db);
+    mutateDb((inner) => {
+      const row = inner.codes.find((code) => code.id === codeId);
+      if (row) row.is_active = active;
+    });
+  },
+
+  async adminSetStudentPassword(userId, password): Promise<void> {
+    const db = readDb();
+    requireAdmin(db);
+    if (password.length < 6) throw new Error("كلمة المرور لازم تكون 6 أحرف على الأقل.");
+    const email = db.emails[userId];
+    if (!email) throw new Error("الطالب غير موجود.");
+    mutateDb((inner) => {
+      inner.passwords[email] = password;
+      const profile = profileById(inner, userId);
+      if (profile) profile.active_session_id = "revoked";
     });
   },
 
@@ -911,6 +1088,13 @@ export const demoApi: PlatformApi = {
       attempts,
       completed_lessons: progressRows.filter((row) => row.completed).length,
       tracked_lessons: progressRows.length,
+      lesson_grants_count: db.lessonGrants.filter((row) => row.user_id === userId).length,
+      grade_grants: db.gradeGrants
+        .filter((row) => row.user_id === userId)
+        .map((row) => ({
+          grade_level: row.grade_level as 1 | 2 | 3,
+          term: row.term,
+        })),
     };
   },
 
@@ -924,6 +1108,7 @@ export const demoApi: PlatformApi = {
     }
     return {
       students_total: students.length,
+      students_pending: students.filter((student) => student.status === "pending").length,
       students_active: students.filter((student) => student.status === "active").length,
       students_suspended: students.filter((student) => student.status === "suspended").length,
       enrollments_active: db.enrollments.filter((row) => row.status === "active").length,

@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { PlatformApi } from "@/types/api";
 import type {
   AccountStatus,
+  CodeScope,
   AdminOverview,
   AdminQuiz,
   AdminStudentDetail,
@@ -55,6 +56,8 @@ function friendlyError(message: string): string {
   if (text.includes("not_authorized")) return "غير مصرح لك بهذا الإجراء.";
   if (text.includes("invalid_target")) return "الإجراء ده مش متاح على الحساب المحدد.";
   if (text.includes("student_not_found")) return "الطالب غير موجود.";
+  if (text.includes("weak_password")) return "كلمة المرور لازم تكون 6 أحرف على الأقل.";
+  if (text.includes("invalid_status")) return "حالة الحساب غير صحيحة.";
   if (text.includes("invalid_phone")) return "رقم الهاتف غير صحيح.";
   if (text.includes("row-level security") || text.includes("permission denied"))
     return "مش مسموح لك بالإجراء ده.";
@@ -128,9 +131,15 @@ export const remoteApi: PlatformApi = {
       await client.auth.signOut({ scope: "local" });
       fail("تعذّر تحميل بيانات الحساب.");
     }
-    if (user.status !== "active") {
+    if (user.status === "suspended") {
       await client.auth.signOut({ scope: "local" });
       throw new ApiError("تم إيقاف حسابك. تواصل مع الدعم لإعادة تفعيله.");
+    }
+    if (user.status === "pending") {
+      await client.auth.signOut({ scope: "local" });
+      throw new ApiError(
+        "حسابك في انتظار موافقة الإدارة. هتقدر تدخل أول ما يتم تفعيله.",
+      );
     }
     return user;
   },
@@ -150,12 +159,15 @@ export const remoteApi: PlatformApi = {
     });
     if (result.error) fail(result.error.message);
 
-    if (!result.data.session) {
-      return { user: null, needsEmailConfirmation: true };
-    }
+    // A brand-new account is unverified and pending until an admin approves
+    // it, so never keep the signup session open.
+    if (result.data.session) await client.auth.signOut({ scope: "local" });
 
-    const user = await currentAuthUser(client);
-    return { user, needsEmailConfirmation: false };
+    return {
+      user: null,
+      needsEmailConfirmation: !result.data.session,
+      needsApproval: true,
+    };
   },
 
   async signOut() {
@@ -254,6 +266,16 @@ export const remoteApi: PlatformApi = {
         .eq("status", "active")
         .maybeSingle();
       enrolled = Boolean(enrollment.data && activeEnrollment(enrollment.data));
+      if (!enrolled) {
+        const grant = await client
+          .from("grade_grants")
+          .select("grade_level, term")
+          .eq("user_id", userId)
+          .eq("grade_level", course.grade_level);
+        enrolled = Boolean(
+          grant.data?.some((row) => row.term === 0 || row.term === course.term),
+        );
+      }
       const profile = await client
         .from("profiles")
         .select("role")
@@ -266,6 +288,7 @@ export const remoteApi: PlatformApi = {
       ...course,
       modules: outline.modules ?? [],
       enrolled,
+      has_access: course.is_free || enrolled || isAdmin,
       is_admin: isAdmin,
       stats: {
         total_lessons: outline.stats?.total_lessons ?? 0,
@@ -307,14 +330,26 @@ export const remoteApi: PlatformApi = {
     if (result.error) return { success: false, error: "unknown" };
     const payload = result.data as {
       success?: boolean;
+      scope?: RedeemResult["scope"];
       course_id?: string;
+      lesson_id?: string;
+      grade_level?: RedeemResult["grade_level"];
+      term?: number | null;
       error?: RedeemResult["error"];
     };
-    if (payload?.success && payload.course_id) {
-      return { success: true, course_id: payload.course_id };
+    if (payload?.success) {
+      return {
+        success: true,
+        scope: payload.scope,
+        course_id: payload.course_id,
+        lesson_id: payload.lesson_id,
+        grade_level: payload.grade_level,
+        term: payload.term,
+      };
     }
     const error = payload?.error as RedeemResult["error"] | undefined;
     if (error === "suspended") return { success: false, error: "suspended" };
+    if (error === "disabled") return { success: false, error: "disabled" };
     return { success: false, error: error ?? "unknown" };
   },
 
@@ -543,21 +578,34 @@ export const remoteApi: PlatformApi = {
     const result = await client
       .from("enrollment_codes")
       .select(
-        "*, course:courses(title), used_profile:profiles!enrollment_codes_used_by_fkey(full_name)",
+        "*, course:courses(title), lesson:lessons(title), used_profile:profiles!enrollment_codes_used_by_fkey(full_name)",
       )
       .order("created_at", { ascending: false })
       .limit(TABLE_LIMIT);
     const rows = unwrap(result) as Array<
       EnrollmentCode & {
         course: { title: string } | null;
+        lesson: { title: string } | null;
         used_profile: { full_name: string } | null;
       }
     >;
-    return rows.map(({ course, used_profile, ...row }) => ({
-      ...row,
-      course_title: course?.title ?? "—",
-      used_by_name: used_profile?.full_name ?? null,
-    }));
+    return rows.map(({ course, lesson, used_profile, ...row }) => {
+      const courseTitle = course?.title ?? "—";
+      const lessonTitle = lesson?.title ?? null;
+      return {
+        ...row,
+        course_title: courseTitle,
+        lesson_title: lessonTitle,
+        target_label: codeTargetLabel({
+          scope: row.scope,
+          courseTitle,
+          lessonTitle,
+          gradeLevel: row.grade_level,
+          term: row.term,
+        }),
+        used_by_name: used_profile?.full_name ?? null,
+      };
+    });
   },
 
   async adminGenerateCodes(input) {
@@ -573,8 +621,16 @@ export const remoteApi: PlatformApi = {
       existing.add(code);
       rows.push({
         code,
-        course_id: input.course_id,
+        course_id: input.scope === "course" ? (input.course_id ?? null) : null,
+        scope: input.scope,
+        lesson_id: input.scope === "lesson" ? (input.lesson_id ?? null) : null,
+        grade_level:
+          input.scope === "grade" || input.scope === "term"
+            ? ((input.grade_level ?? null) as EnrollmentCode["grade_level"])
+            : null,
+        term: input.scope === "term" ? (input.term ?? null) : null,
         batch_name: input.batch_name.trim() || null,
+        is_active: true,
         is_used: false,
         used_by: null,
         used_at: null,
@@ -589,6 +645,15 @@ export const remoteApi: PlatformApi = {
   async adminDeleteCode(codeId) {
     const client = requireClient();
     const result = await client.from("enrollment_codes").delete().eq("id", codeId);
+    if (result.error) fail(result.error.message);
+  },
+
+  async adminSetCodeActive(codeId, active) {
+    const client = requireClient();
+    const result = await client
+      .from("enrollment_codes")
+      .update({ is_active: active })
+      .eq("id", codeId);
     if (result.error) fail(result.error.message);
   },
 
@@ -691,6 +756,15 @@ export const remoteApi: PlatformApi = {
     const client = requireClient();
     const result = await client.rpc("admin_reset_student_session", {
       p_user_id: userId,
+    });
+    if (result.error) fail(result.error.message);
+  },
+
+  async adminSetStudentPassword(userId, password) {
+    const client = requireClient();
+    const result = await client.rpc("admin_set_student_password", {
+      p_user_id: userId,
+      p_password: password,
     });
     if (result.error) fail(result.error.message);
   },
@@ -865,6 +939,28 @@ export const remoteApi: PlatformApi = {
     if (result.error) fail(result.error.message);
   },
 };
+
+function codeTargetLabel(input: {
+  scope: CodeScope;
+  courseTitle: string;
+  lessonTitle: string | null;
+  gradeLevel: number | null;
+  term: number | null;
+}): string {
+  const gradeName =
+    input.gradeLevel === 1
+      ? "أولى ثانوي"
+      : input.gradeLevel === 2
+        ? "تانية ثانوي"
+        : input.gradeLevel === 3
+          ? "تالتة ثانوي"
+          : "—";
+  if (input.scope === "lesson") return `حصة: ${input.lessonTitle ?? "—"}`;
+  if (input.scope === "term")
+    return `${gradeName} • الترم ${input.term === 2 ? "الثاني" : "الأول"}`;
+  if (input.scope === "grade") return `${gradeName} • كل الترمين`;
+  return input.courseTitle;
+}
 
 function randomCode(): string {
   const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
