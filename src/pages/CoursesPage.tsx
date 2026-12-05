@@ -50,7 +50,8 @@ export function CoursesPage() {
   const [redeemOpen, setRedeemOpen] = useState(false);
   const [redeemCourse, setRedeemCourse] = useState<Course | null>(null);
 
-  const grade = Number(searchParams.get("grade") ?? 0);
+  const rawGrade = Number(searchParams.get("grade") ?? 0);
+  const grade = [1, 2, 3].includes(rawGrade) ? rawGrade : 0;
   const type = searchParams.get("type") ?? ALL;
 
   const setParam = (key: string, value: string) => {

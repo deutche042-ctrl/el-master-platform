@@ -98,7 +98,7 @@ const emptyCourse: CourseForm = {
   term: "1",
   price_display: "",
   is_free: false,
-  is_published: true,
+  is_published: false,
   sort_order: "0",
   thumbnail_url: "",
 };
@@ -295,7 +295,7 @@ export function AdminCourses() {
     if (!selected) return;
     if (
       window.confirm(
-        `حذف كورس "${selected.title}"؟ هيتم حذف كل الوحدات والدروس والكويزات والأكواد المرتبطة بيه.`,
+        `حذف كورس "${selected.title}"؟ هيتم حذف كل الوحدات والدروس والكويزات والأكواد المرتبطة بيه. ملاحظة: لو الكورس فيه اشتراكات أو محاولات طلاب، الحذف هيتمنع — استخدم «إخفاء» بدلًا منه.`,
       )
     ) {
       deleteCourse.mutate(selected.id);
@@ -926,6 +926,21 @@ export function AdminCourses() {
               onSubmit={(event) => {
                 event.preventDefault();
                 if (!lessonForm.title.trim()) return;
+                const needsVideo =
+                  lessonForm.lesson_type === "explanation" ||
+                  lessonForm.lesson_type === "homework_solution";
+                if (needsVideo && !lessonForm.video_ref.trim()) {
+                  toast.error("أضف مرجع الفيديو للدرس قبل الحفظ.");
+                  return;
+                }
+                if (lessonForm.lesson_type === "pdf" && !lessonForm.pdf_url.trim()) {
+                  toast.error("أضف رابط ملف الـ PDF قبل الحفظ.");
+                  return;
+                }
+                if (Number(lessonForm.duration_minutes) < 1) {
+                  toast.error("حدد مدة الدرس بالدقائق.");
+                  return;
+                }
                 lessonMutation.mutate(lessonForm);
               }}
             >
@@ -967,7 +982,7 @@ export function AdminCourses() {
                   <Input
                     id="lesson-duration"
                     type="number"
-                    min={0}
+                    min={1}
                     value={lessonForm.duration_minutes}
                     onChange={(event) =>
                       setLessonForm({ ...lessonForm, duration_minutes: event.target.value })

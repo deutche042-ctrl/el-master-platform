@@ -112,12 +112,18 @@ export function AdminCodes() {
         !code.is_used && code.expires_at && new Date(code.expires_at) < new Date(),
     ).length;
     const disabled = codes.filter((code) => !code.is_used && !code.is_active).length;
+    const available = codes.filter(
+      (code) =>
+        !code.is_used &&
+        code.is_active &&
+        !(code.expires_at && new Date(code.expires_at) < new Date()),
+    ).length;
     return {
       total: codes.length,
       used,
       expired,
       disabled,
-      available: codes.length - used - expired - disabled,
+      available,
     };
   }, [codes]);
 
@@ -125,7 +131,13 @@ export function AdminCodes() {
     const normalized = search.trim().toLowerCase();
     return codes.filter((code) => {
       if (status === "used" && !code.is_used) return false;
-      if (status === "available" && (code.is_used || !code.is_active)) return false;
+      if (
+        status === "available" &&
+        (code.is_used ||
+          !code.is_active ||
+          (code.expires_at && new Date(code.expires_at) < new Date()))
+      )
+        return false;
       if (status === "disabled" && code.is_active) return false;
       if (scopeFilter !== ALL && code.scope !== scopeFilter) return false;
       if (
@@ -209,7 +221,13 @@ export function AdminCodes() {
           (code.course_id
             ? (courses.find((course) => course.id === code.course_id)?.title ?? "—")
             : "—"),
-        code.is_used ? "مستخدم" : !code.is_active ? "متوقف" : "متاح",
+        code.is_used
+          ? "مستخدم"
+          : code.expires_at && new Date(code.expires_at) < new Date()
+            ? "منتهي"
+            : !code.is_active
+              ? "متوقف"
+              : "متاح",
         code.used_by_name ?? "",
         formatDate(code.created_at),
         code.expires_at ? formatDate(code.expires_at) : "—",
