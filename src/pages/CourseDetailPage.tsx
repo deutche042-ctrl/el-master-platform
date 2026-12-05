@@ -110,7 +110,7 @@ export function CourseDetailPage() {
   const previewCount = lessons.filter((lesson) => lesson.is_free_preview).length;
   const unlocked =
     detail.is_free || detail.enrolled || detail.is_admin || detail.has_access;
-  const previewLesson = lessons.find((lesson) => lesson.is_free_preview) ?? lessons[0];
+  const previewLesson = lessons.find((lesson) => lesson.is_free_preview) ?? null;
   const related = allCourses
     .filter((course) => course.grade_level === detail.grade_level && course.id !== detail.id)
     .slice(0, 3);

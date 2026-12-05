@@ -2,6 +2,11 @@ name = "elmaster"
 main = "./worker/index.ts"
 compatibility_date = "2026-12-01"
 
+[vars]
+# Supabase project used to verify viewer tokens before signing media.
+SUPABASE_URL = "https://gvwffexwoqimdxhdptkx.supabase.co"
+SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd2d2ZmZXh3b3FpbWR4aGRwdGt4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0MjY2NjYsImV4cCI6MjExMjAwMjY2Nn0.7dDx5bIWvaljcQ1367Y6lWVjFykaFBgb0IDKpdVQxQI"
+
 [assets]
 not_found_handling = "single-page-application"
 run_worker_first = ["/api/*"]

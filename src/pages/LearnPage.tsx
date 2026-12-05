@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
 import confetti from "canvas-confetti";
 import {
   ArrowLeft,
@@ -38,6 +39,7 @@ import { QuizEngine } from "@/components/quiz/QuizEngine";
 import { RedeemCodeModal } from "@/components/modals/RedeemCodeModal";
 import { useAuth } from "@/hooks/useAuth";
 import {
+  queryKeys,
   useCourseDetail,
   useLessonBundle,
   useMyProgress,
@@ -111,7 +113,7 @@ export function LearnPage() {
   const bundleQuery = useLessonBundle(activeId);
   const bundle = bundleQuery.data;
   const lessonProgress =
-    bundle?.progress ?? (activeId ? progressMap.get(activeId) : undefined);
+    (activeId ? progressMap.get(activeId) : undefined) ?? bundle?.progress;
 
   const completedCount = outlineLessons.filter(
     (lesson) => progressMap.get(lesson.id)?.completed,
@@ -122,6 +124,8 @@ export function LearnPage() {
     setQuizOpen(activeLesson?.lesson_type === "quiz");
     setMobileContent(false);
   }, [activeId, activeLesson?.lesson_type]);
+
+  const queryClient = useQueryClient();
 
   const goToLesson = (lessonId: string) => {
     setSearchParams({ lesson: lessonId });
@@ -137,6 +141,7 @@ export function LearnPage() {
         completed: true,
         last_position_seconds: lessonProgress?.last_position_seconds ?? 0,
       });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.lesson(bundle.lesson.id) });
       if (!alreadyCompleted) {
         if (completedCount + 1 >= outlineLessons.length && outlineLessons.length > 0) {
           confetti({
@@ -212,11 +217,13 @@ export function LearnPage() {
   }
 
   const currentIndex = outlineLessons.findIndex((lesson) => lesson.id === activeId);
-  const previousLesson = currentIndex > 0 ? outlineLessons[currentIndex - 1] : undefined;
-  const nextLesson =
-    currentIndex >= 0 && currentIndex < outlineLessons.length - 1
-      ? outlineLessons[currentIndex + 1]
-      : undefined;
+  const canOpen = (lesson: OutlineLesson) =>
+    unlocked || lesson.is_free_preview || lesson.can_open;
+  const previousLesson = outlineLessons
+    .slice(0, Math.max(0, currentIndex))
+    .reverse()
+    .find(canOpen);
+  const nextLesson = outlineLessons.slice(currentIndex + 1).find(canOpen);
   const activeAccessible = activeLesson
     ? unlocked || activeLesson.is_free_preview || activeLesson.can_open
     : false;
