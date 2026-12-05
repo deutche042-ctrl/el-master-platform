@@ -141,12 +141,12 @@ export function AuthPage() {
   };
 
   return (
-    <div className="mesh-bg min-h-svh">
-      <div className="mx-auto flex min-h-svh w-full max-w-7xl flex-col px-4 py-5 sm:px-6 lg:grid lg:grid-cols-2 lg:items-stretch lg:gap-10 lg:px-8">
-        <div className="flex flex-col">
-          <div className="flex items-center justify-between">
+    <div className="min-h-svh bg-[#F7F5F0] text-[#111827] dark:bg-[#080D18] dark:text-slate-100">
+      <div className="mx-auto grid min-h-svh w-full max-w-[1440px] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.02fr)]">
+        <div className="flex min-h-svh flex-col px-5 py-5 sm:px-8 lg:px-14 lg:py-8">
+          <header className="flex items-center justify-between">
             <Logo />
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1">
               <Button
                 variant="ghost"
                 size="icon"
@@ -156,80 +156,99 @@ export function AuthPage() {
               >
                 {theme === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />}
               </Button>
-              <Button variant="ghost" size="sm" asChild>
+              <Button variant="ghost" size="sm" asChild className="text-xs font-bold">
                 <Link to="/">الرئيسية</Link>
               </Button>
             </div>
-          </div>
+          </header>
 
-          <div className="flex flex-1 items-center justify-center py-8 lg:py-4">
-            <div className="w-full max-w-md">
+          <div className="flex flex-1 items-center justify-center py-10">
+            <div className="w-full max-w-[430px]">
               {confirmationEmail ? (
-                <div className="rounded-2xl border border-border bg-card p-7 text-center shadow-soft">
-                  <span className="mx-auto grid size-14 place-items-center rounded-2xl bg-primary-soft text-primary-text">
-                    <Mail className="size-7" />
+                <div className="rounded-[1.75rem] border border-[#E3DED4] bg-white p-7 text-center shadow-[0_24px_60px_-40px_rgba(15,23,42,0.35)] dark:border-slate-800 dark:bg-slate-950">
+                  <span className="mx-auto grid size-14 place-items-center rounded-2xl bg-[#BE123C]/10 text-[#BE123C]">
+                    <Mail className="size-6" />
                   </span>
-                  <h2 className="mt-4 text-xl font-bold">حسابك في انتظار الموافقة</h2>
-                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                  <h1 className="mt-5 text-2xl font-black tracking-tight">حسابك في انتظار الموافقة</h1>
+                  <p className="mt-2 text-sm leading-7 text-[#6B655B] dark:text-slate-400">
                     سجّلنا حسابك على{" "}
-                    <span dir="ltr" className="font-en font-medium text-foreground">
+                    <span dir="ltr" className="font-en font-semibold text-[#111827] dark:text-slate-200">
                       {confirmationEmail}
                     </span>
                     . هيتم مراجعة الحساب وتفعيله من إدارة المنصة، وبعدها تقدر تسجّل الدخول
                     وتفتح كورساتك.
                   </p>
-                  <Button className="mt-6 w-full" onClick={() => switchMode("login")}>
+                  <Button
+                    className="mt-6 h-12 w-full rounded-xl bg-[#0F172A] text-white hover:bg-[#1E293B] dark:bg-white dark:text-[#0F172A]"
+                    onClick={() => switchMode("login")}
+                  >
                     رجعت، سجّل الدخول
                   </Button>
+                  <a
+                    href={whatsappUrl(SUPPORT_WHATSAPP, SUPPORT_MESSAGE)}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-[#6B655B] underline decoration-dotted dark:text-slate-400"
+                  >
+                    <MessageCircle className="size-3.5" />
+                    محتاج متابعة؟ كلّم الدعم
+                  </a>
                 </div>
               ) : (
                 <>
-                  <div className="mb-6">
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary-soft px-3 py-1 text-[11px] font-semibold text-primary-text">
-                      <Sparkles className="size-3" />
-                      {mode === "login" ? "وحشتنا" : "خطوتك الأولى نحو درجة أعلى"}
-                    </span>
-                    <h1 className="mt-3 text-2xl font-bold tracking-tight sm:text-3xl">
-                      {mode === "login" ? "دخول سريع لحسابك" : "اعمل حسابك في دقيقة"}
-                    </h1>
-                    <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                      {mode === "login"
-                        ? "كمّل من حيث ما وقفت، وافتح كل كورساتك المحفوظة."
-                        : "سجّل بياناتك، وفعّل كود اشتراكك، وابدأ أول درس فورًا."}
-                    </p>
-                  </div>
+                  <p className="text-[11px] font-black tracking-[0.22em] text-[#BE123C]">
+                    المستر · منصة الإنجليزي
+                  </p>
+                  <h1 className="mt-3 text-[2rem] font-black leading-[1.15] tracking-tight sm:text-[2.4rem]">
+                    {mode === "login" ? "أهلًا بعودتك." : "ابدأ من هنا."}
+                  </h1>
+                  <p className="mt-2 text-sm leading-7 text-[#6B655B] dark:text-slate-400">
+                    {mode === "login"
+                      ? "سجّل دخولك وكمّل من حيث ما وقفت — كل حاجة محفوظة باسمك."
+                      : "اعمل حسابك في دقيقة، وفعّل كودك، وابدأ أول درس."}
+                  </p>
 
-                  <Tabs value={mode} onValueChange={(value) => switchMode(value as Mode)}>
-                    <TabsList className="w-full">
-                      <TabsTrigger value="login">تسجيل الدخول</TabsTrigger>
-                      <TabsTrigger value="register">حساب جديد</TabsTrigger>
+                  <Tabs value={mode} onValueChange={(value) => switchMode(value as Mode)} className="mt-7">
+                    <TabsList className="grid h-11 w-full grid-cols-2 rounded-xl bg-[#ECE8E0] p-1 dark:bg-slate-900">
+                      <TabsTrigger
+                        value="login"
+                        className="rounded-lg text-xs font-bold data-[state=active]:bg-white data-[state=active]:text-[#111827] data-[state=active]:shadow-sm dark:data-[state=active]:bg-slate-800 dark:data-[state=active]:text-white"
+                      >
+                        تسجيل الدخول
+                      </TabsTrigger>
+                      <TabsTrigger
+                        value="register"
+                        className="rounded-lg text-xs font-bold data-[state=active]:bg-white data-[state=active]:text-[#111827] data-[state=active]:shadow-sm dark:data-[state=active]:bg-slate-800 dark:data-[state=active]:text-white"
+                      >
+                        حساب جديد
+                      </TabsTrigger>
                     </TabsList>
                   </Tabs>
 
-                  <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+                  <form onSubmit={handleSubmit} className="mt-6 space-y-4">
                     {mode === "register" ? (
                       <>
                         <div className="space-y-1.5">
-                          <Label htmlFor="full-name">الاسم الكامل</Label>
+                          <Label htmlFor="full-name" className="text-xs font-bold">
+                            الاسم الكامل
+                          </Label>
                           <div className="relative">
-                            <User className="pointer-events-none absolute end-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                            <User className="pointer-events-none absolute end-3.5 top-1/2 size-4 -translate-y-1/2 text-[#8A8479]" />
                             <Input
                               id="full-name"
                               value={fullName}
                               onChange={(event) => setFullName(event.target.value)}
                               placeholder="مثال: مريم خالد"
-                              className="pe-10"
+                              className="h-12 rounded-xl border-[#DDD7CC] bg-white pe-11 text-sm shadow-none focus-visible:ring-2 focus-visible:ring-[#BE123C]/25 dark:border-slate-700 dark:bg-slate-950"
                               autoComplete="name"
                             />
                           </div>
-                          {errors.fullName ? (
-                            <p className="text-xs text-danger">{errors.fullName}</p>
-                          ) : null}
+                          {errors.fullName ? <p className="text-xs font-medium text-danger">{errors.fullName}</p> : null}
                         </div>
 
                         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                           <div className="space-y-1.5">
-                            <Label htmlFor="phone">رقم الموبايل</Label>
+                            <Label htmlFor="phone" className="text-xs font-bold">رقم الموبايل</Label>
                             <Input
                               id="phone"
                               dir="ltr"
@@ -238,22 +257,22 @@ export function AuthPage() {
                               onChange={(event) => setPhone(event.target.value)}
                               placeholder="01xxxxxxxxx"
                               maxLength={11}
-                              className="text-start font-en"
+                              className="h-12 rounded-xl border-[#DDD7CC] bg-white text-start font-en text-sm shadow-none focus-visible:ring-2 focus-visible:ring-[#BE123C]/25 dark:border-slate-700 dark:bg-slate-950"
                               autoComplete="tel"
                             />
-                            {errors.phone ? (
-                              <p className="text-xs text-danger">{errors.phone}</p>
-                            ) : null}
+                            {errors.phone ? <p className="text-xs font-medium text-danger">{errors.phone}</p> : null}
                           </div>
                           <div className="space-y-1.5">
-                            <Label htmlFor="grade">الصف الدراسي</Label>
+                            <Label htmlFor="grade" className="text-xs font-bold">الصف الدراسي</Label>
                             <Select
                               value={grade ? String(grade) : ""}
-                              onValueChange={(value) =>
-                                setGrade(Number(value) as GradeLevel)
-                              }
+                              onValueChange={(value) => setGrade(Number(value) as GradeLevel)}
                             >
-                              <SelectTrigger id="grade" aria-label="الصف الدراسي">
+                              <SelectTrigger
+                                id="grade"
+                                aria-label="الصف الدراسي"
+                                className="h-12 rounded-xl border-[#DDD7CC] bg-white text-sm shadow-none dark:border-slate-700 dark:bg-slate-950"
+                              >
                                 <SelectValue placeholder="اختار صفك" />
                               </SelectTrigger>
                               <SelectContent>
@@ -264,18 +283,16 @@ export function AuthPage() {
                                 ))}
                               </SelectContent>
                             </Select>
-                            {errors.grade ? (
-                              <p className="text-xs text-danger">{errors.grade}</p>
-                            ) : null}
+                            {errors.grade ? <p className="text-xs font-medium text-danger">{errors.grade}</p> : null}
                           </div>
                         </div>
                       </>
                     ) : null}
 
                     <div className="space-y-1.5">
-                      <Label htmlFor="email">البريد الإلكتروني</Label>
+                      <Label htmlFor="email" className="text-xs font-bold">البريد الإلكتروني</Label>
                       <div className="relative">
-                        <Mail className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                        <Mail className="pointer-events-none absolute start-3.5 top-1/2 size-4 -translate-y-1/2 text-[#8A8479]" />
                         <Input
                           id="email"
                           type="email"
@@ -283,28 +300,28 @@ export function AuthPage() {
                           value={email}
                           onChange={(event) => setEmail(event.target.value)}
                           placeholder="you@example.com"
-                          className="pe-10 text-start font-en"
+                          className="h-12 rounded-xl border-[#DDD7CC] bg-white ps-11 text-start font-en text-sm shadow-none focus-visible:ring-2 focus-visible:ring-[#BE123C]/25 dark:border-slate-700 dark:bg-slate-950"
                           autoComplete="email"
                         />
                       </div>
-                      {errors.email ? <p className="text-xs text-danger">{errors.email}</p> : null}
+                      {errors.email ? <p className="text-xs font-medium text-danger">{errors.email}</p> : null}
                     </div>
 
                     <div className="space-y-1.5">
                       <div className="flex items-center justify-between">
-                        <Label htmlFor="password">كلمة المرور</Label>
+                        <Label htmlFor="password" className="text-xs font-bold">كلمة المرور</Label>
                         {mode === "login" ? (
                           <button
                             type="button"
                             onClick={() => setForgotOpen(true)}
-                            className="-my-1 py-1 text-xs font-medium text-primary-text hover:underline"
+                            className="-my-1 py-1 text-[11px] font-bold text-[#BE123C] hover:underline"
                           >
                             نسيت كلمة المرور؟
                           </button>
                         ) : null}
                       </div>
                       <div className="relative">
-                        <Lock className="pointer-events-none absolute end-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                        <Lock className="pointer-events-none absolute end-3.5 top-1/2 size-4 -translate-y-1/2 text-[#8A8479]" />
                         <Input
                           id="password"
                           type={showPassword ? "text" : "password"}
@@ -312,43 +329,60 @@ export function AuthPage() {
                           value={password}
                           onChange={(event) => setPassword(event.target.value)}
                           placeholder="••••••••"
-                          className="px-10 text-start font-en"
+                          className="h-12 rounded-xl border-[#DDD7CC] bg-white px-11 text-start font-en text-sm shadow-none focus-visible:ring-2 focus-visible:ring-[#BE123C]/25 dark:border-slate-700 dark:bg-slate-950"
                           autoComplete={mode === "login" ? "current-password" : "new-password"}
                         />
                         <button
                           type="button"
                           onClick={() => setShowPassword((value) => !value)}
-                          className="absolute start-1 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
+                          className="absolute start-1 top-1/2 grid size-10 -translate-y-1/2 place-items-center rounded-lg text-[#8A8479] hover:bg-[#F1EDE5] hover:text-[#111827] dark:hover:bg-slate-800 dark:hover:text-white"
                           aria-label={showPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}
                         >
                           {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                         </button>
                       </div>
-                      {errors.password ? (
-                        <p className="text-xs text-danger">{errors.password}</p>
-                      ) : null}
+                      {errors.password ? <p className="text-xs font-medium text-danger">{errors.password}</p> : null}
                     </div>
 
-                    <Button type="submit" size="lg" className="w-full" disabled={submitting}>
+                    <Button
+                      type="submit"
+                      disabled={submitting}
+                      className="h-12 w-full rounded-xl bg-[#BE123C] text-sm font-bold text-white shadow-[0_18px_30px_-18px_rgba(190,18,60,0.7)] hover:bg-[#9F1239]"
+                    >
                       {submitting ? <Loader2 className="animate-spin" /> : <GraduationCap />}
                       {mode === "login" ? "تسجيل الدخول" : "إنشاء الحساب"}
                     </Button>
 
-                    <p className="text-center text-[11px] leading-relaxed text-muted-foreground">
-                      بالدخول أنت بتوافق على استخدام المنصة لشخص واحد فقط. مشاركة الحساب بتوقف
-                      الجلسة تلقائيًا.
+                    <p className="text-center text-[10px] leading-5 text-[#8A8479] dark:text-slate-500">
+                      بالدخول أنت بتوافق على استخدام المنصة لشخص واحد فقط. مشاركة الحساب بتوقف الجلسة تلقائيًا.
                     </p>
                   </form>
 
+                  <div className="mt-6 flex flex-wrap items-center justify-between gap-3 text-[11px]">
+                    <button
+                      type="button"
+                      onClick={() => switchMode(mode === "login" ? "register" : "login")}
+                      className="font-bold text-[#111827] underline decoration-[#BE123C] decoration-2 underline-offset-4 dark:text-white"
+                    >
+                      {mode === "login" ? "معندكش حساب؟ اعمل واحد" : "عندك حساب؟ سجّل الدخول"}
+                    </button>
+                    <a
+                      href={whatsappUrl(SUPPORT_WHATSAPP, SUPPORT_MESSAGE)}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1.5 text-[#6B655B] dark:text-slate-400"
+                    >
+                      <MessageCircle className="size-3.5" />
+                      الدعم على واتساب
+                    </a>
+                  </div>
+
                   {DEMO_MODE ? (
-                    <div className="mt-6 rounded-2xl border border-dashed border-border bg-card/70 p-4">
+                    <div className="mt-6 rounded-2xl border border-dashed border-[#DDD7CC] bg-white/60 p-4 dark:border-slate-700 dark:bg-slate-950/60">
                       <div className="flex items-center gap-2 text-xs font-semibold">
-                        <ShieldCheck className="size-4 text-primary-text" />
+                        <ShieldCheck className="size-4 text-[#BE123C]" />
                         نسخة استعراضية — دخول سريع
                       </div>
-                      <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
-                        جرّب المنصة فورًا من غير إعداد Supabase. البيانات محفوظة على جهازك فقط.
-                      </p>
                       <div className="mt-3 grid grid-cols-2 gap-2">
                         {DEMO_LOGINS.map((account) => (
                           <Button
@@ -372,56 +406,51 @@ export function AuthPage() {
           </div>
         </div>
 
-        <div className="hero-bg relative hidden overflow-hidden rounded-[2rem] border border-white/10 p-10 text-white lg:flex lg:flex-col lg:justify-between">
-          <div className="hero-dots absolute inset-0 opacity-25" />
-          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_35%,rgba(190,18,60,0.22),transparent_58%)]" />
+        <aside className="relative hidden overflow-hidden bg-[#0B1120] lg:block">
+          <img
+            src="/images/teacher/auth.jpg"
+            alt="المستر — مدرّس اللغة الإنجليزية"
+            className="absolute inset-0 size-full select-none object-cover object-top"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#070B14] via-[#070B14]/55 to-[#070B14]/10" />
+          <div className="absolute inset-0 ring-1 ring-inset ring-white/10" />
+          <div className="relative flex h-full flex-col justify-between p-12 text-white xl:p-14">
+            <div className="flex items-center justify-between">
+              <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[11px] font-semibold backdrop-blur">
+                <Sparkles className="size-3" />
+                إنجليزي الثانوية · المستر
+              </span>
+              <span className="font-en text-[10px] tracking-[0.3em] text-white/50">2026</span>
+            </div>
 
-          <div className="relative">
-            <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[11px] font-semibold backdrop-blur">
-              <Sparkles className="size-3" />
-              تعلّم أذكى، مش أكتر
-            </span>
-            <h2 className="mt-6 max-w-sm text-balance text-3xl font-bold leading-tight">
-              مستقبلك بيبدأ بجملة إنجليزية صح.
-            </h2>
-            <p className="mt-3 max-w-sm text-sm leading-relaxed text-white/75">
-              كل درس مشروح خطوة بخطوة، وكل تدريب بيقربك من الدرجة اللي بتستحقها.
-            </p>
-          </div>
-
-          <div className="relative my-8 grid gap-3">
-            {[
-              { icon: BookOpen, text: "شرح مصوّر لكل درس + ملخصات PDF" },
-              { icon: Check, text: "امتحانات تفاعلية بتصحيح فوري" },
-              { icon: Trophy, text: "لوحة صدارة ومتابعة حقيقية لمستواك" },
-            ].map((item) => (
-              <div
-                key={item.text}
-                className="flex items-center gap-3 rounded-xl border border-white/15 bg-white/10 px-4 py-3 text-sm backdrop-blur"
-              >
-                <span className="grid size-8 place-items-center rounded-lg bg-white/15">
-                  <item.icon className="size-4" />
-                </span>
-                {item.text}
+            <div className="max-w-md">
+              <h2 className="text-balance text-[2.6rem] font-black leading-[1.1] xl:text-5xl">
+                مستقبلك يبدأ بجملة إنجليزية صح.
+              </h2>
+              <p className="mt-4 max-w-sm text-sm leading-7 text-white/70">
+                شرح واضح، تدريب حقيقي، ومتابعة توصلك للدرجة اللي بتستحقها.
+              </p>
+              <ul className="mt-8 space-y-2.5">
+                {[
+                  { icon: BookOpen, text: "شرح مصوّر + ملخصات PDF لكل درس" },
+                  { icon: Check, text: "اختبارات تفاعلية بتصحيح فوري" },
+                  { icon: Trophy, text: "تقدمك ومستواك محفوظين خطوة بخطوة" },
+                ].map((item) => (
+                  <li key={item.text} className="flex items-center gap-3 text-sm text-white/85">
+                    <span className="grid size-8 shrink-0 place-items-center rounded-lg border border-white/15 bg-white/10">
+                      <item.icon className="size-4" />
+                    </span>
+                    {item.text}
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-10 flex items-center gap-3 border-t border-white/15 pt-5">
+                <span className="text-sm font-bold">المستر</span>
+                <span className="text-[11px] text-white/55">مدرّس اللغة الإنجليزية — الثانوية</span>
               </div>
-            ))}
-          </div>
-
-          <div className="relative mt-8 flex items-end justify-center">
-            <div className="pointer-events-none absolute bottom-8 size-56 rounded-full bg-[radial-gradient(circle,rgba(190,18,60,0.35),transparent_65%)] blur-2xl" />
-            <div className="relative z-10 -mb-10 w-44 overflow-hidden rounded-2xl shadow-[0_24px_45px_rgba(0,0,0,0.45)] xl:w-52">
-              <img
-                src="/images/teacher/auth.jpg"
-                alt="المستر — مدرّس اللغة الإنجليزية"
-                className="aspect-[3/4] w-full select-none object-cover object-top"
-              />
-            </div>
-            <div className="absolute bottom-2 start-0 rounded-xl border border-white/20 bg-white/10 px-3 py-2 backdrop-blur">
-              <p className="text-xs font-bold">المستر</p>
-              <p className="text-[10px] text-white/65">مدرّس اللغة الإنجليزية — الثانوية</p>
             </div>
           </div>
-        </div>
+        </aside>
       </div>
 
       <Dialog open={forgotOpen} onOpenChange={setForgotOpen}>
