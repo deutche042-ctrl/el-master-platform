@@ -254,6 +254,16 @@ export const demoApi: PlatformApi = {
     clearStoredSession();
   },
 
+  async updatePassword(password): Promise<void> {
+    const session = readSession();
+    if (!session) unauthorized();
+    if (password.length < 8) throw new Error("كلمة المرور لازم تكون 8 أحرف على الأقل.");
+    mutateDb((db) => {
+      const email = db.emails[session.profileId];
+      if (email) db.passwords[email] = password;
+    });
+  },
+
   async updateProfile(patch) {
     const session = readSession();
     if (!session) unauthorized();

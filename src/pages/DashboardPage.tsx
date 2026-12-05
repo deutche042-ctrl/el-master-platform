@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQueries } from "@tanstack/react-query";
 import {
@@ -8,12 +8,23 @@ import {
   Check,
   Clock,
   GraduationCap,
+  KeyRound,
   ListChecks,
+  Loader2,
   Play,
   Sparkles,
   Target,
   Zap,
 } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -32,6 +43,7 @@ import {
   useMyProgress,
 } from "@/hooks/useCourses";
 import { data } from "@/lib/data";
+import { toast } from "sonner";
 import { SUPPORT_WHATSAPP } from "@/lib/supabase";
 import type { CourseDetail } from "@/types/database";
 import {
@@ -49,6 +61,33 @@ import {
 
 export function DashboardPage() {
   const { user } = useAuth();
+  const [passwordOpen, setPasswordOpen] = useState(false);
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [savingPassword, setSavingPassword] = useState(false);
+
+  const savePassword = async () => {
+    if (newPassword.length < 8) {
+      toast.error("كلمة المرور لازم تكون 8 أحرف على الأقل.");
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      toast.error("كلمتا المرور غير متطابقتين.");
+      return;
+    }
+    setSavingPassword(true);
+    try {
+      await data.updatePassword(newPassword);
+      toast.success("تم تغيير كلمة المرور");
+      setPasswordOpen(false);
+      setNewPassword("");
+      setConfirmPassword("");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "تعذّر تغيير كلمة المرور.");
+    } finally {
+      setSavingPassword(false);
+    }
+  };
   const { data: enrollments = [], isLoading: enrollmentsLoading } = useMyEnrollments(user?.id);
   const { data: progress = [] } = useMyProgress(user?.id);
   const { data: attempts = [] } = useMyAttempts(user?.id);
@@ -208,6 +247,14 @@ export function DashboardPage() {
                   <Link to="/admin">لوحة التحكم</Link>
                 </Button>
               ) : null}
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setPasswordOpen(true)}
+              >
+                <KeyRound />
+                كلمة المرور
+              </Button>
               <Button size="sm" asChild>
                 <Link to="/courses">
                   <BookOpen />
@@ -523,6 +570,48 @@ export function DashboardPage() {
           </div>
         )}
       </section>
+      <Dialog open={passwordOpen} onOpenChange={setPasswordOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>تغيير كلمة المرور</DialogTitle>
+            <DialogDescription>
+              اختار كلمة مرور جديدة من 8 أحرف على الأقل، هتفضل شغالة على كل أجهزتك.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3">
+            <div className="space-y-1.5">
+              <Label htmlFor="new-password">كلمة المرور الجديدة</Label>
+              <Input
+                id="new-password"
+                type="password"
+                dir="ltr"
+                value={newPassword}
+                onChange={(event) => setNewPassword(event.target.value)}
+                autoComplete="new-password"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="confirm-password">تأكيد كلمة المرور</Label>
+              <Input
+                id="confirm-password"
+                type="password"
+                dir="ltr"
+                value={confirmPassword}
+                onChange={(event) => setConfirmPassword(event.target.value)}
+                autoComplete="new-password"
+              />
+            </div>
+            <Button
+              className="w-full"
+              disabled={savingPassword}
+              onClick={() => void savePassword()}
+            >
+              {savingPassword ? <Loader2 className="animate-spin" /> : <KeyRound />}
+              حفظ كلمة المرور
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
