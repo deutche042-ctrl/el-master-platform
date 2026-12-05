@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowLeft,
   ArrowUp,
   Check,
+  ChevronDown,
   KeyRound,
   MessageCircle,
 } from "lucide-react";
@@ -74,6 +75,30 @@ function SupportCard({ className }: { className?: string }) {
   );
 }
 
+function FooterColumn({
+  title,
+  children,
+}: {
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="col-span-1 lg:col-span-2">
+      <details className="group lg:hidden">
+        <summary className="flex cursor-pointer list-none items-center justify-between text-[11px] font-black text-slate-400">
+          {title}
+          <ChevronDown className="size-3.5 transition-transform group-open:rotate-180" />
+        </summary>
+        <div className="mt-3">{children}</div>
+      </details>
+      <div className="hidden lg:block">
+        <h3 className="text-[11px] font-black text-slate-400">{title}</h3>
+        <div className="mt-4">{children}</div>
+      </div>
+    </div>
+  );
+}
+
 export function Footer() {
   const [redeemOpen, setRedeemOpen] = useState(false);
 
@@ -125,7 +150,7 @@ export function Footer() {
         <div className="hidden h-px bg-gradient-to-l from-transparent via-white/15 to-transparent lg:block" />
 
         {/* Compact on phone, rich five-column layout from md up */}
-        <div className="grid grid-cols-3 gap-x-4 gap-y-8 py-8 lg:grid-cols-12 lg:gap-x-6 xl:gap-x-8 lg:gap-y-10 lg:py-12">
+        <div className="grid grid-cols-3 gap-x-4 gap-y-5 py-6 lg:grid-cols-12 lg:gap-x-6 lg:gap-y-10 xl:gap-x-8 lg:py-12">
           <div className="col-span-3 lg:col-span-4">
             <Logo framed={false} />
             <p className="mt-3 text-[11px] leading-relaxed text-slate-400 lg:hidden">
@@ -158,11 +183,8 @@ export function Footer() {
             </p>
           </div>
 
-          <div className="col-span-1 lg:col-span-2">
-            <h3 className="text-[11px] font-black text-slate-400">
-              المنصة
-            </h3>
-            <ul className="mt-3 space-y-2 text-xs lg:mt-4 lg:space-y-2.5">
+          <FooterColumn title="المنصة">
+            <ul className="space-y-2 text-xs lg:space-y-2.5">
               {platformLinks.map((link) => (
                 <li key={link.label}>
                   <Link
@@ -174,13 +196,10 @@ export function Footer() {
                 </li>
               ))}
             </ul>
-          </div>
+          </FooterColumn>
 
-          <div className="col-span-1 lg:col-span-2">
-            <h3 className="text-[11px] font-black text-slate-400">
-              الصفوف الدراسية
-            </h3>
-            <ul className="mt-3 space-y-2 text-xs lg:mt-4 lg:space-y-2.5">
+          <FooterColumn title="الصفوف الدراسية">
+            <ul className="space-y-2 text-xs lg:space-y-2.5">
               {gradeLinks.map((link) => (
                 <li key={link.label}>
                   <Link
@@ -192,13 +211,10 @@ export function Footer() {
                 </li>
               ))}
             </ul>
-          </div>
+          </FooterColumn>
 
-          <div className="col-span-1 lg:col-span-2">
-            <h3 className="text-[11px] font-black text-slate-400">
-              حسابك
-            </h3>
-            <ul className="mt-3 space-y-2 text-xs lg:mt-4 lg:space-y-2.5">
+          <FooterColumn title="حسابك">
+            <ul className="space-y-2 text-xs lg:space-y-2.5">
               {accountLinks.map((link) => (
                 <li key={link.label}>
                   <Link
@@ -219,7 +235,7 @@ export function Footer() {
                 </button>
               </li>
             </ul>
-          </div>
+          </FooterColumn>
 
           <div className="hidden lg:col-span-2 lg:block">
             <h3 className="text-[11px] font-black text-slate-400">
