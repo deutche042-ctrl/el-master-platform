@@ -40,6 +40,7 @@ import {
   useCourses,
   useMyAttempts,
   useMyEnrollments,
+  useMyLapsedEnrollments,
   useMyProgress,
 } from "@/hooks/useCourses";
 import { data } from "@/lib/data";
@@ -94,6 +95,7 @@ export function DashboardPage() {
     isError: enrollmentsFailed,
     refetch: refetchEnrollments,
   } = useMyEnrollments(user?.id);
+  const { data: lapsed = [] } = useMyLapsedEnrollments(user?.id);
   const { data: progress = [], isLoading: progressLoading } = useMyProgress(user?.id);
   const { data: attempts = [], isLoading: attemptsLoading } = useMyAttempts(user?.id);
   const { data: courses = [], isLoading: coursesLoading } = useCourses();
@@ -132,6 +134,27 @@ export function DashboardPage() {
     coursesLoading ||
     statsLoading ||
     detailsLoading;
+
+  const expiringSoon = useMemo(
+    () =>
+      enrollments
+        .filter((row) => {
+          if (!row.expires_at) return false;
+          const days = Math.ceil(
+            (new Date(row.expires_at).getTime() - Date.now()) / 86_400_000,
+          );
+          return days >= 0 && days <= 7;
+        })
+        .map((row) => ({
+          course: row.course,
+          days: Math.max(
+            0,
+            Math.ceil((new Date(row.expires_at as string).getTime() - Date.now()) / 86_400_000),
+          ),
+        }))
+        .sort((a, b) => a.days - b.days),
+    [enrollments],
+  );
 
   const progressByLesson = useMemo(
     () => new Map(progress.map((row) => [row.lesson_id, row])),
@@ -325,6 +348,58 @@ export function DashboardPage() {
           </div>
         </div>
       </section>
+
+      {expiringSoon.length > 0 || lapsed.length > 0 ? (
+      <div className="container-page space-y-3 pt-5">
+        {expiringSoon.map(({ course, days }) => (
+          <div
+            key={`expiring-${course.id}`}
+            className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-gold/30 bg-gold-soft/60 px-4 py-3 text-xs"
+          >
+            <span className="flex items-center gap-2">
+              <Clock className="size-4 text-gold-text" />
+              اشتراكك في <strong>{course.title}</strong>{" "}
+              {days === 0 ? "بينتهي النهاردة" : `بينتهي خلال ${formatNumber(days)} يوم`}.
+            </span>
+            <a
+              href={whatsappUrl(
+                SUPPORT_WHATSAPP,
+                `السلام عليكم، عايز أجدد اشتراك كورس: ${course.title}`,
+              )}
+              target="_blank"
+              rel="noreferrer"
+              className="font-bold text-gold-text underline decoration-dotted"
+            >
+              جدّد من واتساب
+            </a>
+          </div>
+        ))}
+
+        {lapsed.length > 0 ? (
+          <div className="rounded-xl border border-border bg-card px-4 py-3">
+            <p className="text-xs font-bold">اشتراكات منتهية أو ملغاة</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {lapsed.slice(0, 4).map((row) => (
+                <a
+                  key={`lapsed-${row.id}`}
+                  href={whatsappUrl(
+                    SUPPORT_WHATSAPP,
+                    `السلام عليكم، عايز أجدّد الوصول لكورس: ${row.course.title}`,
+                  )}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-muted/50 px-2.5 py-1.5 text-[11px] text-muted-foreground transition hover:border-primary/40 hover:text-foreground"
+                >
+                  <KeyRound className="size-3" />
+                  {row.course.title}
+                  <span className="text-gold-text">جدّد</span>
+                </a>
+              ))}
+            </div>
+          </div>
+        ) : null}
+      </div>
+      ) : null}
 
       <section className="container-page py-8">
         {enrollmentsLoading || detailsLoading ? (
