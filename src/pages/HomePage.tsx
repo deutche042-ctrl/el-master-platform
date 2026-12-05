@@ -127,14 +127,14 @@ export function HomePage() {
 
           {/* Center: teacher portrait */}
           <div className="relative flex justify-center self-end lg:col-span-4">
-            <div className="relative -mb-4 w-64 sm:-mb-6 sm:w-72 lg:w-[300px]">
+            <div className="relative -mb-4 w-72 sm:-mb-6 sm:w-80 lg:w-[330px]">
               <div className="pointer-events-none absolute left-1/2 top-10 size-60 -translate-x-1/2 rounded-full bg-[#BE123C]/45 blur-3xl" />
-              <div className="relative z-10 overflow-hidden rounded-[2rem] border border-white/25 bg-white/10 p-2 shadow-[0_24px_60px_rgba(0,0,0,0.55)] backdrop-blur-sm">
+              <div className="relative z-10 overflow-hidden rounded-[2rem] shadow-[0_24px_60px_rgba(0,0,0,0.55)]">
                 <img
                   src="/images/teacher/hero.jpg"
                   alt="مستر اللغة الإنجليزية"
                   fetchPriority="high"
-                  className="aspect-[3/4] w-full rounded-[1.55rem] object-cover object-top"
+                  className="aspect-[3/4] w-full object-cover object-top"
                 />
               </div>
             </div>
