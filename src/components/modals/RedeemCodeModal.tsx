@@ -201,7 +201,7 @@ export function RedeemCodeModal({
                   </p>
                 ) : (
                   <p className="text-xs text-muted-foreground">
-                    الكود بيتكوّن من 4 حروف و4 أرقام بعد ENG. متنساش الشرطات.
+                    اكتب الكود زي ما وصلك بالظبط — الشرطات مش إلزامية.
                   </p>
                 )}
               </div>
@@ -230,7 +230,7 @@ export function RedeemCodeModal({
                 size="lg"
                 variant="gold"
                 className="w-full"
-                disabled={redeem.isPending || code.length < 12}
+                disabled={redeem.isPending || code.length < 4}
               >
                 {redeem.isPending ? <Loader2 className="animate-spin" /> : <KeyRound />}
                 تفعيل الكورس

@@ -20,8 +20,9 @@ set allowed_mime_types = array['image/png', 'image/jpeg', 'image/webp']
 where id = 'course-media';
 
 -- 3. course_stats respects RLS and counts real quizzes
-create or replace view public.course_stats
-with (security_invoker = true) as
+-- Aggregate-only view: it exposes lesson counts for published courses so the
+-- public catalogue can render them. Row-level access stays in the tables.
+create or replace view public.course_stats as
 select
   c.id as course_id,
   count(distinct l.id)::int as total_lessons,

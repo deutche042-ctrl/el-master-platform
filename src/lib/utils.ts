@@ -95,15 +95,25 @@ export function isValidEmail(email: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
 }
 
-/** Formats user typing into ENG-XXXX-XXXX without fighting the cursor. */
+/**
+ * Keeps the code the student typed (uppercase) without forcing the ENG-XXXX-XXXX
+ * shape, so legacy or manually issued codes still reach the server unchanged.
+ */
 export function formatActivationCode(raw: string) {
   const cleaned = raw
     .toUpperCase()
-    .replace(/[^A-Z0-9]/g, "")
-    .slice(0, 11);
-  const body = cleaned.startsWith("ENG") ? cleaned.slice(3) : cleaned;
-  const groups = body.match(/.{1,4}/g) ?? [];
-  return ["ENG", ...groups].join("-").replace(/-$/, "");
+    .replace(/[^A-Z0-9-]/g, "")
+    .replace(/-{2,}/g, "-")
+    .replace(/^-+/, "")
+    .slice(0, 32);
+
+  if (cleaned.includes("-")) return cleaned;
+
+  if (/^ENG[A-Z0-9]{8}$/.test(cleaned)) {
+    return `ENG-${cleaned.slice(3, 7)}-${cleaned.slice(7)}`;
+  }
+
+  return cleaned;
 }
 
 export function whatsappUrl(phone: string, message: string) {

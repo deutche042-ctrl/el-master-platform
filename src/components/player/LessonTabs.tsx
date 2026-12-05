@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import {
   Check,
-  CheckCircle2,
   Clock,
   Download,
   ExternalLink,
@@ -22,17 +21,11 @@ import { data } from "@/lib/data";
 export function LessonTabs({
   lesson,
   quiz,
-  completed,
-  onComplete,
   onOpenQuiz,
-  completing,
 }: {
   lesson: Lesson;
   quiz: QuizForStudent | null;
-  completed: boolean;
-  onComplete: () => void;
   onOpenQuiz: () => void;
-  completing?: boolean;
 }) {
   const { user } = useAuth();
   const notesKey = `elmestar.notes.${user?.id ?? "guest"}.${lesson.id}`;
@@ -100,28 +93,17 @@ export function LessonTabs({
 
       <TabsContent value="overview">
         <Card className="p-5 sm:p-6">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <h3 className="text-base font-bold">عن الدرس</h3>
-              <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-                {lesson.lesson_type === "explanation"
-                  ? "شرح مبسّط ومتدرّج للدرس، بأمثلة من المنهج وطريقة تفكير تنفعك في الامتحان — مش حفظ."
-                  : lesson.lesson_type === "homework_solution"
-                    ? "حل الواجب خطوة بخطوة، مع توضيح الأخطاء الشائعة وإزاي تتجنبها في الامتحان."
-                    : lesson.lesson_type === "pdf"
-                      ? "ملخص مركّز للدرس: أهم النقاط، الكلمات، والقواعد في صفحات قليلة تقدر تراجعها بسرعة."
-                      : "كويز تفاعلي بيقيس فهمك للدرس، بتصحيح فوري وشرح سبب كل إجابة."}
-              </p>
-            </div>
-            <Button
-              size="sm"
-              variant={completed ? "success" : "outline"}
-              onClick={onComplete}
-              disabled={completed || completing}
-            >
-              {completed ? <CheckCircle2 /> : <Check />}
-              {completed ? "الدرس مكتمل" : completing ? "جاري الحفظ..." : "علّم كمكتمل"}
-            </Button>
+          <div>
+            <h3 className="text-base font-bold">عن الدرس</h3>
+            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+              {lesson.lesson_type === "explanation"
+                ? "شرح مبسّط ومتدرّج للدرس، بأمثلة من المنهج وطريقة تفكير تنفعك في الامتحان — مش حفظ."
+                : lesson.lesson_type === "homework_solution"
+                  ? "حل الواجب خطوة بخطوة، مع توضيح الأخطاء الشائعة وإزاي تتجنبها في الامتحان."
+                  : lesson.lesson_type === "pdf"
+                    ? "ملخص مركّز للدرس: أهم النقاط، الكلمات، والقواعد في صفحات قليلة تقدر تراجعها بسرعة."
+                    : "كويز تفاعلي بيقيس فهمك للدرس، بتصحيح فوري وشرح سبب كل إجابة."}
+            </p>
           </div>
 
           <div className="mt-5 grid gap-3 sm:grid-cols-2">

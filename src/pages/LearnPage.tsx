@@ -426,13 +426,10 @@ export function LearnPage() {
                   <LessonTabs
                     lesson={bundle.lesson}
                     quiz={bundle.quiz}
-                    completed={lessonCompleted}
-                    onComplete={() => void handleComplete()}
                     onOpenQuiz={() => {
                       setQuizOpen(true);
                       window.scrollTo({ top: 100, behavior: "smooth" });
                     }}
-                    completing={saveProgress.isPending}
                   />
                 ) : null}
 
