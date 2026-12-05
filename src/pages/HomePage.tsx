@@ -125,22 +125,32 @@ export function HomePage() {
             </div>
           </div>
 
-          {/* Center: teacher cutout */}
+          {/* Center: teacher portrait */}
           <div className="relative flex justify-center self-end lg:col-span-4">
-            <div className="relative -mb-4 w-72 sm:-mb-6 sm:w-80 lg:w-[330px]">
+            <div className="relative -mb-4 w-64 sm:-mb-6 sm:w-72 lg:w-[300px]">
               <div className="pointer-events-none absolute left-1/2 top-10 size-60 -translate-x-1/2 rounded-full bg-[#BE123C]/45 blur-3xl" />
-              <img
-                src="/images/teacher_cutout.png"
-                alt="مستر اللغة الإنجليزية"
-                fetchPriority="high"
-                className="relative z-10 h-auto w-full object-contain drop-shadow-[0_14px_24px_rgba(0,0,0,0.55)]"
-              />
+              <div className="relative z-10 overflow-hidden rounded-[2rem] border border-white/25 bg-white/10 p-2 shadow-[0_24px_60px_rgba(0,0,0,0.55)] backdrop-blur-sm">
+                <img
+                  src="/images/teacher/hero.jpg"
+                  alt="مستر اللغة الإنجليزية"
+                  fetchPriority="high"
+                  className="aspect-[3/4] w-full rounded-[1.55rem] object-cover object-top"
+                />
+              </div>
             </div>
           </div>
 
           {/* Left: bio */}
           <div className="space-y-2 pb-12 text-right lg:col-span-3 lg:pb-24">
-            <h3 className="text-base font-extrabold text-white">منصة المستر:</h3>
+            <div className="flex items-center gap-2.5">
+              <img
+                src="/images/teacher/about.jpg"
+                alt="المستر"
+                loading="lazy"
+                className="size-9 rounded-full border border-white/25 object-cover object-top"
+              />
+              <h3 className="text-base font-extrabold text-white">منصة المستر:</h3>
+            </div>
             <p className="text-xs leading-relaxed text-slate-300 sm:text-sm">
               منصة متكاملة مصممة لطلاب الثانوية العامة في مادة اللغة الإنجليزية.
               شرح مبسط لكل وحدة، حل بنوك أسئلة ضخمة، وتدريب عملي على القطعة
@@ -357,12 +367,16 @@ export function HomePage() {
         </div>
 
         <div className="relative mt-28 bg-[#0F172A] px-4 pb-12 pt-44 sm:mt-32 sm:px-6 sm:pt-52">
-          <img
-            src="/images/teacher_cutout.png"
-            alt="المستر"
-            loading="lazy"
-            className="pointer-events-none absolute -top-36 left-1/2 z-0 h-auto w-60 -translate-x-1/2 select-none object-contain drop-shadow-2xl sm:-top-44 sm:w-72"
-          />
+          <div className="pointer-events-none absolute -top-28 left-1/2 z-0 -translate-x-1/2">
+            <div className="overflow-hidden rounded-full border-[6px] border-[#0F172A] shadow-2xl">
+              <img
+                src="/images/teacher/years.jpg"
+                alt="المستر"
+                loading="lazy"
+                className="size-56 select-none object-cover object-top sm:size-64"
+              />
+            </div>
+          </div>
 
           <div className="relative z-10 mx-auto grid max-w-6xl grid-cols-1 gap-5 md:grid-cols-3">
             {gradeCards.map((card) => (
