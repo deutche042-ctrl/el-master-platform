@@ -275,7 +275,7 @@ export function AuthPage() {
                     <div className="space-y-1.5">
                       <Label htmlFor="email">البريد الإلكتروني</Label>
                       <div className="relative">
-                        <Mail className="pointer-events-none absolute end-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                        <Mail className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                         <Input
                           id="email"
                           type="email"
@@ -407,19 +407,16 @@ export function AuthPage() {
             ))}
           </div>
 
-          <div className="relative rounded-2xl border border-white/15 bg-white/10 p-5 backdrop-blur">
-            <p className="text-sm leading-relaxed text-white/90">
-              «أول مرة أحس إن القطعة ممكن تتحل بمنطق مش بحفظ. الكويزات والشرح خلو
-              الفرق واضح في درجاتي.»
-            </p>
-            <div className="mt-3 flex items-center gap-2.5">
-              <span className="grid size-9 place-items-center rounded-full bg-white/20 text-xs font-bold">
-                ي.ع
-              </span>
-              <div>
-                <p className="text-xs font-semibold">يوسف عمرو</p>
-                <p className="text-[10px] text-white/60">تانية ثانوي</p>
-              </div>
+          <div className="relative mt-8 flex items-end justify-center">
+            <div className="pointer-events-none absolute bottom-8 size-56 rounded-full bg-[radial-gradient(circle,rgba(190,18,60,0.35),transparent_65%)] blur-2xl" />
+            <img
+              src="/images/teacher_cutout.png"
+              alt="المستر — مدرّس اللغة الإنجليزية"
+              className="relative -mb-10 h-52 w-auto select-none object-contain drop-shadow-[0_24px_45px_rgba(0,0,0,0.45)] xl:h-64"
+            />
+            <div className="absolute bottom-2 start-0 rounded-xl border border-white/20 bg-white/10 px-3 py-2 backdrop-blur">
+              <p className="text-xs font-bold">المستر</p>
+              <p className="text-[10px] text-white/65">مدرّس اللغة الإنجليزية — الثانوية</p>
             </div>
           </div>
         </div>
