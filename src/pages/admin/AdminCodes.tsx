@@ -559,6 +559,7 @@ export function AdminCodes() {
                 <SelectItem value="available">متاح</SelectItem>
                 <SelectItem value="used">مستخدم</SelectItem>
                 <SelectItem value="disabled">متوقف</SelectItem>
+                <SelectItem value="expired">منتهي</SelectItem>
               </SelectContent>
             </Select>
             <Select
