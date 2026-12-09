@@ -21,6 +21,7 @@ if ($jsonStart -lt 0 -or $jsonEnd -lt $jsonStart) {
 
 $parsed = $raw.Substring($jsonStart, $jsonEnd - $jsonStart + 1) | ConvertFrom-Json
 $results = @($parsed.results)
+$errors = @($results | Where-Object { $_.level -eq "ERROR" })
 $blocked = @(
   $results | Where-Object {
     $_.name -eq "function_search_path_mutable" -or
@@ -34,6 +35,11 @@ $blocked = @(
 $manual = @($results | Where-Object { $_.name -eq "auth_leaked_password_protection" })
 if ($manual.Count -gt 0) {
   Write-Warning "Leaked Password Protection must be enabled manually in Supabase Dashboard."
+}
+
+if ($errors.Count -gt 0) {
+  $errors | ConvertTo-Json -Depth 10
+  throw "Supabase security advisors contain ERROR-level findings."
 }
 
 if ($blocked.Count -gt 0) {

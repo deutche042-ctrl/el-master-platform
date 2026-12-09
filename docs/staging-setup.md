@@ -24,6 +24,8 @@ Create:
 
 Add their credentials only to the local staging environment file.
 
+Make sure `TEST_STUDENT_EMAIL` has an active enrollment in the test course, or make the test course free. Without lesson access, `start_quiz_session` fails with `no_access` before testing the attempt limit.
+
 ## 4. Add A Test Quiz
 
 Create one published course, one module, one lesson, and one quiz with at least four questions. Save the quiz UUID as `TEST_QUIZ_ID`.
@@ -32,7 +34,7 @@ Create one published course, one module, one lesson, and one quiz with at least 
 
 ```powershell
 Copy-Item .env.staging.example .env.staging
-npm run dev
+npm run dev -- --mode staging
 ```
 
 Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` from the staging project.

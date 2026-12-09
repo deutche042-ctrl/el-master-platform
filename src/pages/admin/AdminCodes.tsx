@@ -140,6 +140,12 @@ export function AdminCodes() {
     available: 0,
   };
 
+  useEffect(() => {
+    if (isLoading) return;
+    const maxPage = Math.max(1, Math.ceil(totalCodes / pageSize));
+    if (page > maxPage) setPage(maxPage);
+  }, [isLoading, page, pageSize, totalCodes]);
+
   const targetReady =
     (scope === "course" && Boolean(courseId)) ||
     (scope === "lesson" && Boolean(lessonId)) ||

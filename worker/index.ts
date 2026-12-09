@@ -94,11 +94,17 @@ app.post("/api/video/sign", async (c) => {
 
   const base = (c.env.VIDEO_CDN_BASE ?? "").replace(/\/$/, "");
   if (!base) {
+    console.error(
+      JSON.stringify({ message: "cdn_not_configured", path: c.req.path }),
+    );
     return c.json({ error: "cdn_not_configured" }, 503);
   }
 
   const secret = c.env.VIDEO_SIGNING_SECRET ?? "";
   if (secret.length < 16) {
+    console.error(
+      JSON.stringify({ message: "signing_not_configured", path: c.req.path }),
+    );
     return c.json({ error: "signing_not_configured" }, 503);
   }
   const expires = Math.floor(Date.now() / 1000) + 60 * 15;

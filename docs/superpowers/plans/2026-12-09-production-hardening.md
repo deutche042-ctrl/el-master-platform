@@ -115,7 +115,7 @@ git commit -m "fix: generate activation codes with web crypto"
 ## Task 2: تقفيل دوال Supabase الداخلية وتنظيف Advisors
 
 **Files:**
-- Create: `supabase/migrations/20261210090000_security_advisors_cleanup.sql`
+- Create: `supabase/migrations/20261209100000_security_advisors_cleanup.sql`
 - Create: `scripts/check-supabase-advisors.ps1`
 - Modify: `package.json`
 
@@ -192,7 +192,7 @@ Expected: Migration ناجحة، ولا توجد أخطاء lint.
 - [ ] **Step 7: Commit**
 
 ```powershell
-git add supabase/migrations/20261210090000_security_advisors_cleanup.sql scripts/check-supabase-advisors.ps1 package.json
+git add supabase/migrations/20261209100000_security_advisors_cleanup.sql scripts/check-supabase-advisors.ps1 package.json
 git commit -m "security: harden supabase function access and advisors"
 ```
 
@@ -276,9 +276,7 @@ jobs:
 
 أضف في `docs/backup-rollback.md` أن Backup اليومي يعمل من GitHub Actions، وأن الاستعادة تحتاج:
 
-```powershell
-npx supabase db query --remote --file backups/restore.sql --workdir .
-```
+خطوات الاستعادة تُعد يدويًا من ملف `backups/supabase-data-*.json`. لا تفترض وجود `backups/restore.sql`؛ جهّز ملف SQL من البيانات المحفوظة، راجعه، ثم نفّذه على Staging أولًا.
 
 - [ ] **Step 5: اختبر Workflows**
 
@@ -513,10 +511,9 @@ git commit -m "a11y: improve mobile touch targets and reveal motion"
 - Modify: `src/lib/remote/api.ts`
 - Modify: `src/lib/demo/api.ts`
 - Modify: `src/pages/admin/AdminCodes.tsx`
-- Modify: `src/pages/admin/AdminQuizzes.tsx`
 - Create: `src/lib/adminPagination.ts`
 - Create: `src/lib/adminPagination.test.ts`
-- Create: `supabase/migrations/20261210093000_admin_pagination.sql`
+- Create: `supabase/migrations/20261209104500_admin_search_codes.sql`
 
 **Interfaces:**
 - Produces: `adminListCodes(query: { page?: number; pageSize?: number; search?: string })` و`adminListQuizzes(query: { page?: number; pageSize?: number })`.
@@ -637,7 +634,7 @@ Expected: PASS.
 - [ ] **Step 7: Commit**
 
 ```powershell
-git add src/types/api.ts src/lib/remote/api.ts src/lib/demo/api.ts src/lib/adminPagination.ts src/lib/adminPagination.test.ts src/pages/admin/AdminCodes.tsx src/pages/admin/AdminQuizzes.tsx supabase/migrations/20261210093000_admin_pagination.sql
+git add src/types/api.ts src/lib/remote/api.ts src/lib/demo/api.ts src/lib/adminPagination.ts src/lib/adminPagination.test.ts src/pages/admin/AdminCodes.tsx supabase/migrations/20261209104500_admin_search_codes.sql
 git commit -m "feat: paginate admin code and quiz management"
 ```
 
@@ -758,7 +755,7 @@ git commit -m "test: add supabase integration security suite"
 ## Task 8: تنظيف RLS Performance Advisors
 
 **Files:**
-- Create: `supabase/migrations/20261210094500_rls_performance_cleanup.sql`
+- Create: `supabase/migrations/20261209103000_rls_auth_initplan_cleanup.sql`
 - Modify: `scripts/check-supabase-advisors.ps1`
 
 **Interfaces:**
@@ -826,7 +823,7 @@ Expected: لا توجد `auth_rls_initplan` warnings.
 - [ ] **Step 5: Commit**
 
 ```powershell
-git add supabase/migrations/20261210094500_rls_performance_cleanup.sql scripts/check-supabase-advisors.ps1
+git add supabase/migrations/20261209103000_rls_auth_initplan_cleanup.sql scripts/check-supabase-advisors.ps1
 git commit -m "perf: optimize rls policies for auth initialization"
 ```
 

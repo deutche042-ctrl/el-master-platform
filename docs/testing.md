@@ -19,7 +19,7 @@ Uses the installed Edge browser. It covers public pages, sign-in, touch targets,
 
 ## Supabase Integration
 
-Copy `.env.test.example` to a local staging-only environment file and fill:
+Copy `.env.test.example` to `.env.test.local` and fill:
 
 - `VITE_SUPABASE_URL`
 - `VITE_SUPABASE_ANON_KEY`
@@ -33,7 +33,14 @@ Then run:
 npm run test:integration
 ```
 
+If you prefer `.env.staging`, run:
+
+```powershell
+npm run test:integration -- --mode staging
+```
+
 Do not point `RUN_SUPABASE_INTEGRATION=1` at production. Use a separate Staging project.
+The quiz-limit test expects a disposable staging quiz and a test student with access. Reset that staging data before repeating the suite.
 
 ## Database Health
 

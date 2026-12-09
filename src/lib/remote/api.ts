@@ -761,50 +761,35 @@ export const remoteApi: PlatformApi = {
     const client = requireClient();
     const page = Math.max(1, Math.floor(query.page ?? 1));
     const pageSize = Math.min(100, Math.max(1, Math.floor(query.pageSize ?? 50)));
-    let request = client
-      .from("enrollment_codes")
-      .select(
-        "*, course:courses(title), lesson:lessons(title), used_profile:profiles!enrollment_codes_used_by_fkey(full_name)",
-        { count: "exact" },
-      )
-      .order("created_at", { ascending: false })
-      .range((page - 1) * pageSize, page * pageSize - 1);
-    if (query.scope && query.scope !== "all") {
-      request = request.eq("scope", query.scope);
-    }
-    const now = new Date().toISOString();
-    if (query.status === "used") request = request.eq("is_used", true);
-    if (query.status === "disabled") {
-      request = request.eq("is_used", false).eq("is_active", false);
-    }
-    if (query.status === "available") {
-      request = request
-        .eq("is_used", false)
-        .eq("is_active", true)
-        .or(`expires_at.is.null,expires_at.gt.${now}`);
-    }
-    if (query.status === "expired") {
-      request = request
-        .eq("is_used", false)
-        .eq("is_active", true)
-        .lte("expires_at", now);
-    }
-    const term = query.search?.trim().replace(/[^A-Za-z0-9-]/g, "");
-    if (term) {
-      request = request.or(`code.ilike.%${term}%,batch_name.ilike.%${term}%`);
-    }
-    const result = await request;
+    const result = await client.rpc("admin_search_codes", {
+      p_search: query.search?.trim() || null,
+      p_scope: query.scope ?? null,
+      p_status: query.status ?? null,
+      p_page: page,
+      p_page_size: pageSize,
+    });
     if (result.error) fail(result.error.message);
-    const rows = unwrap(result) as Array<
-      EnrollmentCode & {
-        course: { title: string } | null;
-        lesson: { title: string } | null;
-        used_profile: { full_name: string } | null;
-      }
-    >;
-    const items = rows.map(({ course, lesson, used_profile, ...row }) => {
-      const courseTitle = course?.title ?? "—";
-      const lessonTitle = lesson?.title ?? null;
+    const payload = (result.data ?? {
+      items: [],
+      total: 0,
+      page,
+      pageSize,
+    }) as {
+      items: Array<
+        EnrollmentCode & {
+          course_title: string | null;
+          lesson_title: string | null;
+          used_by_name: string | null;
+        }
+      >;
+      total: number;
+      page: number;
+      pageSize: number;
+    };
+    const rows = payload.items;
+    const items = rows.map(({ course_title, lesson_title, used_by_name, ...row }) => {
+      const courseTitle = course_title ?? "—";
+      const lessonTitle = lesson_title ?? null;
       return {
         ...row,
         course_title: courseTitle,
@@ -816,14 +801,14 @@ export const remoteApi: PlatformApi = {
           gradeLevel: row.grade_level,
           term: row.term,
         }),
-        used_by_name: used_profile?.full_name ?? null,
+        used_by_name: used_by_name ?? null,
       };
     });
     return {
       items,
-      total: result.count ?? items.length,
-      page,
-      pageSize,
+      total: payload.total,
+      page: payload.page,
+      pageSize: payload.pageSize,
     };
   },
 

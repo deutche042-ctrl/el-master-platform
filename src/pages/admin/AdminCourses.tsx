@@ -191,6 +191,16 @@ export function AdminCourses() {
     [courses, content],
   );
 
+  const warnIfPublishing = (courseId: string | undefined, published: boolean) => {
+    if (!courseId || !published || !contentGaps) return;
+    const previous = courses.find((course) => course.id === courseId);
+    if (previous?.is_published) return;
+    const warnings = publishWarnings(contentGaps, courseId);
+    if (warnings.length > 0) {
+      toast.warning(warnings.join(" "), { duration: 8000 });
+    }
+  };
+
   const refreshCourses = () => {
     void queryClient.invalidateQueries({ queryKey: queryKeys.adminCourses });
     void queryClient.invalidateQueries({ queryKey: ["courses"] });
@@ -219,6 +229,7 @@ export function AdminCourses() {
       setSelectedId(course.id);
       refreshCourses();
       refreshContent(course.id);
+      void queryClient.invalidateQueries({ queryKey: queryKeys.adminContentGaps });
     },
     onError: (error) =>
       toast.error(error instanceof Error ? error.message : "تعذّر حفظ الكورس."),
@@ -320,6 +331,7 @@ export function AdminCourses() {
       setLessonForm(null);
       refreshContent();
       refreshCourses();
+      void queryClient.invalidateQueries({ queryKey: queryKeys.adminContentGaps });
       void queryClient.invalidateQueries({ queryKey: queryKeys.adminQuizzes });
       void queryClient.invalidateQueries({ queryKey: ["admin-quiz-lessons"] });
     },
@@ -526,12 +538,7 @@ export function AdminCourses() {
                     aria-label="نشر الكورس"
                     disabled={publishMutation.isPending}
                     onCheckedChange={(checked) => {
-                      if (checked && contentGaps) {
-                        const warnings = publishWarnings(contentGaps, selected.id);
-                        if (warnings.length > 0) {
-                          toast.warning(warnings.join(" "), { duration: 8000 });
-                        }
-                      }
+                      warnIfPublishing(selected.id, checked);
                       publishMutation.mutate({ id: selected.id, published: checked });
                     }}
                   />
@@ -741,6 +748,7 @@ export function AdminCourses() {
               onSubmit={(event) => {
                 event.preventDefault();
                 if (!courseForm.title.trim()) return;
+                warnIfPublishing(courseForm.id, courseForm.is_published);
                 courseMutation.mutate(courseForm);
               }}
             >
