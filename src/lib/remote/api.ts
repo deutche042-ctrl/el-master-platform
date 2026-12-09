@@ -39,7 +39,7 @@ import type {
   UserNotification,
 } from "@/types/database";
 import { requireClient, supabase } from "@/lib/supabase";
-import { uid } from "@/lib/utils";
+import { secureActivationCode, uid } from "@/lib/utils";
 
 const TABLE_LIMIT = 1000;
 
@@ -797,7 +797,7 @@ export const remoteApi: PlatformApi = {
     let guard = 0;
     while (rows.length < quantity && guard < quantity * 50) {
       guard += 1;
-      const code = randomCode();
+      const code = secureActivationCode();
       if (existing.has(code)) continue;
       existing.add(code);
       rows.push({
@@ -850,7 +850,7 @@ export const remoteApi: PlatformApi = {
   async uploadCourseMedia(file, folder) {
     const client = requireClient();
     const ext = file.name.split(".").pop()?.toLowerCase() || "bin";
-    const path = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+    const path = `${folder}/${Date.now()}-${uid("upload")}.${ext}`;
     const bucket = folder === "pdfs" ? "course-files" : "course-media";
     const upload = await client.storage.from(bucket).upload(path, file, {
       cacheControl: bucket === "course-media" ? "31536000" : "3600",
@@ -1346,15 +1346,6 @@ function codeTargetLabel(input: {
     return `${gradeName} • الترم ${input.term === 2 ? "الثاني" : "الأول"}`;
   if (input.scope === "grade") return `${gradeName} • كل الترمين`;
   return input.courseTitle;
-}
-
-function randomCode(): string {
-  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  const group = () =>
-    Array.from({ length: 4 }, () =>
-      alphabet.charAt(Math.floor(Math.random() * alphabet.length)),
-    ).join("");
-  return `ENG-${group()}-${group()}`;
 }
 
 export { uid };

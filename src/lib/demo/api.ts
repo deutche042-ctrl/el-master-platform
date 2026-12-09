@@ -45,13 +45,11 @@ import {
   writeDb,
   type DemoDatabase,
 } from "@/lib/demo/store";
-import { uid } from "@/lib/utils";
+import { secureActivationCode, uid } from "@/lib/utils";
 import type { GenerateCodesInput, ProgressInput } from "@/types/api";
 import { DEMO_ACCOUNT_EMAILS } from "@/lib/demo/seed";
 
 const now = () => new Date().toISOString();
-
-const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
 function unauthorized(message = "سجّل الدخول الأول عشان تكمل."): never {
   throw new Error(message);
@@ -1163,7 +1161,7 @@ export const demoApi: PlatformApi = {
       let guard = 0;
       while (rows.length < quantity && guard < quantity * 40) {
         guard += 1;
-        const code = randomCode();
+      const code = secureActivationCode();
         if (existing.has(code)) continue;
         existing.add(code);
         rows.push({
@@ -1935,14 +1933,6 @@ function buildReview(questions: Question[], answers: Record<string, number | nul
       skill_area: question.skill_area,
     };
   });
-}
-
-function randomCode(): string {
-  const group = () =>
-    Array.from({ length: 4 }, () =>
-      CODE_ALPHABET.charAt(Math.floor(Math.random() * CODE_ALPHABET.length)),
-    ).join("");
-  return `ENG-${group()}-${group()}`;
 }
 
 export { DEMO_ACCOUNT_EMAILS };
