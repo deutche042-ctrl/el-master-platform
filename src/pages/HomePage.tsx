@@ -262,7 +262,7 @@ export function HomePage() {
             <div className="mt-5 text-center sm:hidden">
               <Link
                 to="/courses"
-                className="inline-flex items-center gap-1 text-xs font-bold text-[#BE123C] transition-colors hover:text-[#9F1239]"
+                className="inline-flex min-h-11 items-center gap-1 px-2 text-xs font-bold text-[#BE123C] transition-colors hover:text-[#9F1239]"
               >
                 عرض كل الكورسات
                 <ChevronLeft className="size-3.5" />
