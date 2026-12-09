@@ -6,7 +6,7 @@ export const queryClient = new QueryClient({
   queryCache: new QueryCache({
     onError: (error, query) => {
       captureException(error, {
-        queryKey: JSON.stringify(query.queryKey),
+        queryKeyName: String(query.queryKey[0] ?? "unknown"),
       });
     },
   }),

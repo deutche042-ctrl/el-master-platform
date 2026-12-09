@@ -96,14 +96,17 @@ export function useLessonBundle(lessonId: string | undefined) {
   });
 }
 
-export function useQuizSession(quizId: string) {
+export function useQuizSession(quizId: string, enabled = true) {
   return useQuery({
     queryKey: queryKeys.quizSession(quizId),
     queryFn: () => data.startQuizSession(quizId),
-    enabled: Boolean(quizId),
+    enabled: Boolean(quizId) && enabled,
     staleTime: 0,
     gcTime: 60_000,
     retry: false,
+    refetchOnMount: false,
+    refetchOnReconnect: false,
+    refetchOnWindowFocus: false,
   });
 }
 

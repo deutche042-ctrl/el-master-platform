@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import confetti from "canvas-confetti";
 import { ArrowRight, Check, CheckCircle2, Clock, Loader2, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
@@ -74,7 +74,7 @@ export function QuizEngine({
     isError: sessionFailed,
     error: sessionError,
     refetch: refetchSession,
-  } = useQuizSession(quiz.id);
+  } = useQuizSession(quiz.id, quiz.questions.length > 0);
   const draftKey = draftKeyFor(user?.id, quiz.id);
   const [initialDraft] = useState(() => readDraft(draftKey));
   const [answers, setAnswers] = useState<Record<string, number | null>>(
@@ -84,11 +84,19 @@ export function QuizEngine({
   const [result, setResult] = useState<AttemptResult | null>(null);
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [retrying, setRetrying] = useState(false);
   const submitRef = useRef<(auto?: boolean) => void>(() => {});
   const submittingRef = useRef(false);
   const autoSubmittedRef = useRef(false);
   const warnedRef = useRef({ five: false, one: false });
   const deadline = session ? new Date(session.expires_at).getTime() : 0;
+  const serverOffsetMs = useMemo(
+    () =>
+      session?.server_now
+        ? Date.now() - new Date(session.server_now).getTime()
+        : 0,
+    [session?.server_now],
+  );
 
   const passage =
     quiz.questions.find((question) => question.passage_text)?.passage_text ?? null;
@@ -150,18 +158,35 @@ export function QuizEngine({
   useEffect(() => {
     if (!session) return;
     setSecondsLeft(
-      Math.max(0, Math.ceil((new Date(session.expires_at).getTime() - Date.now()) / 1000)),
+      Math.max(
+        0,
+        Math.ceil(
+          (new Date(session.expires_at).getTime() - (Date.now() - serverOffsetMs)) / 1000,
+        ),
+      ),
     );
+    autoSubmittedRef.current = false;
+    warnedRef.current = { five: false, one: false };
+    setRetrying(false);
     trackEvent("quiz_started", {
       quiz_id: quiz.id,
       attempt: session.attempt_no,
     });
-  }, [quiz.id, session?.id, session?.expires_at, session?.attempt_no]);
+  }, [
+    quiz.id,
+    serverOffsetMs,
+    session?.id,
+    session?.expires_at,
+    session?.attempt_no,
+  ]);
 
   useEffect(() => {
-    if (submitted || !session) return;
+    if (submitted || !session || retrying) return;
     const tick = () => {
-      const remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+      const remaining = Math.max(
+        0,
+        Math.ceil((deadline - (Date.now() - serverOffsetMs)) / 1000),
+      );
       setSecondsLeft(remaining);
       if (remaining <= 0 && !autoSubmittedRef.current) {
         autoSubmittedRef.current = true;
@@ -171,7 +196,7 @@ export function QuizEngine({
     tick();
     const timer = window.setInterval(tick, 500);
     return () => window.clearInterval(timer);
-  }, [deadline, submitted, session]);
+  }, [deadline, retrying, serverOffsetMs, submitted, session]);
 
   useEffect(() => {
     if (submitted) return;
@@ -207,15 +232,13 @@ export function QuizEngine({
     setSubmitted(false);
     setSubmitting(false);
     submittingRef.current = false;
-    autoSubmittedRef.current = false;
-    warnedRef.current = { five: false, one: false };
-    setSecondsLeft(quiz.time_limit_minutes * 60);
+    setRetrying(true);
     void refetchSession();
     window.scrollTo({ top: 90, behavior: "smooth" });
   };
 
   const handleSubmitClick = () => {
-    if (submitted) return;
+    if (submitted || retrying) return;
     const unanswered = quiz.questions.length - answeredCount;
     if (
       unanswered > 0 &&
@@ -224,6 +247,17 @@ export function QuizEngine({
       return;
     void submit();
   };
+
+  if (quiz.questions.length === 0) {
+    return (
+      <Card className="p-8 text-center">
+        <p className="text-sm font-bold">الكويز لسه بيتجهز</p>
+        <p className="mt-1 text-xs text-muted-foreground">
+          الأسئلة هتظهر هنا أول ما تكون جاهزة. جرّب باقي دروس الكورس.
+        </p>
+      </Card>
+    );
+  }
 
   if (sessionLoading) {
     return (
@@ -253,17 +287,6 @@ export function QuizEngine({
             إعادة المحاولة
           </Button>
         </div>
-      </Card>
-    );
-  }
-
-  if (quiz.questions.length === 0) {
-    return (
-      <Card className="p-8 text-center">
-        <p className="text-sm font-bold">الكويز لسه بيتجهز</p>
-        <p className="mt-1 text-xs text-muted-foreground">
-          الأسئلة هتظهر هنا أول ما تكون جاهزة. جرّب باقي دروس الكورس.
-        </p>
       </Card>
     );
   }
@@ -312,7 +335,7 @@ export function QuizEngine({
             </span>
             <Button
               onClick={handleSubmitClick}
-              disabled={submitting || submitted}
+              disabled={submitting || submitted || retrying}
               variant={submitted ? "success" : "default"}
               className="px-4 sm:px-5"
             >
@@ -403,9 +426,18 @@ export function QuizEngine({
               </p>
             </div>
           </div>
-          <Button variant="outline" onClick={retry} className="bg-white dark:bg-slate-900">
+          <Button
+            variant="outline"
+            onClick={retry}
+            disabled={retrying || session.attempts_left <= 0}
+            className="bg-white dark:bg-slate-900"
+          >
             <RotateCcw />
-            إعادة المحاولة
+            {retrying
+              ? "بنجهّز محاولة جديدة…"
+              : session.attempts_left <= 0
+                ? "انتهت المحاولات"
+                : "إعادة المحاولة"}
           </Button>
         </div>
       ) : null}
@@ -455,7 +487,7 @@ export function QuizEngine({
                     <button
                       key={optionIndex}
                       type="button"
-                      disabled={submitted}
+                      disabled={submitted || retrying}
                       onClick={() =>
                         setAnswers((previous) => ({
                           ...previous,

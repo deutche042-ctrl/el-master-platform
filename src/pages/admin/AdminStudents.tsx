@@ -231,13 +231,7 @@ export function AdminStudents() {
   });
 
   const approvePending = useMutation({
-    mutationFn: async () => {
-      const pending = studentsAll.filter((student) => student.status === "pending");
-      for (const student of pending) {
-        await data.adminSetStudentStatus(student.id, "active", null);
-      }
-      return pending.length;
-    },
+    mutationFn: () => data.adminApprovePendingStudents(),
     onSuccess: (count) => {
       trackEvent("admin_approved", { result: `bulk_${count}` });
       toast.success(`تم قبول ${count} حساب في دفعة واحدة`);

@@ -153,6 +153,7 @@ export interface PlatformApi {
   adminAnalyticsSummary(days?: number): Promise<AnalyticsSummary>;
   adminOverview(): Promise<AdminOverview>;
   adminContentGaps(): Promise<AdminContentGaps>;
+  adminApprovePendingStudents(): Promise<number>;
   adminSetStudentStatus(
     userId: string,
     status: AccountStatus,

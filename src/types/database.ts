@@ -131,6 +131,7 @@ export interface QuizAttempt {
   score: number;
   total_questions: number;
   answers: Record<string, number | null>;
+  review_snapshot?: QuestionReview[] | null;
   completed_at: string;
 }
 
@@ -141,6 +142,7 @@ export interface QuizSession {
   attempt_no: number;
   started_at: string;
   expires_at: string;
+  server_now: string;
   status: QuizSessionStatus;
   attempts_used: number;
   attempts_left: number;
@@ -214,6 +216,7 @@ export interface QuestionReview {
   your_index: number | null;
   is_correct: boolean;
   explanation: string;
+  skill_area: QuestionSkill;
 }
 
 export interface AttemptResult {

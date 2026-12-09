@@ -24,7 +24,13 @@ export default defineConfig({
   projects: [
     {
       name: "chromium",
-      use: { ...devices["Desktop Chrome"] },
+      use: {
+        ...devices["Desktop Chrome"],
+        channel: (process.env.PLAYWRIGHT_CHANNEL || undefined) as
+          | "chrome"
+          | "msedge"
+          | undefined,
+      },
     },
   ],
 });

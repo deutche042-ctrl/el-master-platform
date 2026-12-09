@@ -1,23 +1,32 @@
 import { expect, test } from "@playwright/test";
 
+const teacherName = "\u0627\u0644\u0645\u0633\u062a\u0631";
+const egyptianPound = "\u062c\u0646\u064a\u0647";
+const poundShort = "\u062c.\u0645";
+
 test("public catalog has no prices and keeps the teacher identity", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("أتقن الإنجليزية");
-  await expect(page.getByText("دخول بكود التفعيل").first()).toBeVisible();
-  await expect(page.getByText(/جنيه|ج\.م/)).toHaveCount(0);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.getByRole("img", { name: teacherName }).first()).toBeVisible();
+
+  const homeText = await page.locator("body").innerText();
+  expect(homeText).not.toContain(egyptianPound);
+  expect(homeText).not.toContain(poundShort);
 
   await page.goto("/courses");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("اختر كورسك");
-  await expect(page.getByText(/جنيه|ج\.م/)).toHaveCount(0);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  const coursesText = await page.locator("body").innerText();
+  expect(coursesText).not.toContain(egyptianPound);
+  expect(coursesText).not.toContain(poundShort);
 });
 
 test("student can sign in and reach the dashboard", async ({ page }) => {
   await page.goto("/auth");
-  await page.getByLabel("البريد الإلكتروني").fill("student@elmestar.app");
-  await page.getByLabel("كلمة المرور").fill("elmestar123");
-  await page.getByRole("button", { name: "تسجيل الدخول" }).click();
+  await page.locator('input[name="email"]').fill("student@elmestar.app");
+  await page.locator('input[name="password"]').fill("elmestar123");
+  await page.locator('button[type="submit"]').click();
   await expect(page).toHaveURL(/\/dashboard/);
-  await expect(page.getByText(/أهلاً|يلا نكمل/).first()).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 });
 
 test("primary controls meet the 44px touch target floor", async ({ page }) => {

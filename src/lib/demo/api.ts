@@ -90,15 +90,11 @@ function quizSessionView(
   db: DemoDatabase,
   session: QuizSession,
 ): QuizSession {
-  const used = db.quizSessions.filter(
-    (row) =>
-      row.user_id === session.user_id &&
-      row.quiz_id === session.quiz_id &&
-      row.status !== "active",
-  ).length;
+  const used = attemptsUsedForQuiz(db, session.user_id, session.quiz_id);
   return {
     ...session,
-    attempts_used: used,
+    server_now: now(),
+    attempts_used: used + 1,
     attempts_left: Math.max(0, 3 - used - 1),
   };
 }
@@ -143,8 +139,62 @@ function deleteLessonsCascade(db: DemoDatabase, lessonIds: Set<string>) {
   db.quizzes = db.quizzes.filter((quiz) => !quizIds.has(quiz.id));
   db.questions = db.questions.filter((question) => !quizIds.has(question.quiz_id));
   db.attempts = db.attempts.filter((attempt) => !quizIds.has(attempt.quiz_id));
+  db.quizSessions = db.quizSessions.filter((session) => !quizIds.has(session.quiz_id));
   db.lessons = db.lessons.filter((lesson) => !lessonIds.has(lesson.id));
   db.progress = db.progress.filter((row) => !lessonIds.has(row.lesson_id));
+}
+
+function quizIdsForLessons(db: DemoDatabase, lessonIds: Set<string>) {
+  return new Set(
+    db.quizzes
+      .filter((quiz) => lessonIds.has(quiz.lesson_id))
+      .map((quiz) => quiz.id),
+  );
+}
+
+function hasLessonStudentData(db: DemoDatabase, lessonIds: Set<string>) {
+  const quizIds = quizIdsForLessons(db, lessonIds);
+  return (
+    db.progress.some((row) => lessonIds.has(row.lesson_id)) ||
+    db.lessonGrants.some((row) => lessonIds.has(row.lesson_id)) ||
+    db.codes.some((row) => Boolean(row.lesson_id && lessonIds.has(row.lesson_id))) ||
+    db.attempts.some((row) => quizIds.has(row.quiz_id)) ||
+    db.quizSessions.some((row) => quizIds.has(row.quiz_id))
+  );
+}
+
+function assertLessonDeletionSafe(db: DemoDatabase, lessonIds: Set<string>) {
+  if (hasLessonStudentData(db, lessonIds)) {
+    throw new Error(
+      "الدرس أو الوحدة فيها تقدم أو محاولات أو أكواد طلاب. أخفيها بدل حذفها أو احذف بياناتها أولًا.",
+    );
+  }
+}
+
+function attemptsUsedForQuiz(db: DemoDatabase, userId: string, quizId: string) {
+  const completedSessions = db.quizSessions.filter(
+    (row) =>
+      row.user_id === userId &&
+      row.quiz_id === quizId &&
+      row.status !== "active",
+  ).length;
+  const legacyAttempts = db.attempts.filter(
+    (row) => row.user_id === userId && row.quiz_id === quizId && !row.session_id,
+  ).length;
+  return completedSessions + legacyAttempts;
+}
+
+function expireQuizSessions(db: DemoDatabase, userId: string, quizId: string) {
+  db.quizSessions.forEach((row) => {
+    if (
+      row.user_id === userId &&
+      row.quiz_id === quizId &&
+      row.status === "active" &&
+      new Date(row.expires_at).getTime() <= Date.now()
+    ) {
+      row.status = "expired";
+    }
+  });
 }
 
 function mapEnrollments(db: DemoDatabase, userId: string): EnrollmentWithCourse[] {
@@ -696,11 +746,18 @@ export const demoApi: PlatformApi = {
   },
 
   async startQuizSession(quizId) {
-    const db = readDb();
+    let db = readDb();
     const user = currentDbUser(db);
     const { course } = quizContext(db, quizId);
     if (!hasAccess(db, course, user) && user.role !== "admin") {
       throw new Error("مفيش وصول لده الكويز.");
+    }
+    mutateDb((inner) => expireQuizSessions(inner, user.id, quizId));
+    db = readDb();
+
+    const questions = db.questions.filter((question) => question.quiz_id === quizId);
+    if (!questions.length) {
+      throw new Error("الكويز لسه بيتجهز. جرّب تاني بعد ما الأسئلة تتضاف.");
     }
 
     const current = db.quizSessions.find(
@@ -712,12 +769,7 @@ export const demoApi: PlatformApi = {
     );
     if (current) return quizSessionView(db, current);
 
-    const used = db.quizSessions.filter(
-      (row) =>
-        row.user_id === user.id &&
-        row.quiz_id === quizId &&
-        row.status !== "active",
-    ).length;
+    const used = attemptsUsedForQuiz(db, user.id, quizId);
     if (used >= 3) {
       throw new Error("استهلكت الحد الأقصى 3 محاولات لهذا الكويز.");
     }
@@ -733,6 +785,7 @@ export const demoApi: PlatformApi = {
       expires_at: new Date(
         Date.now() + quiz.time_limit_minutes * 60_000,
       ).toISOString(),
+      server_now: now(),
       status: "active",
       attempts_used: used,
       attempts_left: Math.max(0, 3 - used),
@@ -760,6 +813,9 @@ export const demoApi: PlatformApi = {
       const questions = db.questions
         .filter((question) => question.quiz_id === session.quiz_id)
         .sort((a, b) => a.sort_order - b.sort_order);
+      if (!questions.length) {
+        throw new Error("الكويز لسه بيتجهز. جرّب تاني بعد ما الأسئلة تتضاف.");
+      }
       const review = buildReview(questions, input.answers);
       const attempt: QuizAttempt = {
         id: uid("a"),
@@ -770,6 +826,7 @@ export const demoApi: PlatformApi = {
         score: review.filter((row) => row.is_correct).length,
         total_questions: questions.length,
         answers: input.answers,
+        review_snapshot: review,
         completed_at: now(),
       };
       db.attempts.push(attempt);
@@ -894,6 +951,19 @@ export const demoApi: PlatformApi = {
       const lessonIds = new Set(
         inner.lessons.filter((lesson) => moduleIds.has(lesson.module_id)).map((l) => l.id),
       );
+      assertLessonDeletionSafe(inner, lessonIds);
+      if (
+        inner.enrollments.some((row) => row.course_id === courseId) ||
+        inner.codes.some(
+          (row) =>
+            row.course_id === courseId ||
+            Boolean(row.lesson_id && lessonIds.has(row.lesson_id)),
+        )
+      ) {
+        throw new Error(
+          "الكورس فيه اشتراكات أو أكواد طلاب. أخفيه بدل حذفه أو احذف بياناته أولًا.",
+        );
+      }
       deleteLessonsCascade(inner, lessonIds);
       inner.modules = inner.modules.filter((module) => module.course_id !== courseId);
       inner.courses = inner.courses.filter((course) => course.id !== courseId);
@@ -959,6 +1029,7 @@ export const demoApi: PlatformApi = {
           .filter((lesson) => lesson.module_id === moduleId)
           .map((lesson) => lesson.id),
       );
+      assertLessonDeletionSafe(inner, lessonIds);
       deleteLessonsCascade(inner, lessonIds);
       inner.modules = inner.modules.filter((module) => module.id !== moduleId);
     });
@@ -1034,6 +1105,7 @@ export const demoApi: PlatformApi = {
     const db = readDb();
     requireAdmin(db);
     mutateDb((inner) => {
+      assertLessonDeletionSafe(inner, new Set([lessonId]));
       deleteLessonsCascade(inner, new Set([lessonId]));
     });
   },
@@ -1358,19 +1430,26 @@ export const demoApi: PlatformApi = {
       { attempted: number; correct: number }
     >();
     attempts.forEach((attempt) => {
-      db.questions
-        .filter((question) => question.quiz_id === attempt.quiz_id)
-        .forEach((question) => {
-          const current = skills.get(question.skill_area) ?? {
-            attempted: 0,
-            correct: 0,
-          };
-          current.attempted += 1;
-          if (attempt.answers[question.id] === question.correct_index) {
-            current.correct += 1;
-          }
-          skills.set(question.skill_area, current);
-        });
+      const rows = attempt.review_snapshot?.length
+        ? attempt.review_snapshot.map((row) => ({
+            skill_area: row.skill_area,
+            correct: row.is_correct,
+          }))
+        : db.questions
+            .filter((question) => question.quiz_id === attempt.quiz_id)
+            .map((question) => ({
+              skill_area: question.skill_area,
+              correct: attempt.answers[question.id] === question.correct_index,
+            }));
+      rows.forEach((row) => {
+        const current = skills.get(row.skill_area) ?? {
+          attempted: 0,
+          correct: 0,
+        };
+        current.attempted += 1;
+        if (row.correct) current.correct += 1;
+        skills.set(row.skill_area, current);
+      });
     });
     const skillRows = [...skills.entries()].map(([skill_area, row]) => ({
       skill_area,
@@ -1597,6 +1676,32 @@ export const demoApi: PlatformApi = {
     };
   },
 
+  async adminApprovePendingStudents(): Promise<number> {
+    const db = readDb();
+    requireAdmin(db);
+    let approved = 0;
+    mutateDb((inner) => {
+      inner.profiles.forEach((profile) => {
+        if (profile.role !== "student" || profile.status !== "pending") return;
+        profile.status = "active";
+        profile.suspended_at = null;
+        profile.suspended_reason = null;
+        profile.active_session_id = null;
+        inner.notifications.push({
+          id: uid("notice"),
+          user_id: profile.id,
+          kind: "account_approved",
+          title: "تم تفعيل حسابك",
+          body: "أهلاً بيك في منصة المستر. حسابك جاهز ويمكنك تفعيل كود الكورس والبدء في التعلم.",
+          read_at: null,
+          created_at: now(),
+        });
+        approved += 1;
+      });
+    });
+    return approved;
+  },
+
   async adminSetStudentStatus(userId, status, reason): Promise<void> {
     const db = readDb();
     const admin = requireAdmin(db);
@@ -1794,6 +1899,12 @@ export const demoApi: PlatformApi = {
     const db = readDb();
     requireAdmin(db);
     mutateDb((inner) => {
+      if (
+        inner.attempts.some((attempt) => attempt.quiz_id === quizId) ||
+        inner.quizSessions.some((session) => session.quiz_id === quizId)
+      ) {
+        throw new Error("الكويز فيه محاولات أو جلسات طلاب. اقفله أو اتركه بدل حذفه.");
+      }
       inner.quizzes = inner.quizzes.filter((quiz) => quiz.id !== quizId);
       const questionIds = new Set(
         inner.questions.filter((question) => question.quiz_id === quizId).map((q) => q.id),
@@ -1821,6 +1932,7 @@ function buildReview(questions: Question[], answers: Record<string, number | nul
       your_index: yourIndex,
       is_correct: yourIndex === question.correct_index,
       explanation: question.explanation,
+      skill_area: question.skill_area,
     };
   });
 }

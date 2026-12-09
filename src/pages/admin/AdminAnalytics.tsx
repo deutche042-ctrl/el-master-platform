@@ -33,7 +33,6 @@ export function AdminAnalytics() {
     ? [
         { label: "بدأ التسجيل", value: funnel.signup_started, icon: Users },
         { label: "أنشأ حساب", value: funnel.signup_created, icon: UserCheck },
-        { label: "تم اعتماده", value: funnel.approved, icon: UserCheck },
         { label: "فعّل كود", value: funnel.code_redeemed, icon: KeyRound },
         { label: "بدأ درس", value: funnel.started_lesson, icon: BookOpen },
         { label: "سلّم كويز", value: funnel.submitted_quiz, icon: ListChecks },

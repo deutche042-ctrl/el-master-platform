@@ -267,7 +267,7 @@ export function Footer() {
               type="button"
               onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
               aria-label="العودة لأعلى"
-              className="grid size-8 place-items-center rounded-lg border border-white/10 text-slate-400 transition-colors hover:border-white/25 hover:text-white"
+              className="grid size-11 place-items-center rounded-lg border border-white/10 text-slate-400 transition-colors hover:border-white/25 hover:text-white"
             >
               <ArrowUp className="size-3.5" />
             </button>

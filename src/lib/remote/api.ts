@@ -45,6 +45,16 @@ const TABLE_LIMIT = 1000;
 
 function friendlyError(message: string): string {
   const text = message.toLowerCase();
+  if (text.includes("quiz_not_ready"))
+    return "الكويز لسه بيتجهز. جرّب تاني بعد ما الأسئلة تتضاف.";
+  if (text.includes("attempt_limit_reached"))
+    return "استهلكت الحد الأقصى 3 محاولات لهذا الكويز.";
+  if (text.includes("quiz_session_closed"))
+    return "تم تسليم المحاولة بالفعل أو انتهى وقتها.";
+  if (text.includes("quiz_time_expired"))
+    return "انتهى وقت الكويز قبل التسليم.";
+  if (text.includes("quiz_session_not_found"))
+    return "جلسة الكويز غير موجودة أو منتهية.";
   if (
     text.includes("profiles_phone_key") ||
     text.includes("profiles.phone") ||
@@ -609,6 +619,23 @@ export const remoteApi: PlatformApi = {
       .select("id", { count: "exact", head: true })
       .eq("course_id", courseId);
     if (codes.error) fail(codes.error.message);
+    const modulesResult = await client
+      .from("modules")
+      .select("id")
+      .eq("course_id", courseId);
+    if (modulesResult.error) fail(modulesResult.error.message);
+    const moduleIds = (modulesResult.data ?? []).map((row) => row.id as string);
+    if (moduleIds.length) {
+      const lessonsResult = await client
+        .from("lessons")
+        .select("id")
+        .in("module_id", moduleIds);
+      if (lessonsResult.error) fail(lessonsResult.error.message);
+      await assertLessonHasNoStudentData(
+        client,
+        (lessonsResult.data ?? []).map((row) => row.id as string),
+      );
+    }
     const blocked = (enrollments.count ?? 0) + (attempts.count ?? 0) + (codes.count ?? 0);
     if (blocked > 0) {
       throw new ApiError(
@@ -1004,6 +1031,13 @@ export const remoteApi: PlatformApi = {
     return (result.data ?? {}) as AdminContentGaps;
   },
 
+  async adminApprovePendingStudents() {
+    const client = requireClient();
+    const result = await client.rpc("admin_approve_pending_students");
+    if (result.error) fail(result.error.message);
+    return Number(result.data ?? 0);
+  },
+
   async adminSetStudentStatus(userId, status: AccountStatus, reason?: string | null) {
     const client = requireClient();
     const result = await client.rpc("admin_set_student_status", {
@@ -1215,7 +1249,12 @@ export const remoteApi: PlatformApi = {
       .select("id", { count: "exact", head: true })
       .eq("quiz_id", quizId);
     if (attempts.error) fail(attempts.error.message);
-    if ((attempts.count ?? 0) > 0) {
+    const sessions = await client
+      .from("quiz_sessions")
+      .select("id", { count: "exact", head: true })
+      .eq("quiz_id", quizId);
+    if (sessions.error) fail(sessions.error.message);
+    if ((attempts.count ?? 0) + (sessions.count ?? 0) > 0) {
       throw new ApiError("الكويز فيه محاولات طلاب. اقفله أو اتركه بدل حذفه.");
     }
     const result = await client.from("quizzes").delete().eq("id", quizId);
@@ -1251,20 +1290,36 @@ async function assertLessonHasNoStudentData(
   if (quizzes.error) fail(quizzes.error.message);
   const quizIds = (quizzes.data ?? []).map((row) => row.id as string);
   let attempts = 0;
+  let sessions = 0;
   if (quizIds.length) {
-    const result = await client
-      .from("quiz_attempts")
-      .select("id", { count: "exact", head: true })
-      .in("quiz_id", quizIds);
-    if (result.error) fail(result.error.message);
-    attempts = result.count ?? 0;
+    const [attemptResult, sessionResult] = await Promise.all([
+      client
+        .from("quiz_attempts")
+        .select("id", { count: "exact", head: true })
+        .in("quiz_id", quizIds),
+      client
+        .from("quiz_sessions")
+        .select("id", { count: "exact", head: true })
+        .in("quiz_id", quizIds),
+    ]);
+    if (attemptResult.error) fail(attemptResult.error.message);
+    if (sessionResult.error) fail(sessionResult.error.message);
+    attempts = attemptResult.count ?? 0;
+    sessions = sessionResult.count ?? 0;
   }
   const grants = await client
     .from("lesson_grants")
     .select("lesson_id", { count: "exact", head: true })
     .in("lesson_id", lessonIds);
   if (grants.error) fail(grants.error.message);
-  if ((progress.count ?? 0) + (codes.count ?? 0) + attempts + (grants.count ?? 0) > 0) {
+  if (
+    (progress.count ?? 0) +
+      (codes.count ?? 0) +
+      attempts +
+      sessions +
+      (grants.count ?? 0) >
+    0
+  ) {
     throw new ApiError(
       "الدرس/الوحدة فيها تقدّم أو محاولات أو أكواد طلاب. أخفي الدرس أو احذف بياناته أولًا.",
     );

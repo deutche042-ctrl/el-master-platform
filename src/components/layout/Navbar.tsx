@@ -147,7 +147,7 @@ export function Navbar() {
               type="button"
               onClick={() => setRedeemOpen(true)}
               className={cn(
-                "hidden items-center gap-1.5 rounded-xl border px-4 py-2 text-xs font-bold transition-colors sm:inline-flex sm:text-sm",
+                "hidden min-h-11 items-center gap-1.5 rounded-xl border px-4 py-2 text-xs font-bold transition-colors sm:inline-flex sm:text-sm",
                 isHome
                   ? "border-amber-400/80 text-amber-300 hover:bg-amber-400/10"
                   : "border-primary/30 text-primary-text hover:bg-primary-soft",
@@ -373,7 +373,7 @@ export function Navbar() {
                   setRedeemOpen(true);
                 }}
                 className={cn(
-                  "mt-2 flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2.5 text-sm font-bold",
+                  "mt-2 flex min-h-11 items-center justify-center gap-1.5 rounded-xl border px-3 py-2.5 text-sm font-bold",
                   isHome
                     ? "border-amber-400/70 text-amber-300"
                     : "border-primary/30 text-primary-text",
