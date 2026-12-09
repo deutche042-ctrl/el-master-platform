@@ -16,6 +16,8 @@
   --primary-hover: #9f1239;
   --primary-soft: rgba(190, 18, 60, 0.08);
   --primary-text: #be123c;
+  --on-primary: #ffffff;
+  --on-gold: #0f172a;
 
   --success: #059669;
   --success-soft: rgba(5, 150, 105, 0.1);
@@ -37,6 +39,12 @@
   --mesh-aura: 0.1;
   --mesh-amber: 0.08;
   --hero-arch: #f8fafc;
+  --control-track: #fde68a;
+  --control-track-dark: #334155;
+  --control-knob: #ffffff;
+  --control-knob-dark: #1e293b;
+  --icon-on-dark: #e2e8f0;
+  --auth-hero-gradient: linear-gradient(135deg, #09131f 0%, #102a38 55%, #2b0d1a 100%);
 }
 
 .dark {
@@ -53,6 +61,8 @@
   --primary-hover: #e11d48;
   --primary-soft: rgba(190, 18, 60, 0.18);
   --primary-text: #fb7185;
+  --on-primary: #ffffff;
+  --on-gold: #0f172a;
 
   --success: #34d399;
   --success-soft: rgba(52, 211, 153, 0.12);
@@ -71,6 +81,11 @@
   --mesh-aura: 0.22;
   --mesh-amber: 0.07;
   --hero-arch: #0b1120;
+  --control-track: #334155;
+  --control-track-dark: #334155;
+  --control-knob: #ffffff;
+  --control-knob-dark: #1e293b;
+  --icon-on-dark: #e2e8f0;
 }
 
 @theme inline {
@@ -91,6 +106,8 @@
   --color-primary-soft: var(--primary-soft);
   --color-primary-text: var(--primary-text);
   --color-primary-foreground: #ffffff;
+  --color-on-primary: var(--on-primary);
+  --color-on-gold: var(--on-gold);
   --color-success: var(--success);
   --color-success-soft: var(--success-soft);
   --color-success-text: var(--success-text);
@@ -329,6 +346,21 @@
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.page-enter {
+  animation: page-enter 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
 .dialog-overlay[data-state="open"] {
   animation: fade-in 0.18s ease-out;
 }
@@ -353,5 +385,8 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
+  }
+  .page-enter {
+    animation: none;
   }
 }

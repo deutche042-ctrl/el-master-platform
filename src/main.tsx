@@ -9,7 +9,9 @@ import { AuthProvider } from "@/hooks/useAuth";
 import { Toaster } from "@/components/ui/toaster";
 import { ErrorBoundary } from "@/components/common/ErrorBoundary";
 import { queryClient } from "@/lib/queryClient";
+import { initializeMonitoring } from "@/lib/monitoring";
 
+initializeMonitoring();
 createRoot(document.getElementById("root") as HTMLElement).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>

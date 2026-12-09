@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
   ArrowRight,
+  BarChart3,
   BookOpen,
   KeyRound,
   LayoutDashboard,
@@ -26,6 +27,7 @@ const adminNav = [
   { to: "/admin/codes", label: "أكواد الاشتراك", icon: KeyRound },
   { to: "/admin/students", label: "الطلاب والاشتراكات", icon: Users },
   { to: "/admin/quizzes", label: "بنك الأسئلة", icon: ListChecks },
+  { to: "/admin/analytics", label: "التحليلات", icon: BarChart3 },
 ];
 
 export function AdminLayout() {

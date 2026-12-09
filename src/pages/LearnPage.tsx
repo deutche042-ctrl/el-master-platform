@@ -55,6 +55,7 @@ import {
   percent,
   whatsappUrl,
 } from "@/lib/utils";
+import { trackEvent } from "@/lib/analytics";
 
 const lessonTypeIcons = {
   explanation: Video,
@@ -125,6 +126,14 @@ export function LearnPage() {
     setMobileContent(false);
   }, [activeId, activeLesson?.lesson_type]);
 
+  useEffect(() => {
+    if (!activeLesson) return;
+    trackEvent("lesson_started", {
+      course_id: detail?.id ?? null,
+      lesson_id: activeLesson.id,
+    });
+  }, [activeLesson?.id, detail?.id]);
+
   const queryClient = useQueryClient();
 
   const goToLesson = (lessonId: string) => {
@@ -143,6 +152,10 @@ export function LearnPage() {
       });
       void queryClient.invalidateQueries({ queryKey: queryKeys.lesson(bundle.lesson.id) });
       if (!alreadyCompleted) {
+        trackEvent("lesson_completed", {
+          course_id: detail?.id ?? null,
+          lesson_id: bundle.lesson.id,
+        });
         if (completedCount + 1 >= outlineLessons.length && outlineLessons.length > 0) {
           confetti({
             particleCount: 160,

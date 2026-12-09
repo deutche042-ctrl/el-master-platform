@@ -6,6 +6,9 @@ import type {
   AdminStudentDetail,
   AdminStudentPatch,
   AttemptResult,
+  AnalyticsEventInput,
+  AnalyticsSummary,
+  ClientErrorInput,
   AuthUser,
   AccountStatus,
   CodeScope,
@@ -31,6 +34,9 @@ import type {
   StudentSummary,
   CourseStat,
   QuizLessonOption,
+  QuizSession,
+  StudentPerformanceReport,
+  UserNotification,
 } from "@/types/database";
 
 export type { AdminQuiz };
@@ -56,6 +62,21 @@ export interface ProgressInput {
   lesson_id: string;
   completed: boolean;
   last_position_seconds: number;
+}
+
+export interface AdminStudentQuery {
+  search?: string;
+  grade?: number | null;
+  status?: AccountStatus | null;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface Paginated<T> {
+  items: T[];
+  total: number;
+  page: number;
+  pageSize: number;
 }
 
 export interface PlatformApi {
@@ -90,11 +111,16 @@ export interface PlatformApi {
   getMyProgress(userId: string): Promise<LessonProgress[]>;
   saveProgress(input: ProgressInput): Promise<LessonProgress>;
   getMyAttempts(userId: string): Promise<QuizAttempt[]>;
-  submitQuizAttempt(
-    quizId: string,
-    answers: Record<string, number | null>,
-  ): Promise<AttemptResult>;
+  startQuizSession(quizId: string): Promise<QuizSession>;
+  submitQuizAttempt(input: {
+    sessionId: string;
+    answers: Record<string, number | null>;
+  }): Promise<AttemptResult>;
   getLeaderboard(grade?: number): Promise<LeaderboardEntry[]>;
+  recordAnalyticsEvent(input: AnalyticsEventInput): Promise<void>;
+  getMyNotifications(userId: string): Promise<UserNotification[]>;
+  markNotificationRead(notificationId: string): Promise<void>;
+  recordClientError(input: ClientErrorInput): Promise<void>;
 
   adminListCourses(): Promise<Course[]>;
   adminSaveCourse(course: Partial<Course> & { id?: string }): Promise<Course>;
@@ -121,7 +147,10 @@ export interface PlatformApi {
   getMediaUrl(ref: string): Promise<string>;
 
   adminListStudents(): Promise<StudentSummary[]>;
+  adminSearchStudents(query: AdminStudentQuery): Promise<Paginated<StudentSummary>>;
   adminStudentDetail(userId: string): Promise<AdminStudentDetail>;
+  adminStudentPerformance(userId: string): Promise<StudentPerformanceReport>;
+  adminAnalyticsSummary(days?: number): Promise<AnalyticsSummary>;
   adminOverview(): Promise<AdminOverview>;
   adminContentGaps(): Promise<AdminContentGaps>;
   adminSetStudentStatus(

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
   ArrowLeft,
@@ -42,6 +42,7 @@ import {
   formatNumber,
   whatsappUrl,
 } from "@/lib/utils";
+import { trackEvent } from "@/lib/analytics";
 
 const lessonIcons = {
   explanation: Video,
@@ -72,6 +73,14 @@ export function CourseDetailPage() {
     () => new Set(enrollments.map((row) => row.course_id)),
     [enrollments],
   );
+
+  useEffect(() => {
+    if (!detail) return;
+    trackEvent("course_viewed", {
+      course_id: detail.id,
+      grade_level: detail.grade_level,
+    });
+  }, [detail?.id, detail?.grade_level]);
 
   if (isLoading) {
     return (
@@ -262,7 +271,7 @@ export function CourseDetailPage() {
                 ) : (
                   <Button size="lg" variant="gold" onClick={() => setRedeemOpen(true)}>
                     <KeyRound />
-                    اشترك في الكورس
+                    فعّل كودك
                   </Button>
                 )}
                 {!unlocked && !blocked && previewLesson ? (
@@ -288,7 +297,7 @@ export function CourseDetailPage() {
               <div className="mt-6 flex items-center gap-3">
                 <span className="size-10 shrink-0 overflow-hidden rounded-xl border border-white/15 bg-[#0F172A]">
                   <img
-                    src="/images/teacher/cutout/course.png"
+                    src="/images/teacher/cutout/course.webp"
                     alt="المستر"
                     className="size-full object-contain"
                   />
@@ -438,17 +447,17 @@ export function CourseDetailPage() {
                 ) : null}
               </div>
               <div className="p-5">
-                <div className="flex items-end justify-between">
+                <div className="flex items-end justify-between gap-3">
                   <div>
-                    <p className="text-[11px] text-muted-foreground">سعر الكورس</p>
-                    {detail.is_free ? (
-                      <p className="mt-1 text-2xl font-extrabold text-success-text">مجاني بالكامل</p>
-                    ) : (
-                      <p className="mt-1 text-2xl font-extrabold">
-                        {formatNumber(detail.price_display ?? 0)}
-                        <span className="ms-1 text-xs font-medium text-muted-foreground">ج.م</span>
-                      </p>
-                    )}
+                    <p className="text-[11px] text-muted-foreground">طريقة الوصول</p>
+                    <p
+                      className={cn(
+                        "mt-1 text-lg font-extrabold",
+                        unlocked ? "text-success-text" : "text-foreground",
+                      )}
+                    >
+                      {unlocked ? "مفتوح على حسابك" : "بكود من المستر"}
+                    </p>
                   </div>
                   {detail.enrolled ? (
                     <Badge variant="success">مشترك</Badge>
@@ -484,19 +493,19 @@ export function CourseDetailPage() {
                     onClick={() => setRedeemOpen(true)}
                   >
                     <KeyRound />
-                    اشترك في الكورس
+                    فعّل كودك
                   </Button>
                 )}
 
                 <p className="mt-2.5 text-center text-[10px] leading-relaxed text-muted-foreground">
                   {unlocked
                     ? "الكورس مفتوح على حسابك — استمتع بكل الدروس."
-                    : "الوصول بيتم بكود تفعيل من الدعم — من غير أي دفع أونلاين."}
+                    : "الوصول مخصص لطلاب المستر ويتم بكود تفعيل من الدعم."}
                 </p>
 
                 <div className="mt-4 flex items-center gap-3 rounded-xl border border-border bg-muted/40 p-3">
                   <img
-                    src="/images/teacher/cutout/course.png"
+                    src="/images/teacher/cutout/course.webp"
                     alt="المستر"
                     loading="lazy"
                     className="size-12 rounded-full border border-border object-contain"
@@ -548,7 +557,7 @@ export function CourseDetailPage() {
               <div className="flex items-start gap-3 p-5">
                 <span className="size-12 shrink-0 overflow-hidden rounded-xl border border-border bg-[#0F172A]">
                   <img
-                    src="/images/teacher/cutout/years.png"
+                    src="/images/teacher/cutout/years.webp"
                     alt="المستر"
                     className="size-full object-contain"
                   />

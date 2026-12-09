@@ -15,7 +15,7 @@ export function FullPageLoader() {
       <div className="flex flex-col items-center gap-4">
         <span className="rounded-2xl bg-[#0F172A] p-2 ring-1 ring-white/10 shadow-lg">
           <img
-            src="/images/logo-brand.png"
+            src="/images/logo-brand.webp"
             alt="المستر"
             className="h-12 w-auto object-contain"
           />

@@ -1,6 +1,7 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
 import { AlertTriangle, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { captureException } from "@/lib/monitoring";
 
 export class ErrorBoundary extends Component<
   { children: ReactNode },
@@ -14,6 +15,7 @@ export class ErrorBoundary extends Component<
 
   componentDidCatch(error: Error, info: ErrorInfo) {
     console.error("Elmestar render error", error, info);
+    captureException(error, { componentStack: info.componentStack });
   }
 
   render() {

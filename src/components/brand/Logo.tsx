@@ -24,7 +24,7 @@ export function Logo({
         )}
       >
         <img
-          src="/images/logo-brand.png"
+          src="/images/logo-brand.webp"
           alt="المستر"
           width={1376}
           height={768}

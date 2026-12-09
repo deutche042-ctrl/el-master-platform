@@ -231,6 +231,51 @@ export function AdminOverview() {
             </div>
           </div>
 
+          {gaps.courses?.length ? (
+            <div className="mt-3 rounded-xl border border-border bg-muted/30 p-3">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[11px] font-bold">أولوية استكمال المحتوى</p>
+                <span className="text-[10px] text-muted-foreground">
+                  تحذير فقط — النشر متاح
+                </span>
+              </div>
+              <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                {[...gaps.courses]
+                  .sort((a, b) => a.readiness_score - b.readiness_score)
+                  .slice(0, 4)
+                  .map((course) => (
+                    <div
+                      key={course.course_id}
+                      className="rounded-lg border border-border bg-card p-2.5"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="min-w-0 truncate text-[11px] font-semibold">
+                          {course.title}
+                        </p>
+                        <span
+                          className={cn(
+                            "shrink-0 font-en text-[10px] font-bold",
+                            course.readiness_score >= 80
+                              ? "text-success-text"
+                              : course.readiness_score >= 50
+                                ? "text-gold-text"
+                                : "text-danger",
+                          )}
+                        >
+                          {course.readiness_score}%
+                        </span>
+                      </div>
+                      <p className="mt-1 text-[10px] text-muted-foreground">
+                        فيديو ناقص {course.missing_video} • PDF ناقص{" "}
+                        {course.missing_pdf}
+                        {course.missing_quiz ? " • بدون كويز" : ""}
+                      </p>
+                    </div>
+                  ))}
+              </div>
+            </div>
+          ) : null}
+
           <div className="mt-3 flex flex-wrap gap-2">
             <Button size="sm" asChild>
               <Link to="/admin/courses">افتح المحتوى والدروس</Link>

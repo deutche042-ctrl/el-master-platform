@@ -23,7 +23,21 @@ export function readDb(): DemoDatabase {
       window.localStorage.setItem(DB_KEY, JSON.stringify(seeded));
       return seeded;
     }
-    return JSON.parse(raw) as DemoDatabase;
+    const parsed = JSON.parse(raw) as DemoDatabase;
+    parsed.quizSessions ??= [];
+    parsed.analyticsEvents ??= [];
+    parsed.notifications ??= [];
+    parsed.errorEvents ??= [];
+    parsed.questions = parsed.questions.map((question) => ({
+      ...question,
+      skill_area: question.skill_area ?? "other",
+    }));
+    parsed.attempts = parsed.attempts.map((attempt) => ({
+      ...attempt,
+      session_id: attempt.session_id ?? null,
+      attempt_no: attempt.attempt_no ?? 1,
+    }));
+    return parsed;
   } catch {
     const seeded = buildSeedDatabase();
     window.localStorage.setItem(DB_KEY, JSON.stringify(seeded));

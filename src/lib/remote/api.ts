@@ -2,6 +2,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { PlatformApi } from "@/types/api";
 import type {
   AccountStatus,
+  AnalyticsEventInput,
+  AnalyticsSummary,
+  ClientErrorInput,
   CodeScope,
   AdminOverview,
   AdminContentGaps,
@@ -27,10 +30,13 @@ import type {
   Question,
   Quiz,
   QuizAttempt,
+  QuizSession,
   RedeemResult,
   SignUpInput,
   SignUpResult,
   StudentSummary,
+  StudentPerformanceReport,
+  UserNotification,
 } from "@/types/database";
 import { requireClient, supabase } from "@/lib/supabase";
 import { uid } from "@/lib/utils";
@@ -269,7 +275,7 @@ export const remoteApi: PlatformApi = {
 
   async listCourseStats() {
     const client = requireClient();
-    const result = await client.from("course_stats").select("*");
+    const result = await client.rpc("get_course_stats");
     return unwrap(result) as CourseStat[];
   },
 
@@ -470,16 +476,66 @@ export const remoteApi: PlatformApi = {
     return unwrap(result) as QuizAttempt[];
   },
 
-  async submitQuizAttempt(quizId, answers): Promise<AttemptResult> {
+  async startQuizSession(quizId): Promise<QuizSession> {
     const client = requireClient();
-    const result = await client.rpc("submit_quiz_attempt", {
+    const result = await client.rpc("start_quiz_session", {
       p_quiz_id: quizId,
-      p_answers: answers,
+    });
+    if (result.error) fail(result.error.message);
+    const payload = result.data as QuizSession | null;
+    if (!payload?.id) fail("تعذّر بدء جلسة الكويز.");
+    return payload as QuizSession;
+  },
+
+  async submitQuizAttempt(input): Promise<AttemptResult> {
+    const client = requireClient();
+    const result = await client.rpc("submit_quiz_session_attempt", {
+      p_session_id: input.sessionId,
+      p_answers: input.answers,
     });
     if (result.error) fail(result.error.message);
     const payload = result.data as AttemptResult | null;
     if (!payload?.attempt) fail("تعذّر تسجيل المحاولة.");
     return payload as AttemptResult;
+  },
+
+  async recordAnalyticsEvent(input: AnalyticsEventInput) {
+    const client = requireClient();
+    await client.from("analytics_events").insert({
+      event_name: input.event_name,
+      anonymous_id: input.anonymous_id,
+      path: input.path,
+      metadata: input.metadata ?? {},
+    });
+  },
+
+  async getMyNotifications(userId): Promise<UserNotification[]> {
+    const client = requireClient();
+    const result = await client
+      .from("user_notifications")
+      .select("*")
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false })
+      .limit(20);
+    return unwrap(result) as UserNotification[];
+  },
+
+  async markNotificationRead(notificationId) {
+    const client = requireClient();
+    const result = await client.rpc("mark_notification_read", {
+      p_notification_id: notificationId,
+    });
+    if (result.error) fail(result.error.message);
+  },
+
+  async recordClientError(input: ClientErrorInput) {
+    const client = requireClient();
+    await client.from("client_error_events").insert({
+      message: input.message.slice(0, 2000),
+      stack: input.stack?.slice(0, 12000) ?? null,
+      path: (input.path ?? window.location.pathname).slice(0, 500),
+      context: input.context ?? {},
+    });
   },
 
   async getLeaderboard(grade?: number): Promise<LeaderboardEntry[]> {
@@ -523,7 +579,6 @@ export const remoteApi: PlatformApi = {
         thumbnail_url: input.thumbnail_url ?? null,
         is_free: input.is_free ?? false,
         is_published: input.is_published ?? true,
-        price_display: input.price_display ?? null,
         term: input.term ?? null,
         sort_order: input.sort_order ?? 0,
       })
@@ -865,6 +920,29 @@ export const remoteApi: PlatformApi = {
     });
   },
 
+  async adminSearchStudents(query) {
+    const client = requireClient();
+    const result = await client.rpc("admin_search_students", {
+      p_search: query.search?.trim() || null,
+      p_grade: query.grade ?? null,
+      p_status: query.status ?? null,
+      p_page: query.page ?? 1,
+      p_page_size: query.pageSize ?? 12,
+    });
+    if (result.error) fail(result.error.message);
+    return (result.data ?? {
+      items: [],
+      total: 0,
+      page: query.page ?? 1,
+      pageSize: query.pageSize ?? 12,
+    }) as {
+      items: StudentSummary[];
+      total: number;
+      page: number;
+      pageSize: number;
+    };
+  },
+
   async adminStudentDetail(userId): Promise<AdminStudentDetail> {
     const client = requireClient();
     const result = await client.rpc("admin_student_detail", { p_user_id: userId });
@@ -872,6 +950,44 @@ export const remoteApi: PlatformApi = {
     const payload = result.data as AdminStudentDetail | null;
     if (!payload?.profile) fail("student_not_found");
     return payload as AdminStudentDetail;
+  },
+
+  async adminStudentPerformance(userId): Promise<StudentPerformanceReport> {
+    const client = requireClient();
+    const result = await client.rpc("admin_student_performance", {
+      p_user_id: userId,
+    });
+    if (result.error) fail(result.error.message);
+    return (result.data ?? {
+      attempts_count: 0,
+      average_score: 0,
+      best_score: 0,
+      completed_lessons: 0,
+      skills: [],
+      weakest_skills: [],
+    }) as StudentPerformanceReport;
+  },
+
+  async adminAnalyticsSummary(days = 30): Promise<AnalyticsSummary> {
+    const client = requireClient();
+    const result = await client.rpc("admin_analytics_summary", {
+      p_days: days,
+    });
+    if (result.error) fail(result.error.message);
+    return (result.data ?? {
+      days,
+      events: {},
+      unique_visitors: 0,
+      funnel: {
+        visitors: 0,
+        signup_started: 0,
+        signup_created: 0,
+        approved: 0,
+        code_redeemed: 0,
+        started_lesson: 0,
+        submitted_quiz: 0,
+      },
+    }) as AnalyticsSummary;
   },
 
   async adminOverview(): Promise<AdminOverview> {
@@ -1066,6 +1182,7 @@ export const remoteApi: PlatformApi = {
           options: input.options,
           correct_index: input.correct_index,
           explanation: input.explanation,
+          skill_area: input.skill_area,
           sort_order: input.sort_order,
         })
         .eq("id", input.id)
@@ -1083,6 +1200,7 @@ export const remoteApi: PlatformApi = {
         options: input.options ?? ["", "", "", ""],
         correct_index: input.correct_index ?? 0,
         explanation: input.explanation ?? "",
+        skill_area: input.skill_area ?? "other",
         sort_order: input.sort_order ?? 0,
       })
       .select("*")

@@ -188,7 +188,7 @@ export function Footer() {
               {platformLinks.map((link) => (
                 <li key={link.label}>
                   <Link
-                    className="text-slate-400 transition-colors hover:text-amber-300"
+                    className="inline-flex min-h-11 items-center text-slate-400 transition-colors hover:text-amber-300"
                     to={link.to}
                   >
                     {link.label}
@@ -203,7 +203,7 @@ export function Footer() {
               {gradeLinks.map((link) => (
                 <li key={link.label}>
                   <Link
-                    className="text-slate-400 transition-colors hover:text-amber-300"
+                    className="inline-flex min-h-11 items-center text-slate-400 transition-colors hover:text-amber-300"
                     to={link.to}
                   >
                     {link.label}
@@ -218,7 +218,7 @@ export function Footer() {
               {accountLinks.map((link) => (
                 <li key={link.label}>
                   <Link
-                    className="text-slate-400 transition-colors hover:text-amber-300"
+                    className="inline-flex min-h-11 items-center text-slate-400 transition-colors hover:text-amber-300"
                     to={link.to}
                   >
                     {link.label}
@@ -229,7 +229,7 @@ export function Footer() {
                 <button
                   type="button"
                   onClick={() => setRedeemOpen(true)}
-                  className="text-slate-400 transition-colors hover:text-amber-300"
+                  className="inline-flex min-h-11 items-center text-slate-400 transition-colors hover:text-amber-300"
                 >
                   تفعيل كود
                 </button>

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { BookOpen, ChevronLeft, Headphones } from "lucide-react";
 import { CourseCard } from "@/components/courses/CourseCard";
+import { Reveal } from "@/components/common/SectionHeading";
 import { RedeemCodeModal } from "@/components/modals/RedeemCodeModal";
 import { useAuth } from "@/hooks/useAuth";
 import { useCourseStats, useCourses, useMyEnrollments } from "@/hooks/useCourses";
@@ -63,8 +64,8 @@ export function HomePage() {
   const [redeemOpen, setRedeemOpen] = useState(false);
   const [redeemCourse, setRedeemCourse] = useState<Course | null>(null);
   const heroSlides = [
-    "/images/teacher/cutout/hero.png",
-    "/images/teacher/cutout/hero-alt.png",
+    "/images/teacher/cutout/hero.webp",
+    "/images/teacher/cutout/hero-alt.webp",
   ] as const;
   const [heroIndex, setHeroIndex] = useState(0);
 
@@ -171,7 +172,7 @@ export function HomePage() {
           <div className="space-y-2 pb-12 text-right lg:col-span-3 lg:pb-24">
             <div className="flex items-center gap-2.5">
               <img
-                src="/images/teacher/cutout/auth.png"
+                src="/images/teacher/cutout/auth.webp"
                 alt="المستر"
                 loading="lazy"
                 className="size-9 rounded-full border border-white/25 object-contain"
@@ -218,7 +219,7 @@ export function HomePage() {
                 type="button"
                 onClick={() => setGradeFilter(item.value)}
                 className={cn(
-                  "rounded-lg px-3.5 py-1.5 text-xs transition-colors",
+                  "inline-flex min-h-11 items-center rounded-lg px-3.5 py-1.5 text-xs transition-colors",
                   gradeFilter === item.value
                     ? "bg-[#BE123C] font-extrabold text-white"
                     : "font-bold text-muted-foreground hover:text-foreground",
@@ -243,8 +244,9 @@ export function HomePage() {
           <>
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
               {featured.map((course, index) => (
-                <div
+                <Reveal
                   key={course.id}
+                  delay={Math.min(index, 5) * 0.06}
                   className={cn(index > 2 && "hidden sm:block")}
                 >
                   <CourseCard
@@ -254,7 +256,7 @@ export function HomePage() {
                     onRedeem={() => openRedeem(course)}
                     className="h-full"
                   />
-                </div>
+                </Reveal>
               ))}
             </div>
             <div className="mt-5 text-center sm:hidden">
@@ -311,7 +313,7 @@ export function HomePage() {
 
           <div className="flex min-h-[220px] flex-col items-center justify-between gap-4 rounded-2xl border border-rose-200/70 bg-[#FFF1F2] p-5 dark:border-slate-700 dark:bg-[#1E293B] sm:flex-row md:col-span-6">
             <img
-              src="/images/bento_quiz_illustration.jpg"
+              src="/images/bento_quiz_illustration.webp"
               alt="امتحانات تفاعلية"
               loading="lazy"
               className="h-40 w-48 shrink-0 rounded-xl object-cover sm:w-52"
@@ -333,7 +335,7 @@ export function HomePage() {
 
           <div className="flex min-h-[220px] flex-col items-center justify-between gap-4 rounded-2xl border border-border bg-white p-5 dark:bg-[#1E293B] sm:flex-row md:col-span-6">
             <img
-              src="/images/bento_progress_illustration.jpg"
+              src="/images/bento_progress_illustration.webp"
               alt="تقارير أداء"
               loading="lazy"
               className="h-40 w-48 shrink-0 rounded-xl object-cover sm:w-52"
@@ -395,7 +397,7 @@ export function HomePage() {
 
         <div className="relative mt-28 bg-[#0F172A] px-4 pb-12 pt-44 sm:mt-32 sm:px-6 sm:pt-52">
           <img
-            src="/images/teacher/cutout/years.png"
+            src="/images/teacher/cutout/years.webp"
             alt="المستر"
             loading="lazy"
             className="pointer-events-none absolute -top-36 left-1/2 z-0 h-auto w-60 -translate-x-1/2 select-none object-contain drop-shadow-[0_30px_60px_rgba(0,0,0,0.6)] sm:-top-44 sm:w-72"

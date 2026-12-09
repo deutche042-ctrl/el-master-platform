@@ -167,3 +167,18 @@ export function uid(prefix = "id") {
 export function sleep(ms = 250) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
+
+export function isRetryableQueryError(error: unknown) {
+  const candidate = error as {
+    status?: number;
+    code?: string;
+    message?: string;
+  };
+  const status = Number(candidate?.status);
+  if ([400, 401, 403, 404, 409, 422].includes(status)) return false;
+  if ([408, 425, 429].includes(status) || status >= 500) return true;
+  const message = `${candidate?.message ?? error ?? ""}`.toLowerCase();
+  return /network|fetch|timeout|timed out|temporar|connection|offline|503|502|504/.test(
+    message,
+  );
+}

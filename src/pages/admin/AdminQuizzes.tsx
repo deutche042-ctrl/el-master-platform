@@ -34,9 +34,10 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/common/EmptyState";
+import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { queryKeys } from "@/hooks/useCourses";
 import { data } from "@/lib/data";
-import type { Question } from "@/types/database";
+import type { Question, QuestionSkill } from "@/types/database";
 import { cn } from "@/lib/utils";
 
 interface QuestionForm {
@@ -46,8 +47,17 @@ interface QuestionForm {
   options: string[];
   correct_index: number;
   explanation: string;
+  skill_area: QuestionSkill;
   sort_order: string;
 }
+
+const SKILL_OPTIONS: Array<{ value: QuestionSkill; label: string }> = [
+  { value: "grammar", label: "Grammar" },
+  { value: "vocabulary", label: "Vocabulary" },
+  { value: "reading", label: "Reading" },
+  { value: "writing", label: "Writing" },
+  { value: "other", label: "General" },
+];
 
 const emptyQuestion: QuestionForm = {
   passage_text: "",
@@ -55,6 +65,7 @@ const emptyQuestion: QuestionForm = {
   options: ["", "", "", ""],
   correct_index: 0,
   explanation: "",
+  skill_area: "other",
   sort_order: "1",
 };
 
@@ -66,6 +77,11 @@ export function AdminQuizzes() {
   const [quizPassing, setQuizPassing] = useState("60");
   const [questionForm, setQuestionForm] = useState<QuestionForm | null>(null);
   const [newLessonId, setNewLessonId] = useState("");
+  const [confirmTarget, setConfirmTarget] = useState<{
+    kind: "quiz" | "question";
+    id: string;
+    title: string;
+  } | null>(null);
 
   const { data: quizzes = [], isLoading } = useQuery({
     queryKey: queryKeys.adminQuizzes,
@@ -146,6 +162,7 @@ export function AdminQuizzes() {
         options: form.options.map((option) => option.trim()),
         correct_index: form.correct_index,
         explanation: form.explanation.trim(),
+        skill_area: form.skill_area,
         sort_order: Number(form.sort_order) || 0,
       }),
     onSuccess: () => {
@@ -164,6 +181,7 @@ export function AdminQuizzes() {
     mutationFn: (quizId: string) => data.adminDeleteQuiz(quizId),
     onSuccess: () => {
       toast.success("تم حذف الكويز وأسئلته ومحاولات الطلاب المرتبطة بيه");
+      setConfirmTarget(null);
       setSelectedId(null);
       void queryClient.invalidateQueries({ queryKey: queryKeys.adminQuizzes });
       void queryClient.invalidateQueries({ queryKey: ["admin-quiz-lessons"] });
@@ -176,6 +194,7 @@ export function AdminQuizzes() {
     mutationFn: (questionId: string) => data.adminDeleteQuestion(questionId),
     onSuccess: () => {
       toast.success("تم حذف السؤال");
+      setConfirmTarget(null);
       void queryClient.invalidateQueries({
         queryKey: queryKeys.adminQuestions(selected?.id ?? ""),
       });
@@ -193,6 +212,7 @@ export function AdminQuizzes() {
       options: [...question.options],
       correct_index: question.correct_index,
       explanation: question.explanation,
+      skill_area: question.skill_area,
       sort_order: String(question.sort_order),
     });
   };
@@ -339,15 +359,13 @@ export function AdminQuizzes() {
                   size="sm"
                   className="text-danger hover:bg-danger/10"
                   disabled={deleteQuiz.isPending}
-                  onClick={() => {
-                    if (
-                      window.confirm(
-                        `حذف كويز "${selected.title}"؟ هيتم حذف أسئلته وكل محاولات الطلاب المرتبطة بيه نهائيًا.`,
-                      )
-                    ) {
-                      deleteQuiz.mutate(selected.id);
-                    }
-                  }}
+                  onClick={() =>
+                    setConfirmTarget({
+                      kind: "quiz",
+                      id: selected.id,
+                      title: selected.title,
+                    })
+                  }
                 >
                   <Trash2 />
                   حذف الكويز
@@ -462,6 +480,11 @@ export function AdminQuizzes() {
                               <Clock className="size-3" />
                               ترتيب {question.sort_order}
                             </Badge>
+                            <Badge variant="secondary">
+                              {SKILL_OPTIONS.find(
+                                (option) => option.value === question.skill_area,
+                              )?.label ?? "General"}
+                            </Badge>
                           </div>
                           <p
                             dir="ltr"
@@ -509,10 +532,13 @@ export function AdminQuizzes() {
                             size="icon-sm"
                             variant="ghost"
                             className="text-danger hover:bg-danger/10"
-                            onClick={() => {
-                              if (window.confirm("حذف السؤال؟")) 
-                                deleteQuestion.mutate(question.id);
-                            }}
+                            onClick={() =>
+                              setConfirmTarget({
+                                kind: "question",
+                                id: question.id,
+                                title: question.question_text,
+                              })
+                            }
                             aria-label="حذف السؤال"
                           >
                             <Trash2 className="size-3.5" />
@@ -573,6 +599,33 @@ export function AdminQuizzes() {
                   placeholder="What is the main idea of the passage?"
                   className="min-h-16 font-en text-start"
                 />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label>مهارة السؤال</Label>
+                <Select
+                  value={questionForm.skill_area}
+                  onValueChange={(value) =>
+                    setQuestionForm({
+                      ...questionForm,
+                      skill_area: value as QuestionSkill,
+                    })
+                  }
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {SKILL_OPTIONS.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>
+                        {option.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <p className="text-[10px] text-muted-foreground">
+                  التصنيف ده هو أساس تقرير نقاط الضعف في صفحة الطالب.
+                </p>
               </div>
 
               <div className="space-y-2">
@@ -652,6 +705,26 @@ export function AdminQuizzes() {
           ) : null}
         </DialogContent>
       </Dialog>
+
+      <ConfirmDialog
+        open={Boolean(confirmTarget)}
+        onOpenChange={(open) => !open && setConfirmTarget(null)}
+        title={
+          confirmTarget?.kind === "quiz" ? "حذف الكويز؟" : "حذف السؤال؟"
+        }
+        description={
+          confirmTarget?.kind === "quiz"
+            ? `هيتم حذف "${confirmTarget.title}" وأسئلته وكل محاولات الطلاب المرتبطة بيه نهائيًا. لو الكويز عليه محاولات، استخدم إخفاء/تعطيل بدل الحذف.`
+            : "هيتم حذف السؤال من بنك الأسئلة. المحاولات القديمة هتفضل محفوظة، لكن السؤال مش هيتعرض في المحاولات الجديدة."
+        }
+        confirmLabel={confirmTarget?.kind === "quiz" ? "حذف الكويز" : "حذف السؤال"}
+        pending={deleteQuiz.isPending || deleteQuestion.isPending}
+        onConfirm={() => {
+          if (!confirmTarget) return;
+          if (confirmTarget.kind === "quiz") deleteQuiz.mutate(confirmTarget.id);
+          else deleteQuestion.mutate(confirmTarget.id);
+        }}
+      />
     </div>
   );
 }

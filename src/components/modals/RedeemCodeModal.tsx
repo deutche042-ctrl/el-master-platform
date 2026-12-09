@@ -21,6 +21,8 @@ import { SUPPORT_MESSAGE, SUPPORT_WHATSAPP } from "@/lib/supabase";
 import type { Course, RedeemError } from "@/types/database";
 import { REDEEM_ERROR_MESSAGES } from "@/types/database";
 import { formatActivationCode, whatsappUrl } from "@/lib/utils";
+import { trackEvent } from "@/lib/analytics";
+import { SuccessMark } from "@/components/common/SuccessMark";
 
 export function RedeemCodeModal({
   open,
@@ -71,6 +73,9 @@ export function RedeemCodeModal({
       return;
     }
     setError(null);
+    trackEvent("code_redeem_attempt", {
+      course_id: course?.id ?? null,
+    });
     let result;
     try {
       result = await redeem.mutateAsync(code);
@@ -79,6 +84,10 @@ export function RedeemCodeModal({
       return;
     }
     if (result.success) {
+      trackEvent("code_redeem_success", {
+        course_id: result.course_id ?? null,
+        scope: result.scope ?? null,
+      });
       setSuccess(true);
       setSuccessCourse(result.course_id ?? null);
       setSuccessTitle(
@@ -145,9 +154,9 @@ export function RedeemCodeModal({
         <div className="p-6 pt-5">
           {success ? (
             <div className="flex flex-col items-center py-6 text-center">
-              <span className="grid size-16 place-items-center rounded-full bg-success-soft text-success-text">
+              <SuccessMark className="size-16 rounded-full bg-success-soft text-success-text">
                 <CheckCircle2 className="size-8" />
-              </span>
+              </SuccessMark>
               <h3 className="mt-4 text-lg font-bold">{successTitle}</h3>
               <p className="mt-1.5 text-sm text-muted-foreground">
                 {successCourse

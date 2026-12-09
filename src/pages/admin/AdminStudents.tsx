@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Award,
@@ -58,6 +58,7 @@ import {
   percent,
   whatsappUrl,
 } from "@/lib/utils";
+import { trackEvent } from "@/lib/analytics";
 
 type GradeFilter = "all" | "1" | "2" | "3";
 type StatusFilter = "all" | AccountStatus;
@@ -90,11 +91,37 @@ export function AdminStudents() {
   const [gradeFilter, setGradeFilter] = useState<GradeFilter>("all");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+  const deferredSearch = useDeferredValue(search);
 
-  const { data: students = [], isLoading } = useQuery({
+  const { data: studentsAll = [], isLoading: allStudentsLoading } = useQuery({
     queryKey: queryKeys.adminStudents,
     queryFn: () => data.adminListStudents(),
   });
+
+  const {
+    data: studentsPage,
+    isLoading: studentsPageLoading,
+  } = useQuery({
+    queryKey: [
+      "admin-students-page",
+      deferredSearch,
+      gradeFilter,
+      statusFilter,
+      page,
+    ],
+    queryFn: () =>
+      data.adminSearchStudents({
+        search: deferredSearch,
+        grade: gradeFilter === "all" ? null : Number(gradeFilter),
+        status: statusFilter === "all" ? null : statusFilter,
+        page,
+        pageSize: 12,
+      }),
+  });
+
+  const students = studentsPage?.items ?? [];
+  const isLoading = allStudentsLoading || studentsPageLoading;
 
   const { data: courses = [] } = useQuery({
     queryKey: queryKeys.adminCourses,
@@ -104,6 +131,12 @@ export function AdminStudents() {
   const { data: detail, isLoading: detailLoading } = useQuery({
     queryKey: queryKeys.adminStudent(selectedId ?? ""),
     queryFn: () => data.adminStudentDetail(selectedId as string),
+    enabled: Boolean(selectedId),
+  });
+
+  const { data: performance, isLoading: performanceLoading } = useQuery({
+    queryKey: ["admin-performance", selectedId],
+    queryFn: () => data.adminStudentPerformance(selectedId as string),
     enabled: Boolean(selectedId),
   });
 
@@ -137,32 +170,22 @@ export function AdminStudents() {
     setLastPassword("");
   }, [detail]);
 
-  const filtered = useMemo(() => {
-    const normalized = search.trim().toLowerCase();
-    return students.filter((student) => {
-      if (gradeFilter !== "all" && student.grade_level !== Number(gradeFilter)) return false;
-      if (statusFilter !== "all" && student.status !== statusFilter) return false;
-      if (!normalized) return true;
-      return (
-        student.full_name.toLowerCase().includes(normalized) ||
-        student.phone.includes(normalized)
-      );
-    });
-  }, [students, search, gradeFilter, statusFilter]);
+  const filtered = students;
 
   const stats = useMemo(
     () => ({
-      students: students.length,
-      active: students.filter((student) => student.status === "active").length,
-      pending: students.filter((student) => student.status === "pending").length,
-      suspended: students.filter((student) => student.status === "suspended").length,
-      enrollments: students.reduce((sum, student) => sum + student.enrollments.length, 0),
+      students: studentsAll.length,
+      active: studentsAll.filter((student) => student.status === "active").length,
+      pending: studentsAll.filter((student) => student.status === "pending").length,
+      suspended: studentsAll.filter((student) => student.status === "suspended").length,
+      enrollments: studentsAll.reduce((sum, student) => sum + student.enrollments.length, 0),
     }),
-    [students],
+    [studentsAll],
   );
 
   const invalidateStudents = () => {
     void queryClient.invalidateQueries({ queryKey: queryKeys.adminStudents });
+    void queryClient.invalidateQueries({ queryKey: ["admin-students-page"] });
     void queryClient.invalidateQueries({ queryKey: queryKeys.adminOverview });
   };
 
@@ -190,6 +213,9 @@ export function AdminStudents() {
         input.status === "suspended" ? input.reason : null,
       ),
     onSuccess: (_result, input) => {
+      if (input.status === "active") {
+        trackEvent("admin_approved", { result: "active" });
+      }
       toast.success(
         input.status === "suspended"
           ? "تم إيقاف الحساب وإنهاء جلسته الحالية"
@@ -202,6 +228,25 @@ export function AdminStudents() {
     },
     onError: (error) =>
       toast.error(error instanceof Error ? error.message : "تعذّر تحديث الحساب."),
+  });
+
+  const approvePending = useMutation({
+    mutationFn: async () => {
+      const pending = studentsAll.filter((student) => student.status === "pending");
+      for (const student of pending) {
+        await data.adminSetStudentStatus(student.id, "active", null);
+      }
+      return pending.length;
+    },
+    onSuccess: (count) => {
+      trackEvent("admin_approved", { result: `bulk_${count}` });
+      toast.success(`تم قبول ${count} حساب في دفعة واحدة`);
+      invalidateStudents();
+    },
+    onError: (error) =>
+      toast.error(
+        error instanceof Error ? error.message : "تعذّر قبول الحسابات المعلقة.",
+      ),
   });
 
   const resetPassword = useMutation({
@@ -251,7 +296,7 @@ export function AdminStudents() {
   const exportCsv = () => {
     downloadCsv(`students-${new Date().toISOString().slice(0, 10)}.csv`, [
       ["الاسم", "الهاتف", "الصف", "الحالة", "الكورسات", "الكويزات", "متوسط الدرجات", "دروس مكتملة", "تاريخ التسجيل"],
-      ...filtered.map((student) => [
+      ...studentsAll.map((student) => [
         student.full_name,
         student.phone,
         GRADE_LABELS[student.grade_level],
@@ -267,7 +312,7 @@ export function AdminStudents() {
         formatDate(student.created_at),
       ]),
     ]);
-    toast.success(`تم تصدير ${filtered.length} طلاب`);
+    toast.success(`تم تصدير ${studentsAll.length} طلاب`);
   };
 
   const selected = students.find((student) => student.id === selectedId) ?? null;
@@ -327,15 +372,35 @@ export function AdminStudents() {
           <div>
             <h2 className="text-base font-bold">كل الطلاب</h2>
             <p className="mt-0.5 text-[10px] text-muted-foreground">
-              {isLoading ? "بنجهّز القائمة…" : `${filtered.length} من ${students.length} طلاب`}
+              {isLoading
+                ? "بنجهّز القائمة…"
+                : `${filtered.length} معروض من ${studentsPage?.total ?? 0} طالب`}
             </p>
           </div>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            {stats.pending > 0 ? (
+              <Button
+                size="sm"
+                variant="success"
+                disabled={approvePending.isPending}
+                onClick={() => approvePending.mutate()}
+              >
+                {approvePending.isPending ? (
+                  <Loader2 className="animate-spin" />
+                ) : (
+                  <ShieldCheck />
+                )}
+                قبول المعلقين ({stats.pending})
+              </Button>
+            ) : null}
             <div className="relative w-full sm:w-60">
               <Search className="pointer-events-none absolute end-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
               <Input
                 value={search}
-                onChange={(event) => setSearch(event.target.value)}
+                onChange={(event) => {
+                  setSearch(event.target.value);
+                  setPage(1);
+                }}
                 placeholder="ابحث بالاسم أو رقم الموبايل..."
                 aria-label="ابحث عن طالب بالاسم أو رقم الموبايل"
                 className="h-9 pe-9"
@@ -343,7 +408,10 @@ export function AdminStudents() {
             </div>
             <Select
               value={gradeFilter}
-              onValueChange={(value) => setGradeFilter(value as GradeFilter)}
+              onValueChange={(value) => {
+                setGradeFilter(value as GradeFilter);
+                setPage(1);
+              }}
             >
               <SelectTrigger className="h-9 w-full text-xs sm:w-32" aria-label="فلتر الصف الدراسي">
                 <SelectValue />
@@ -357,7 +425,10 @@ export function AdminStudents() {
             </Select>
             <Select
               value={statusFilter}
-              onValueChange={(value) => setStatusFilter(value as StatusFilter)}
+              onValueChange={(value) => {
+                setStatusFilter(value as StatusFilter);
+                setPage(1);
+              }}
             >
               <SelectTrigger className="h-9 w-full text-xs sm:w-32" aria-label="فلتر حالة الحساب">
                 <SelectValue />
@@ -458,6 +529,42 @@ export function AdminStudents() {
             ))}
           </div>
         )}
+        {(studentsPage?.total ?? 0) > (studentsPage?.pageSize ?? 12) ? (
+          <div className="flex items-center justify-between border-t border-border px-4 py-3">
+            <p className="text-[10px] text-muted-foreground">
+              صفحة {studentsPage?.page ?? page} من{" "}
+              {Math.max(
+                1,
+                Math.ceil(
+                  (studentsPage?.total ?? 0) /
+                    (studentsPage?.pageSize ?? 12),
+                ),
+              )}
+            </p>
+            <div className="flex gap-2">
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={page <= 1 || studentsPageLoading}
+                onClick={() => setPage((value) => Math.max(1, value - 1))}
+              >
+                السابق
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={
+                  studentsPageLoading ||
+                  page * (studentsPage?.pageSize ?? 12) >=
+                    (studentsPage?.total ?? 0)
+                }
+                onClick={() => setPage((value) => value + 1)}
+              >
+                التالي
+              </Button>
+            </div>
+          </div>
+        ) : null}
       </Card>
 
       <Dialog
@@ -506,6 +613,64 @@ export function AdminStudents() {
                   <p className="text-[10px] text-muted-foreground">تاريخ التسجيل</p>
                 </div>
               </div>
+
+              <section className="rounded-xl border border-border p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="flex items-center gap-1.5 text-xs font-bold">
+                    <Award className="size-3.5 text-gold-text" />
+                    تقرير الأداء ونقاط الضعف
+                  </h3>
+                  {performance ? (
+                    <Badge variant={performance.best_score >= 60 ? "success" : "gold"}>
+                      أفضل نتيجة {performance.best_score}%
+                    </Badge>
+                  ) : null}
+                </div>
+                {performanceLoading ? (
+                  <Skeleton className="mt-3 h-16 rounded-lg" />
+                ) : !performance || performance.attempts_count === 0 ? (
+                  <p className="mt-2 text-[11px] text-muted-foreground">
+                    مفيش محاولات كويز كفاية لبناء تقرير مهارات لسه.
+                  </p>
+                ) : (
+                  <>
+                    <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+                      <div className="rounded-lg bg-muted/50 p-2">
+                        <p className="font-en text-sm font-bold">{performance.attempts_count}</p>
+                        <p className="text-[10px] text-muted-foreground">محاولات</p>
+                      </div>
+                      <div className="rounded-lg bg-muted/50 p-2">
+                        <p className="font-en text-sm font-bold">{performance.average_score}%</p>
+                        <p className="text-[10px] text-muted-foreground">متوسط</p>
+                      </div>
+                      <div className="rounded-lg bg-muted/50 p-2">
+                        <p className="font-en text-sm font-bold">{performance.best_score}%</p>
+                        <p className="text-[10px] text-muted-foreground">أفضل</p>
+                      </div>
+                    </div>
+                    {performance.weakest_skills.length ? (
+                      <div className="mt-3 space-y-2">
+                        <p className="text-[10px] font-semibold text-foreground">
+                          أضعف المهارات
+                        </p>
+                        {performance.weakest_skills.map((skill) => (
+                          <div
+                            key={skill.skill_area}
+                            className="flex items-center justify-between gap-2 text-[11px]"
+                          >
+                            <span className="capitalize text-muted-foreground">
+                              {skill.skill_area}
+                            </span>
+                            <span className="font-en font-bold text-danger">
+                              {skill.accuracy}%
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    ) : null}
+                  </>
+                )}
+              </section>
 
               <section>
                 <h3 className="mb-2 flex items-center gap-1.5 text-xs font-bold">

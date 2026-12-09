@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { motion, useReducedMotion } from "motion/react";
 import { cn } from "@/lib/utils";
 
 export function ProgressRing({
@@ -19,6 +20,7 @@ export function ProgressRing({
   indicatorClassName?: string;
 }) {
   const id = useId();
+  const reduced = useReducedMotion();
   const capped = Math.min(100, Math.max(0, value));
   const radius = (size - stroke) / 2;
   const circumference = 2 * Math.PI * radius;
@@ -44,7 +46,7 @@ export function ProgressRing({
           strokeWidth={stroke}
           className={cn("stroke-muted", trackClassName)}
         />
-        <circle
+        <motion.circle
           cx={size / 2}
           cy={size / 2}
           r={radius}
@@ -52,8 +54,13 @@ export function ProgressRing({
           strokeWidth={stroke}
           strokeLinecap="round"
           strokeDasharray={circumference}
-          strokeDashoffset={offset}
-          style={{ transition: "stroke-dashoffset 700ms cubic-bezier(0.16,1,0.3,1)" }}
+          initial={reduced ? false : { strokeDashoffset: circumference }}
+          animate={{ strokeDashoffset: offset }}
+          transition={
+            reduced
+              ? { duration: 0 }
+              : { duration: 0.75, ease: [0.16, 1, 0.3, 1] }
+          }
           stroke={`url(#ring-${id})`}
           className={indicatorClassName}
         />
