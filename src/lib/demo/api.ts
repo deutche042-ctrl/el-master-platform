@@ -1226,7 +1226,7 @@ export const demoApi: PlatformApi = {
       let guard = 0;
       while (rows.length < quantity && guard < quantity * 40) {
         guard += 1;
-      const code = secureActivationCode();
+        const code = secureActivationCode();
         if (existing.has(code)) continue;
         existing.add(code);
         rows.push({

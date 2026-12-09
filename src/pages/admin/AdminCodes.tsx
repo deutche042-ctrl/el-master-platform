@@ -72,7 +72,7 @@ export function AdminCodes() {
 
   const { data: codePage, isLoading } = useQuery({
     queryKey: [
-      queryKeys.adminCodes,
+      ...queryKeys.adminCodes,
       deferredSearch,
       status,
       scopeFilter,
