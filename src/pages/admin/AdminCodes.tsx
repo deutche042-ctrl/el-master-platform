@@ -28,6 +28,7 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/common/EmptyState";
+import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { queryKeys } from "@/hooks/useCourses";
 import { data } from "@/lib/data";
 import type { CodeScope, EnrollmentCode } from "@/types/database";
@@ -64,6 +65,7 @@ export function AdminCodes() {
   const [status, setStatus] = useState(ALL);
   const [scopeFilter, setScopeFilter] = useState(ALL);
   const [visible, setVisible] = useState(60);
+  const [deleteTarget, setDeleteTarget] = useState<EnrollmentCode | null>(null);
 
   const { data: codes = [], isLoading } = useQuery({
     queryKey: queryKeys.adminCodes,
@@ -193,6 +195,7 @@ export function AdminCodes() {
     mutationFn: (codeId: string) => data.adminDeleteCode(codeId),
     onSuccess: () => {
       toast.success("تم حذف الكود");
+      setDeleteTarget(null);
       void queryClient.invalidateQueries({ queryKey: queryKeys.adminCodes });
     },
     onError: (error) =>
@@ -663,10 +666,7 @@ export function AdminCodes() {
                             ) : null}
                             <button
                               className="rounded-lg p-1.5 text-muted-foreground transition hover:bg-danger/10 hover:text-danger"
-                              onClick={() => {
-                                if (window.confirm(`حذف الكود ${code.code}؟`))
-                                  removeCode.mutate(code.id);
-                              }}
+                              onClick={() => setDeleteTarget(code)}
                               aria-label="حذف الكود"
                             >
                               <Trash2 className="size-4" />
@@ -689,6 +689,20 @@ export function AdminCodes() {
           </>
         )}
       </Card>
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        onOpenChange={(open) => !open && setDeleteTarget(null)}
+        title="حذف كود التفعيل؟"
+        description={
+          deleteTarget
+            ? `هيتم حذف الكود ${deleteTarget.code} نهائيًا. الإجراء ده مش هيأثر على اشتراك طالب مفعّل بالفعل، لكنه مش قابل للتراجع.`
+            : ""
+        }
+        confirmLabel="حذف الكود"
+        pending={removeCode.isPending}
+        onConfirm={() => deleteTarget && removeCode.mutate(deleteTarget.id)}
+      />
     </div>
   );
 }

@@ -12,6 +12,7 @@ export const queryKeys = {
   attempts: (userId: string) => ["attempts", userId] as const,
   leaderboard: (grade?: number) => ["leaderboard", grade ?? "all"] as const,
   lesson: (lessonId: string) => ["lesson", lessonId] as const,
+  quizSession: (quizId: string) => ["quiz-session", quizId] as const,
   adminCourses: ["admin-courses"] as const,
   adminCodes: ["admin-codes"] as const,
   adminStudents: ["admin-students"] as const,
@@ -27,6 +28,8 @@ export function useCourses(filters?: CourseFilters, options?: { enabled?: boolea
     queryKey: queryKeys.courses(filters),
     queryFn: () => data.listCourses(filters),
     enabled: options?.enabled ?? true,
+    refetchOnMount: "always",
+    staleTime: 30_000,
   });
 }
 
@@ -34,6 +37,8 @@ export function useCourseStats() {
   return useQuery({
     queryKey: queryKeys.courseStats,
     queryFn: () => data.listCourseStats(),
+    refetchOnMount: "always",
+    staleTime: 30_000,
   });
 }
 
@@ -91,6 +96,20 @@ export function useLessonBundle(lessonId: string | undefined) {
   });
 }
 
+export function useQuizSession(quizId: string, enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.quizSession(quizId),
+    queryFn: () => data.startQuizSession(quizId),
+    enabled: Boolean(quizId) && enabled,
+    staleTime: 0,
+    gcTime: 60_000,
+    retry: false,
+    refetchOnMount: false,
+    refetchOnReconnect: false,
+    refetchOnWindowFocus: false,
+  });
+}
+
 export function useRedeemCode() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -108,8 +127,10 @@ export function useRedeemCode() {
 export function useSubmitAttempt() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (input: { quizId: string; answers: Record<string, number | null> }) =>
-      data.submitQuizAttempt(input.quizId, input.answers),
+    mutationFn: (input: {
+      sessionId: string;
+      answers: Record<string, number | null>;
+    }) => data.submitQuizAttempt(input),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["attempts"] });
       void queryClient.invalidateQueries({ queryKey: ["leaderboard"] });

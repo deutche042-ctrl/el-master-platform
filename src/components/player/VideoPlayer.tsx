@@ -337,7 +337,7 @@ export function VideoPlayer({
 
           <span className="pointer-events-none absolute bottom-5 left-5 size-16 overflow-hidden rounded-full border border-white/25 opacity-40">
             <img
-              src="/images/teacher/cutout/auth.png"
+              src="/images/teacher/cutout/auth.webp"
               alt=""
               aria-hidden
               className="size-full object-contain"

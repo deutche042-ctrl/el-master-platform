@@ -1,4 +1,6 @@
 import type {
+  AnalyticsEventRecord,
+  ClientErrorInput,
   Course,
   Enrollment,
   EnrollmentCode,
@@ -11,6 +13,8 @@ import type {
   Question,
   Quiz,
   QuizAttempt,
+  QuizSession,
+  UserNotification,
 } from "@/types/database";
 
 const SAMPLE_VIDEO_A = "https://media.w3.org/2010/05/sintel/trailer.mp4";
@@ -561,7 +565,12 @@ const COURSES: CourseSeed[] = [
 
 /* ------------------------------ Quizzes ------------------------------ */
 
-const QUIZZES: Array<Omit<Quiz, "id"> & { id: string; questions: Array<Omit<Question, "quiz_id">> }> = [
+const QUIZZES: Array<
+  Omit<Quiz, "id"> & {
+    id: string;
+    questions: Array<Omit<Question, "quiz_id" | "skill_area"> & { skill_area?: Question["skill_area"] }>;
+  }
+> = [
   {
     id: "q-g1f",
     lesson_id: "l-g1f-6",
@@ -1008,7 +1017,11 @@ export interface DemoDatabase {
   quizzes: Quiz[];
   questions: Question[];
   attempts: QuizAttempt[];
+  quizSessions: QuizSession[];
   progress: LessonProgress[];
+  analyticsEvents: AnalyticsEventRecord[];
+  notifications: UserNotification[];
+  errorEvents: Array<ClientErrorInput & { id: string; created_at: string }>;
   lessonGrants: Array<{ user_id: string; lesson_id: string }>;
   courseBlocks: Array<{ user_id: string; course_id: string; reason: string | null }>;
   gradeGrants: Array<{ user_id: string; grade_level: number; term: number }>;
@@ -1228,7 +1241,11 @@ export function buildSeedDatabase(): DemoDatabase {
 
   const quizzes: Quiz[] = QUIZZES.map(({ questions: _questions, ...quiz }) => quiz);
   const questions: Question[] = QUIZZES.flatMap((quiz) =>
-    quiz.questions.map((question) => ({ ...question, quiz_id: quiz.id })),
+    quiz.questions.map((question) => ({
+      ...question,
+      quiz_id: quiz.id,
+      skill_area: question.skill_area ?? "other",
+    })),
   );
 
   const attempts: QuizAttempt[] = [
@@ -1236,6 +1253,8 @@ export function buildSeedDatabase(): DemoDatabase {
       id: "a-demo-1",
       user_id: "u-student",
       quiz_id: "q-g2u1",
+      session_id: null,
+      attempt_no: 1,
       score: 5,
       total_questions: 8,
       answers: {},
@@ -1245,6 +1264,8 @@ export function buildSeedDatabase(): DemoDatabase {
       id: "a-demo-2",
       user_id: "u-student",
       quiz_id: "q-g1f",
+      session_id: null,
+      attempt_no: 1,
       score: 4,
       total_questions: 4,
       answers: {},
@@ -1257,6 +1278,8 @@ export function buildSeedDatabase(): DemoDatabase {
       attempts.push({
         id: `a-${student.id}-${scoreIndex}`,
         user_id: student.id,
+        session_id: null,
+        attempt_no: scoreIndex + 1,
         quiz_id:
           student.grade === 1
             ? "q-g1u1"
@@ -1328,7 +1351,11 @@ export function buildSeedDatabase(): DemoDatabase {
     quizzes,
     questions,
     attempts,
+    quizSessions: [],
     progress,
+    analyticsEvents: [],
+    notifications: [],
+    errorEvents: [],
     lessonGrants: [],
     courseBlocks: [],
     gradeGrants: [],

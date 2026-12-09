@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
   BookOpen,
+  Bell,
   ChevronDown,
   KeyRound,
   LayoutDashboard,
@@ -17,6 +18,10 @@ import { Button } from "@/components/ui/button";
 import { useTheme } from "@/components/theme-provider";
 import { useAuth } from "@/hooks/useAuth";
 import { RedeemCodeModal } from "@/components/modals/RedeemCodeModal";
+import {
+  useMarkNotificationRead,
+  useNotifications,
+} from "@/hooks/useNotifications";
 import { cn, GRADE_SHORT, initials } from "@/lib/utils";
 import {
   DropdownMenu,
@@ -35,12 +40,15 @@ const navItems = [
 
 export function Navbar() {
   const { user, isAdmin, signOut } = useAuth();
+  const { data: notifications = [] } = useNotifications(user?.id);
+  const markNotificationRead = useMarkNotificationRead(user?.id);
   const { theme, toggleTheme } = useTheme();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [redeemOpen, setRedeemOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
   const isHome = location.pathname === "/";
+  const unreadNotifications = notifications.filter((item) => !item.read_at).length;
 
   useEffect(() => {
     setMobileOpen(false);
@@ -72,13 +80,13 @@ export function Navbar() {
               onClick={toggleTheme}
               aria-label={theme === "dark" ? "الوضع النهاري" : "الوضع الليلي"}
               className={cn(
-                "flex h-9 w-14 shrink-0 items-center rounded-full p-1 transition-colors",
+                "flex h-11 w-16 shrink-0 items-center rounded-full p-1 transition-colors",
                 theme === "dark" ? "bg-slate-700" : "bg-amber-200/95",
               )}
             >
               <span
                 className={cn(
-                  "flex size-7 items-center justify-center rounded-full bg-white text-amber-500 shadow transition-transform",
+                  "flex size-8 items-center justify-center rounded-full bg-white text-amber-500 shadow transition-transform",
                   theme === "dark" && "translate-x-5",
                 )}
               >
@@ -99,7 +107,7 @@ export function Navbar() {
                 end={item.to === "/"}
                 className={({ isActive }) =>
                   cn(
-                    "rounded-lg px-3.5 py-2 text-sm font-bold transition-colors",
+                    "inline-flex min-h-11 items-center rounded-lg px-3.5 py-2 text-sm font-bold transition-colors",
                     isHome
                       ? isActive
                         ? "bg-white/12 text-amber-300"
@@ -118,7 +126,7 @@ export function Navbar() {
                 to="/admin"
                 className={({ isActive }) =>
                   cn(
-                    "rounded-lg px-3.5 py-2 text-sm font-bold transition-colors",
+                    "inline-flex min-h-11 items-center rounded-lg px-3.5 py-2 text-sm font-bold transition-colors",
                     isHome
                       ? isActive
                         ? "bg-white/12 text-amber-300"
@@ -139,7 +147,7 @@ export function Navbar() {
               type="button"
               onClick={() => setRedeemOpen(true)}
               className={cn(
-                "hidden items-center gap-1.5 rounded-xl border px-4 py-2 text-xs font-bold transition-colors sm:inline-flex sm:text-sm",
+                "hidden min-h-11 items-center gap-1.5 rounded-xl border px-4 py-2 text-xs font-bold transition-colors sm:inline-flex sm:text-sm",
                 isHome
                   ? "border-amber-400/80 text-amber-300 hover:bg-amber-400/10"
                   : "border-primary/30 text-primary-text hover:bg-primary-soft",
@@ -148,6 +156,69 @@ export function Navbar() {
               <KeyRound className="size-4" />
               تفعيل كود
             </button>
+
+            {user ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    type="button"
+                    aria-label={
+                      unreadNotifications
+                        ? `الإشعارات، ${unreadNotifications} غير مقروء`
+                        : "الإشعارات"
+                    }
+                    className={cn(
+                      "relative grid size-11 place-items-center rounded-xl border transition",
+                      isHome
+                        ? "border-white/15 bg-white/10 text-white hover:bg-white/15"
+                        : "border-border bg-card hover:border-border-strong",
+                    )}
+                  >
+                    <Bell className="size-4" />
+                    {unreadNotifications ? (
+                      <span className="absolute -end-1 -top-1 grid min-w-5 place-items-center rounded-full bg-primary px-1 py-0.5 font-en text-[9px] font-bold leading-none text-white">
+                        {unreadNotifications > 9 ? "9+" : unreadNotifications}
+                      </span>
+                    ) : null}
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-80">
+                  <DropdownMenuLabel>الإشعارات</DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  {notifications.length === 0 ? (
+                    <p className="px-3 py-6 text-center text-xs text-muted-foreground">
+                      مفيش إشعارات جديدة.
+                    </p>
+                  ) : (
+                    notifications.map((notification) => (
+                      <DropdownMenuItem
+                        key={notification.id}
+                        onSelect={() =>
+                          !notification.read_at &&
+                          markNotificationRead.mutate(notification.id)
+                        }
+                        className="items-start gap-2"
+                      >
+                        <span
+                          className={cn(
+                            "mt-1.5 size-2 shrink-0 rounded-full",
+                            notification.read_at ? "bg-border" : "bg-primary",
+                          )}
+                        />
+                        <span className="min-w-0">
+                          <span className="block text-xs font-bold">
+                            {notification.title}
+                          </span>
+                          <span className="mt-1 block text-[10px] leading-relaxed text-muted-foreground">
+                            {notification.body}
+                          </span>
+                        </span>
+                      </DropdownMenuItem>
+                    ))
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : null}
 
             {user ? (
               <DropdownMenu>
@@ -269,7 +340,7 @@ export function Navbar() {
                   end={item.to === "/"}
                   className={({ isActive }) =>
                     cn(
-                      "rounded-xl px-3 py-2.5 text-sm font-bold",
+                      "inline-flex min-h-12 items-center rounded-xl px-3 py-2.5 text-sm font-bold",
                       isHome
                         ? isActive
                           ? "bg-white/10 text-amber-300"
@@ -287,7 +358,7 @@ export function Navbar() {
                 <NavLink
                   to="/admin"
                   className={cn(
-                    "rounded-xl px-3 py-2.5 text-sm font-bold",
+                      "inline-flex min-h-12 items-center rounded-xl px-3 py-2.5 text-sm font-bold",
                     isHome ? "text-white/80" : "text-muted-foreground",
                   )}
                 >
@@ -302,7 +373,7 @@ export function Navbar() {
                   setRedeemOpen(true);
                 }}
                 className={cn(
-                  "mt-2 flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2.5 text-sm font-bold",
+                  "mt-2 flex min-h-11 items-center justify-center gap-1.5 rounded-xl border px-3 py-2.5 text-sm font-bold",
                   isHome
                     ? "border-amber-400/70 text-amber-300"
                     : "border-primary/30 text-primary-text",

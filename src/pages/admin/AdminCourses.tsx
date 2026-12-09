@@ -39,6 +39,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/input";
 import { EmptyState } from "@/components/common/EmptyState";
+import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { queryKeys } from "@/hooks/useCourses";
 import { data } from "@/lib/data";
 import type {
@@ -68,7 +69,6 @@ interface CourseForm {
   grade_level: GradeLevel;
   course_type: CourseType;
   term: string;
-  price_display: string;
   is_free: boolean;
   is_published: boolean;
   sort_order: string;
@@ -100,7 +100,6 @@ const emptyCourse: CourseForm = {
   grade_level: 1,
   course_type: "unit",
   term: "1",
-  price_display: "",
   is_free: false,
   is_published: false,
   sort_order: "0",
@@ -134,6 +133,11 @@ export function AdminCourses() {
   const [lessonForm, setLessonForm] = useState<LessonForm | null>(null);
   const [audienceOpen, setAudienceOpen] = useState(false);
   const [uploading, setUploading] = useState<"cover" | "pdf" | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<{
+    kind: "course" | "module" | "lesson";
+    id: string;
+    title: string;
+  } | null>(null);
 
   const { data: courses = [], isLoading } = useQuery({
     queryKey: queryKeys.adminCourses,
@@ -198,7 +202,6 @@ export function AdminCourses() {
         grade_level: form.grade_level,
         course_type: form.course_type,
         term: form.term === "0" ? null : (Number(form.term) as 1 | 2),
-        price_display: form.is_free ? 0 : Number(form.price_display) || 0,
         is_free: form.is_free,
         is_published: form.is_published,
         sort_order: Number(form.sort_order) || 0,
@@ -219,6 +222,7 @@ export function AdminCourses() {
     mutationFn: (courseId: string) => data.adminDeleteCourse(courseId),
     onSuccess: () => {
       toast.success("تم حذف الكورس وكل محتواه");
+      setDeleteTarget(null);
       setSelectedId(null);
       refreshCourses();
     },
@@ -283,6 +287,7 @@ export function AdminCourses() {
     mutationFn: (moduleId: string) => data.adminDeleteModule(moduleId),
     onSuccess: () => {
       toast.success("تم حذف الوحدة ودروسها");
+      setDeleteTarget(null);
       refreshContent();
       refreshCourses();
     },
@@ -320,6 +325,7 @@ export function AdminCourses() {
     mutationFn: (lessonId: string) => data.adminDeleteLesson(lessonId),
     onSuccess: () => {
       toast.success("تم حذف الدرس");
+      setDeleteTarget(null);
       refreshContent();
       refreshCourses();
       void queryClient.invalidateQueries({ queryKey: queryKeys.adminQuizzes });
@@ -336,7 +342,6 @@ export function AdminCourses() {
       grade_level: course.grade_level,
       course_type: course.course_type,
       term: course.term ? String(course.term) : "0",
-      price_display: course.price_display ? String(course.price_display) : "",
       is_free: course.is_free,
       is_published: course.is_published,
       sort_order: String(course.sort_order),
@@ -346,13 +351,11 @@ export function AdminCourses() {
 
   const confirmDeleteCourse = () => {
     if (!selected) return;
-    if (
-      window.confirm(
-        `حذف كورس "${selected.title}"؟ هيتم حذف كل الوحدات والدروس والكويزات والأكواد المرتبطة بيه. ملاحظة: لو الكورس فيه اشتراكات أو محاولات طلاب، الحذف هيتمنع — استخدم «إخفاء» بدلًا منه.`,
-      )
-    ) {
-      deleteCourse.mutate(selected.id);
-    }
+    setDeleteTarget({
+      kind: "course",
+      id: selected.id,
+      title: selected.title,
+    });
   };
 
   return (
@@ -481,14 +484,7 @@ export function AdminCourses() {
                       {selected.description || "مفيش وصف للكورس لسه."}
                     </p>
                     <p className="mt-2 text-[11px] text-muted-foreground">
-                      السعر:{" "}
-                      <span className="font-semibold text-foreground">
-                        {selected.is_free
-                          ? "مجاني"
-                          : `${formatNumber(selected.price_display ?? 0)} ج.م`}
-                      </span>
-                      <span className="mx-2">•</span>
-                      ترتيب: {selected.sort_order}
+                      الوصول بكود التفعيل • ترتيب: {selected.sort_order}
                     </p>
                   </div>
                   <div className="flex w-full flex-wrap items-center gap-1.5 sm:w-auto sm:shrink-0">
@@ -618,14 +614,13 @@ export function AdminCourses() {
                               size="icon-sm"
                               variant="ghost"
                               className="text-danger hover:bg-danger/10"
-                              onClick={() => {
-                                if (
-                                  window.confirm(
-                                    `حذف وحدة "${module.title}" وكل دروسها؟`,
-                                  )
-                                )
-                                  deleteModule.mutate(module.id);
-                              }}
+                              onClick={() =>
+                                setDeleteTarget({
+                                  kind: "module",
+                                  id: module.id,
+                                  title: module.title,
+                                })
+                              }
                               aria-label="حذف الوحدة"
                             >
                               <Trash2 className="size-3.5" />
@@ -694,10 +689,13 @@ export function AdminCourses() {
                                     variant="ghost"
                                     className="text-danger hover:bg-danger/10"
                                     aria-label="حذف الدرس"
-                                    onClick={() => {
-                                      if (window.confirm(`حذف درس "${lesson.title}"؟`))
-                                        deleteLesson.mutate(lesson.id);
-                                    }}
+                                    onClick={() =>
+                                      setDeleteTarget({
+                                        kind: "lesson",
+                                        id: lesson.id,
+                                        title: lesson.title,
+                                      })
+                                    }
                                   >
                                     <Trash2 className="size-3.5" />
                                   </Button>
@@ -823,23 +821,6 @@ export function AdminCourses() {
                   </Select>
                   <p className="text-[10px] text-muted-foreground">
                     بيحدد أكواد الترم بتفتح إيه.
-                  </p>
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="course-price">السعر (ج.م)</Label>
-                  <Input
-                    id="course-price"
-                    type="number"
-                    min={0}
-                    value={courseForm.price_display}
-                    onChange={(event) =>
-                      setCourseForm({ ...courseForm, price_display: event.target.value })
-                    }
-                    disabled={courseForm.is_free}
-                    placeholder="350"
-                  />
-                  <p className="text-[10px] text-muted-foreground">
-                    للعرض فقط — مفيش دفع أونلاين.
                   </p>
                 </div>
                 <div className="space-y-1.5">
@@ -1296,6 +1277,35 @@ export function AdminCourses() {
           ) : null}
         </DialogContent>
       </Dialog>
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        onOpenChange={(open) => !open && setDeleteTarget(null)}
+        title={
+          deleteTarget?.kind === "course"
+            ? "حذف الكورس؟"
+            : deleteTarget?.kind === "module"
+              ? "حذف الوحدة؟"
+              : "حذف الدرس؟"
+        }
+        description={
+          deleteTarget?.kind === "course"
+            ? `هيتم حذف "${deleteTarget.title}" وكل الوحدات والدروس والكويزات والأكواد المرتبطة بيه. لو فيه اشتراكات أو محاولات طلاب، السيرفر هيمنع الحذف؛ استخدم الإخفاء بدلًا منه.`
+            : deleteTarget?.kind === "module"
+              ? `هيتم حذف وحدة "${deleteTarget.title}" وكل دروسها. العملية مش قابلة للتراجع.`
+              : `هيتم حذف درس "${deleteTarget?.title ?? ""}". العملية مش قابلة للتراجع.`
+        }
+        confirmLabel="تأكيد الحذف"
+        pending={
+          deleteCourse.isPending || deleteModule.isPending || deleteLesson.isPending
+        }
+        onConfirm={() => {
+          if (!deleteTarget) return;
+          if (deleteTarget.kind === "course") deleteCourse.mutate(deleteTarget.id);
+          else if (deleteTarget.kind === "module") deleteModule.mutate(deleteTarget.id);
+          else deleteLesson.mutate(deleteTarget.id);
+        }}
+      />
     </div>
   );
 }

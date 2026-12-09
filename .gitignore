@@ -4,8 +4,13 @@ dist
 .dev.vars
 .dev.vars.local
 .env
+.env.production
 .env.local
 *.log
 .DS_Store
+backups/
+supabase/.temp/
+test-results/
+playwright-report/
 
 .supabase-*

@@ -3,12 +3,32 @@ import { Route, Routes, useLocation } from "react-router-dom";
 import { SiteLayout } from "@/components/layout/SiteLayout";
 import { RequireAuth } from "@/components/auth/RequireAuth";
 import { PageLoader } from "@/components/common/PageLoader";
-import { HomePage } from "@/pages/HomePage";
-import { CoursesPage } from "@/pages/CoursesPage";
-import { CourseDetailPage } from "@/pages/CourseDetailPage";
-import { AuthPage } from "@/pages/AuthPage";
-import { DashboardPage } from "@/pages/DashboardPage";
-import { NotFoundPage } from "@/pages/NotFoundPage";
+import { trackEvent } from "@/lib/analytics";
+
+const HomePage = lazy(() =>
+  import("@/pages/HomePage").then((module) => ({ default: module.HomePage })),
+);
+const CoursesPage = lazy(() =>
+  import("@/pages/CoursesPage").then((module) => ({ default: module.CoursesPage })),
+);
+const CourseDetailPage = lazy(() =>
+  import("@/pages/CourseDetailPage").then((module) => ({
+    default: module.CourseDetailPage,
+  })),
+);
+const AuthPage = lazy(() =>
+  import("@/pages/AuthPage").then((module) => ({ default: module.AuthPage })),
+);
+const DashboardPage = lazy(() =>
+  import("@/pages/DashboardPage").then((module) => ({
+    default: module.DashboardPage,
+  })),
+);
+const NotFoundPage = lazy(() =>
+  import("@/pages/NotFoundPage").then((module) => ({
+    default: module.NotFoundPage,
+  })),
+);
 
 const LearnPage = lazy(() =>
   import("@/pages/LearnPage").then((module) => ({ default: module.LearnPage })),
@@ -35,11 +55,17 @@ const AdminStudents = lazy(() =>
 const AdminQuizzes = lazy(() =>
   import("@/pages/admin/AdminQuizzes").then((module) => ({ default: module.AdminQuizzes })),
 );
+const AdminAnalytics = lazy(() =>
+  import("@/pages/admin/AdminAnalytics").then((module) => ({
+    default: module.AdminAnalytics,
+  })),
+);
 
 function ScrollToTop() {
   const { pathname } = useLocation();
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" });
+    trackEvent("page_view");
   }, [pathname]);
   return null;
 }
@@ -74,7 +100,14 @@ export default function App() {
           <Route path="*" element={<NotFoundPage />} />
         </Route>
 
-        <Route path="/auth" element={<AuthPage />} />
+        <Route
+          path="/auth"
+          element={
+            <Suspense fallback={<PageLoader label="بنجهّز صفحة الدخول..." />}>
+              <AuthPage />
+            </Suspense>
+          }
+        />
 
         <Route
           path="/admin"
@@ -91,6 +124,7 @@ export default function App() {
           <Route path="codes" element={<AdminCodes />} />
           <Route path="students" element={<AdminStudents />} />
           <Route path="quizzes" element={<AdminQuizzes />} />
+          <Route path="analytics" element={<AdminAnalytics />} />
         </Route>
       </Routes>
     </>

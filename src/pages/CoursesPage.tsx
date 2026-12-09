@@ -42,7 +42,13 @@ const ALL = "all";
 export function CoursesPage() {
   const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { data: courses = [], isLoading, isError, refetch } = useCourses();
+  const {
+    data: courses = [],
+    isLoading,
+    isFetching,
+    isError,
+    refetch,
+  } = useCourses();
   const { data: stats = [] } = useCourseStats();
   const { data: enrollments = [] } = useMyEnrollments(user?.id);
   const [query, setQuery] = useState("");
@@ -52,7 +58,9 @@ export function CoursesPage() {
 
   const rawGrade = Number(searchParams.get("grade") ?? 0);
   const grade = [1, 2, 3].includes(rawGrade) ? rawGrade : 0;
-  const type = searchParams.get("type") ?? ALL;
+  const rawType = searchParams.get("type") ?? ALL;
+  const type =
+    rawType === ALL || rawType in COURSE_TYPE_LABELS ? rawType : ALL;
 
   const setParam = (key: string, value: string) => {
     const next = new URLSearchParams(searchParams);
@@ -121,7 +129,7 @@ export function CoursesPage() {
                 key={level}
                 onClick={() => setParam("grade", level ? String(level) : ALL)}
                 className={cn(
-                  "rounded-full border px-3.5 py-1.5 font-medium transition",
+                  "inline-flex min-h-11 items-center rounded-full border px-3.5 py-1.5 font-medium transition",
                   grade === level
                     ? "border-primary bg-primary text-primary-foreground"
                     : "border-border bg-card text-muted-foreground hover:border-border-strong hover:text-foreground",
@@ -190,7 +198,9 @@ export function CoursesPage() {
 
         <div className="mt-6 flex items-center justify-between">
           <p className="text-xs text-muted-foreground">
-            <span className="font-en font-bold text-foreground">{formatNumber(filtered.length)}</span>{" "}
+            <span className="font-en font-bold text-foreground">
+              {isFetching && courses.length === 0 ? "…" : formatNumber(filtered.length)}
+            </span>{" "}
             كورس متاح
             {grade ? ` لـ${GRADE_LABELS[grade]}` : ""}
           </p>
@@ -218,13 +228,23 @@ export function CoursesPage() {
             action={<Button onClick={() => void refetch()}>إعادة المحاولة</Button>}
           />
         ) : filtered.length === 0 ? (
-          <EmptyState
-            className="mt-6"
-            icon={Search}
-            title="مفيش كورس مطابق للفلاتر دي"
-            description="جرّب تغيّر الصف أو نوع الكورس، أو ابحث بكلمة أبسط."
-            action={<Button onClick={resetFilters}>إعادة ضبط الفلاتر</Button>}
-          />
+          hasFilters ? (
+            <EmptyState
+              className="mt-6"
+              icon={Search}
+              title="مفيش كورس مطابق للفلاتر دي"
+              description="جرّب تغيّر الصف أو نوع الكورس، أو ابحث بكلمة أبسط."
+              action={<Button onClick={resetFilters}>إعادة ضبط الفلاتر</Button>}
+            />
+          ) : (
+            <EmptyState
+              className="mt-6"
+              icon={BookOpen}
+              title="تعذّر عرض الكورسات دلوقتي"
+              description="الكورسات موجودة لكن الصفحة محتاجة تحديث. جرّب تحميلها تاني."
+              action={<Button onClick={() => void refetch()}>تحميل الكورسات</Button>}
+            />
+          )
         ) : (
           <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {filtered.map((course, index) => (

@@ -11,7 +11,12 @@ export const isSupabaseConfigured = Boolean(
     !anonKey.includes("your-anon-key"),
 );
 
-export const DEMO_MODE = !isSupabaseConfigured;
+const requestedDataMode = (
+  import.meta.env.VITE_DATA_MODE as string | undefined
+)?.trim().toLowerCase();
+
+export const DEMO_MODE =
+  requestedDataMode === "demo" ? true : !isSupabaseConfigured;
 
 export const supabase: SupabaseClient | null = isSupabaseConfigured
   ? createClient(url as string, anonKey as string, {

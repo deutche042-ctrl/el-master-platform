@@ -188,7 +188,7 @@ export function Footer() {
               {platformLinks.map((link) => (
                 <li key={link.label}>
                   <Link
-                    className="text-slate-400 transition-colors hover:text-amber-300"
+                    className="inline-flex min-h-11 items-center text-slate-400 transition-colors hover:text-amber-300"
                     to={link.to}
                   >
                     {link.label}
@@ -203,7 +203,7 @@ export function Footer() {
               {gradeLinks.map((link) => (
                 <li key={link.label}>
                   <Link
-                    className="text-slate-400 transition-colors hover:text-amber-300"
+                    className="inline-flex min-h-11 items-center text-slate-400 transition-colors hover:text-amber-300"
                     to={link.to}
                   >
                     {link.label}
@@ -218,7 +218,7 @@ export function Footer() {
               {accountLinks.map((link) => (
                 <li key={link.label}>
                   <Link
-                    className="text-slate-400 transition-colors hover:text-amber-300"
+                    className="inline-flex min-h-11 items-center text-slate-400 transition-colors hover:text-amber-300"
                     to={link.to}
                   >
                     {link.label}
@@ -229,7 +229,7 @@ export function Footer() {
                 <button
                   type="button"
                   onClick={() => setRedeemOpen(true)}
-                  className="text-slate-400 transition-colors hover:text-amber-300"
+                  className="inline-flex min-h-11 items-center text-slate-400 transition-colors hover:text-amber-300"
                 >
                   تفعيل كود
                 </button>
@@ -267,7 +267,7 @@ export function Footer() {
               type="button"
               onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
               aria-label="العودة لأعلى"
-              className="grid size-8 place-items-center rounded-lg border border-white/10 text-slate-400 transition-colors hover:border-white/25 hover:text-white"
+              className="grid size-11 place-items-center rounded-lg border border-white/10 text-slate-400 transition-colors hover:border-white/25 hover:text-white"
             >
               <ArrowUp className="size-3.5" />
             </button>

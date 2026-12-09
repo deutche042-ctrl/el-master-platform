@@ -651,7 +651,7 @@ export function DashboardPage() {
                           <p className="text-[10px] text-muted-foreground">
                             {course.is_free
                               ? "مجاني"
-                              : `${formatNumber(course.price_display ?? 0)} ج.م`}
+                              : "اطلب كود التفعيل من المستر"}
                           </p>
                         </div>
                         <ArrowLeft className="size-3.5 text-muted-foreground" />

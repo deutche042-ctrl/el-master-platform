@@ -1,27 +1,21 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import {
   BookOpen,
-  Check,
+  CheckCircle2,
+  ChevronDown,
   Eye,
   EyeOff,
-  GraduationCap,
-  Loader2,
   Lock,
   Mail,
-  MessageCircle,
   Moon,
-  ShieldCheck,
-  Sparkles,
+  Smartphone,
   Sun,
-  Trophy,
+  TrendingUp,
   User,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Logo } from "@/components/brand/Logo";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Dialog,
   DialogContent,
@@ -29,18 +23,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { useTheme } from "@/components/theme-provider";
 import { useAuth } from "@/hooks/useAuth";
-import { DEMO_LOGINS } from "@/lib/demo/seed";
-import { DEMO_MODE } from "@/lib/data";
 import { SUPPORT_MESSAGE, SUPPORT_WHATSAPP } from "@/lib/supabase";
 import {
   GRADE_LABELS,
@@ -50,8 +34,44 @@ import {
   whatsappUrl,
 } from "@/lib/utils";
 import type { GradeLevel } from "@/types/database";
+import { trackEvent } from "@/lib/analytics";
+import "./auth/auth.css";
 
 type Mode = "login" | "register";
+
+function WhatsAppIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.7}
+      strokeLinejoin="round"
+    >
+      <path d="M20.5 11.5a8.5 8.5 0 0 1-12.6 7.4L3.5 20l1.2-4.3A8.5 8.5 0 1 1 20.5 11.5Z" />
+      <path
+        d="M8.8 8.4c.3-.7.6-.7.9-.7h.6c.2 0 .5 0 .7.5l.8 1.8c.1.3 0 .5-.1.7l-.5.6c-.1.2-.2.4 0 .7.3.5.7 1 1.2 1.4.5.4 1 .6 1.3.8.3.1.5.1.7-.1l.7-.8c.2-.2.4-.2.7-.1l1.7.8c.3.1.5.3.5.5 0 .7-.3 1.5-.8 1.9-.5.4-1.2.6-2 .5-1.2-.2-2.9-.9-4.4-2.3-1.5-1.4-2.3-3.1-2.5-4.2-.1-.8.1-1.5.5-2Z"
+        fill="currentColor"
+        stroke="none"
+      />
+    </svg>
+  );
+}
+
+const SUPPORT_DISPLAY = `+${SUPPORT_WHATSAPP.slice(0, 2)} ${SUPPORT_WHATSAPP.slice(
+  2,
+  4,
+)} ${SUPPORT_WHATSAPP.slice(4, 8)} ${SUPPORT_WHATSAPP.slice(8)}`;
+
+const FIELD_IDS: Record<string, string> = {
+  fullName: "auth-name",
+  phone: "auth-phone",
+  grade: "auth-grade",
+  email: "auth-email",
+  password: "auth-password",
+};
 
 export function AuthPage() {
   const { user, signIn, signUp } = useAuth();
@@ -72,15 +92,49 @@ export function AuthPage() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [confirmationEmail, setConfirmationEmail] = useState<string | null>(null);
   const [forgotOpen, setForgotOpen] = useState(false);
+  const emailRef = useRef<HTMLInputElement>(null);
+  const nameRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (user) navigate(from, { replace: true });
   }, [user, from, navigate]);
 
-  const switchMode = (next: Mode) => {
+  const focusFirstField = (next: Mode) => {
+    window.requestAnimationFrame(() => {
+      (next === "register" ? nameRef.current : emailRef.current)?.focus();
+    });
+  };
+
+  const switchMode = (next: Mode, focusField = false) => {
     setErrors({});
     setConfirmationEmail(null);
     setSearchParams(next === "register" ? { mode: "register" } : {}, { replace: true });
+    if (focusField) focusFirstField(next);
+  };
+
+  const handleTabKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
+    const order: Mode[] = ["login", "register"];
+    const index = order.indexOf(mode);
+    let next: Mode | null = null;
+    if (event.key === "ArrowLeft") next = order[(index + 1) % order.length];
+    else if (event.key === "ArrowRight") next = order[(index - 1 + order.length) % order.length];
+    else if (event.key === "Home") next = "login";
+    else if (event.key === "End") next = "register";
+    if (!next) return;
+    event.preventDefault();
+    switchMode(next);
+    window.requestAnimationFrame(() =>
+      document.getElementById(`auth-tab-${next}`)?.focus(),
+    );
+  };
+
+  const clearError = (key: string) => {
+    setErrors((current) => {
+      if (!(key in current)) return current;
+      const next = { ...current };
+      delete next[key];
+      return next;
+    });
   };
 
   const validate = () => {
@@ -93,19 +147,25 @@ export function AuthPage() {
     if (!isValidEmail(email)) next.email = "اكتب بريد إلكتروني صحيح.";
     if (password.length < 8) next.password = "كلمة المرور 8 حروف أو أكثر.";
     setErrors(next);
+    const first = Object.keys(next)[0];
+    if (first) {
+      window.requestAnimationFrame(() => document.getElementById(FIELD_IDS[first])?.focus());
+    }
     return Object.keys(next).length === 0;
   };
 
-  const handleSubmit = async (event: React.FormEvent) => {
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!validate()) return;
     setSubmitting(true);
     try {
       if (mode === "login") {
         await signIn(email.trim(), password);
+        trackEvent("login_success");
         toast.success("أهلاً بيك تاني!");
         navigate(from, { replace: true });
       } else {
+        trackEvent("signup_started", { grade_level: grade as GradeLevel });
         const result = await signUp({
           full_name: fullName.trim(),
           phone: normalizePhone(phone),
@@ -114,8 +174,10 @@ export function AuthPage() {
           password,
         });
         if (result.needsApproval || result.needsEmailConfirmation) {
+          trackEvent("signup_created", { grade_level: grade as GradeLevel });
           setConfirmationEmail(email.trim());
         } else {
+          trackEvent("signup_created", { grade_level: grade as GradeLevel });
           toast.success("حسابك جاهز — أهلاً بيك في المستر");
           navigate(from, { replace: true });
         }
@@ -127,340 +189,480 @@ export function AuthPage() {
     }
   };
 
-  const quickLogin = async (demoEmail: string, demoPassword: string) => {
-    setSubmitting(true);
-    try {
-      await signIn(demoEmail, demoPassword);
-      toast.success("تم الدخول للنسخة الاستعراضية");
-      navigate("/dashboard", { replace: true });
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "تعذّر الدخول التجريبي.");
-    } finally {
-      setSubmitting(false);
-    }
-  };
+  const emailField = (
+    <div className={`auth-field${errors.email ? " has-error" : ""}`}>
+      <div className="auth-label-row">
+        <label htmlFor="auth-email">البريد الإلكتروني</label>
+      </div>
+      <div className="auth-control">
+        <input
+          ref={emailRef}
+          id="auth-email"
+          name="email"
+          type="email"
+          dir="ltr"
+          inputMode="email"
+          autoComplete="email"
+          placeholder="you@example.com"
+          required
+          value={email}
+          onChange={(event) => {
+            setEmail(event.target.value);
+            clearError("email");
+          }}
+          className="auth-input auth-input--icon"
+          aria-invalid={Boolean(errors.email)}
+          aria-describedby={errors.email ? "auth-email-error" : undefined}
+        />
+        <Mail className="auth-field-icon" aria-hidden="true" />
+      </div>
+      <p className="auth-error" id="auth-email-error" role="alert">
+        {errors.email}
+      </p>
+    </div>
+  );
+
+  const passwordField = (
+    <div className={`auth-field${errors.password ? " has-error" : ""}`}>
+      <div className="auth-label-row">
+        <label htmlFor="auth-password">
+          كلمة المرور{mode === "register" ? <span className="auth-hint"> 8 حروف على الأقل</span> : null}
+        </label>
+        {mode === "login" ? (
+          <button
+            type="button"
+            className="auth-forgot-link"
+            onClick={() => setForgotOpen(true)}
+          >
+            نسيت كلمة المرور؟
+          </button>
+        ) : null}
+      </div>
+      <div className="auth-control">
+        <input
+          id="auth-password"
+          name="password"
+          type={showPassword ? "text" : "password"}
+          dir="ltr"
+          autoComplete={mode === "login" ? "current-password" : "new-password"}
+          placeholder="••••••••"
+          required
+          value={password}
+          onChange={(event) => {
+            setPassword(event.target.value);
+            clearError("password");
+          }}
+          className="auth-input auth-input--password"
+          aria-invalid={Boolean(errors.password)}
+          aria-describedby={errors.password ? "auth-password-error" : undefined}
+        />
+        <Lock className="auth-field-icon" aria-hidden="true" />
+        <button
+          type="button"
+          className="auth-eye"
+          aria-pressed={showPassword}
+          aria-label={showPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}
+          onClick={() => setShowPassword((value) => !value)}
+        >
+          {showPassword ? <EyeOff /> : <Eye />}
+        </button>
+      </div>
+      <p className="auth-error" id="auth-password-error" role="alert">
+        {errors.password}
+      </p>
+    </div>
+  );
 
   return (
-    <div className="mesh-bg min-h-svh">
-      <div className="mx-auto flex min-h-svh w-full max-w-7xl flex-col px-4 py-5 sm:px-6 lg:grid lg:grid-cols-2 lg:items-stretch lg:gap-10 lg:px-8">
-        <div className="flex flex-col">
-          <div className="flex items-center justify-between">
-            <Logo />
-            <div className="flex items-center gap-2">
-              <Button
-                variant="ghost"
-                size="icon"
+    <div className="auth-page mesh-bg">
+      <a className="auth-skip" href="#auth-card">
+        تجاوز إلى نموذج الدخول
+      </a>
+
+      <div className="auth-site">
+        <header className="auth-nav">
+          <div className="auth-nav__inner">
+            <Logo compact />
+
+            <div className="auth-nav__actions">
+              <button
+                className="auth-theme-toggle"
+                id="theme-toggle"
+                type="button"
+                dir="ltr"
                 onClick={toggleTheme}
-                aria-label="تبديل الوضع"
-                className="text-muted-foreground"
+                aria-label={theme === "dark" ? "الوضع النهاري" : "الوضع الليلي"}
+                aria-pressed={theme === "dark"}
               >
-                {theme === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />}
-              </Button>
-              <Button variant="ghost" size="sm" asChild>
-                <Link to="/">الرئيسية</Link>
-              </Button>
+                <span className="auth-theme-toggle__track">
+                  <span className="auth-theme-toggle__knob">
+                    {theme === "dark" ? <Moon /> : <Sun />}
+                  </span>
+                </span>
+              </button>
+
+              <Link className="auth-nav__link" to="/">
+                الرئيسية
+              </Link>
+              <button
+                className="auth-btn auth-btn--gold auth-btn--sm"
+                type="button"
+                onClick={() => switchMode("register", true)}
+              >
+                حساب جديد
+              </button>
             </div>
           </div>
+        </header>
 
-          <div className="flex flex-1 items-center justify-center py-8 lg:py-4">
-            <div className="w-full max-w-md">
-              {confirmationEmail ? (
-                <div className="rounded-2xl border border-border bg-card p-7 text-center shadow-soft">
-                  <span className="mx-auto grid size-14 place-items-center rounded-2xl bg-primary-soft text-primary-text">
-                    <Mail className="size-7" />
-                  </span>
-                  <h2 className="mt-4 text-xl font-bold">حسابك في انتظار الموافقة</h2>
-                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                    سجّلنا حسابك على{" "}
-                    <span dir="ltr" className="font-en font-medium text-foreground">
-                      {confirmationEmail}
-                    </span>
-                    . هيتم مراجعة الحساب وتفعيله من إدارة المنصة، وبعدها تقدر تسجّل الدخول
-                    وتفتح كورساتك.
-                  </p>
-                  <Button className="mt-6 w-full" onClick={() => switchMode("login")}>
-                    رجعت، سجّل الدخول
-                  </Button>
-                </div>
-              ) : (
-                <>
-                  <div className="mb-6">
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary-soft px-3 py-1 text-[11px] font-semibold text-primary-text">
-                      <Sparkles className="size-3" />
-                      {mode === "login" ? "وحشتنا" : "خطوتك الأولى نحو درجة أعلى"}
-                    </span>
-                    <h1 className="mt-3 text-2xl font-bold tracking-tight sm:text-3xl">
+        <main className="auth-main" id="main">
+          <div className="auth-shell">
+            <aside className="auth-mobile-hero" aria-label="المستر — مدرّس اللغة الإنجليزية">
+              <span className="auth-mobile-hero__glow" aria-hidden="true" />
+              <div className="auth-mobile-hero__copy">
+                <p className="auth-mobile-hero__title">مستقبلك بيبدأ بجملة إنجليزية صح.</p>
+              </div>
+              <img
+                className="auth-mobile-hero__img"
+                src="/images/teacher/cutout/auth.webp"
+                alt="المستر — مدرّس اللغة الإنجليزية"
+                width={717}
+                height={960}
+              />
+            </aside>
+
+            <section className="auth-card" id="auth-card" aria-labelledby="auth-title">
+              <div className="auth-card__body">
+                {confirmationEmail ? (
+                  <div className="auth-success" tabIndex={-1}>
+                    <div className="auth-success__mark" aria-hidden="true">
+                      <CheckCircle2 />
+                    </div>
+                    <h2>حسابك في انتظار الموافقة</h2>
+                    <p>
+                      سجّلنا حسابك على{" "}
+                      <span dir="ltr" className="auth-success__email">
+                        {confirmationEmail}
+                      </span>
+                      . هيتم مراجعة الحساب وتفعيله من إدارة المنصة، وبعدها تقدر تسجّل الدخول
+                      وتفتح كورساتك.
+                    </p>
+                    <div className="auth-success__action">
+                      <button
+                        className="auth-btn auth-btn--outline auth-btn--sm"
+                        type="button"
+                        onClick={() => switchMode("login", true)}
+                      >
+                        رجعت، سجّل الدخول
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <h1 id="auth-title">
                       {mode === "login" ? "دخول سريع لحسابك" : "اعمل حسابك في دقيقة"}
                     </h1>
-                    <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                    <p className="auth-lead" id="auth-lead">
                       {mode === "login"
                         ? "كمّل من حيث ما وقفت، وافتح كل كورساتك المحفوظة."
                         : "سجّل بياناتك، وفعّل كود اشتراكك، وابدأ أول درس فورًا."}
                     </p>
-                  </div>
 
-                  <Tabs value={mode} onValueChange={(value) => switchMode(value as Mode)}>
-                    <TabsList className="w-full">
-                      <TabsTrigger value="login">تسجيل الدخول</TabsTrigger>
-                      <TabsTrigger value="register">حساب جديد</TabsTrigger>
-                    </TabsList>
-                  </Tabs>
-
-                  <form onSubmit={handleSubmit} className="mt-5 space-y-4">
-                    {mode === "register" ? (
-                      <>
-                        <div className="space-y-1.5">
-                          <Label htmlFor="full-name">الاسم الكامل</Label>
-                          <div className="relative">
-                            <User className="pointer-events-none absolute end-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-                            <Input
-                              id="full-name"
-                              value={fullName}
-                              onChange={(event) => setFullName(event.target.value)}
-                              placeholder="مثال: مريم خالد"
-                              className="pe-10"
-                              autoComplete="name"
-                            />
-                          </div>
-                          {errors.fullName ? (
-                            <p className="text-xs text-danger">{errors.fullName}</p>
-                          ) : null}
-                        </div>
-
-                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                          <div className="space-y-1.5">
-                            <Label htmlFor="phone">رقم الموبايل</Label>
-                            <Input
-                              id="phone"
-                              dir="ltr"
-                              inputMode="numeric"
-                              value={phone}
-                              onChange={(event) => setPhone(event.target.value)}
-                              placeholder="01xxxxxxxxx"
-                              maxLength={11}
-                              className="text-start font-en"
-                              autoComplete="tel"
-                            />
-                            {errors.phone ? (
-                              <p className="text-xs text-danger">{errors.phone}</p>
-                            ) : null}
-                          </div>
-                          <div className="space-y-1.5">
-                            <Label htmlFor="grade">الصف الدراسي</Label>
-                            <Select
-                              value={grade ? String(grade) : ""}
-                              onValueChange={(value) =>
-                                setGrade(Number(value) as GradeLevel)
-                              }
-                            >
-                              <SelectTrigger id="grade" aria-label="الصف الدراسي">
-                                <SelectValue placeholder="اختار صفك" />
-                              </SelectTrigger>
-                              <SelectContent>
-                                {([1, 2, 3] as GradeLevel[]).map((level) => (
-                                  <SelectItem key={level} value={String(level)}>
-                                    {GRADE_LABELS[level]}
-                                  </SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                            {errors.grade ? (
-                              <p className="text-xs text-danger">{errors.grade}</p>
-                            ) : null}
-                          </div>
-                        </div>
-                      </>
-                    ) : null}
-
-                    <div className="space-y-1.5">
-                      <Label htmlFor="email">البريد الإلكتروني</Label>
-                      <div className="relative">
-                        <Mail className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-                        <Input
-                          id="email"
-                          type="email"
-                          dir="ltr"
-                          value={email}
-                          onChange={(event) => setEmail(event.target.value)}
-                          placeholder="you@example.com"
-                          className="pe-10 text-start font-en"
-                          autoComplete="email"
-                        />
-                      </div>
-                      {errors.email ? <p className="text-xs text-danger">{errors.email}</p> : null}
+                    <div className="auth-tabs" role="tablist" aria-label="نوع الدخول">
+                      <button
+                        className="auth-tab"
+                        id="auth-tab-login"
+                        role="tab"
+                        type="button"
+                        aria-selected={mode === "login"}
+                        aria-controls="auth-panel"
+                        tabIndex={mode === "login" ? 0 : -1}
+                        onClick={() => switchMode("login", true)}
+                        onKeyDown={handleTabKeyDown}
+                      >
+                        تسجيل الدخول
+                      </button>
+                      <button
+                        className="auth-tab"
+                        id="auth-tab-register"
+                        role="tab"
+                        type="button"
+                        aria-selected={mode === "register"}
+                        aria-controls="auth-panel"
+                        tabIndex={mode === "register" ? 0 : -1}
+                        onClick={() => switchMode("register", true)}
+                        onKeyDown={handleTabKeyDown}
+                      >
+                        حساب جديد
+                      </button>
                     </div>
 
-                    <div className="space-y-1.5">
-                      <div className="flex items-center justify-between">
-                        <Label htmlFor="password">كلمة المرور</Label>
-                        {mode === "login" ? (
-                          <button
-                            type="button"
-                            onClick={() => setForgotOpen(true)}
-                            className="-my-1 py-1 text-xs font-medium text-primary-text hover:underline"
-                          >
-                            نسيت كلمة المرور؟
-                          </button>
+                    <div
+                      id="auth-panel"
+                      role="tabpanel"
+                      aria-labelledby={`auth-tab-${mode}`}
+                      tabIndex={-1}
+                    >
+                      <form className="auth-form" onSubmit={handleSubmit} noValidate>
+                        {mode === "register" ? (
+                          <>
+                            <div className={`auth-field${errors.fullName ? " has-error" : ""}`}>
+                              <div className="auth-label-row">
+                                <label htmlFor="auth-name">الاسم الكامل</label>
+                              </div>
+                              <div className="auth-control">
+                                <input
+                                  ref={nameRef}
+                                  id="auth-name"
+                                  name="name"
+                                  type="text"
+                                  autoComplete="name"
+                                  placeholder="مثال: مريم خالد"
+                                  required
+                                  value={fullName}
+                                  onChange={(event) => {
+                                    setFullName(event.target.value);
+                                    clearError("fullName");
+                                  }}
+                                  className="auth-input auth-input--icon"
+                                  aria-invalid={Boolean(errors.fullName)}
+                                  aria-describedby={
+                                    errors.fullName ? "auth-name-error" : undefined
+                                  }
+                                />
+                                <User className="auth-field-icon" aria-hidden="true" />
+                              </div>
+                              {!errors.fullName ? (
+                                <p className="auth-field-hint">
+                                  اكتب اسمك بالكامل زي ما تحب يظهر في حسابك.
+                                </p>
+                              ) : null}
+                              <p className="auth-error" id="auth-name-error" role="alert">
+                                {errors.fullName}
+                              </p>
+                            </div>
+
+                            <div className="auth-row">
+                              <div className={`auth-field${errors.phone ? " has-error" : ""}`}>
+                                <div className="auth-label-row">
+                                  <label htmlFor="auth-phone">رقم الموبايل</label>
+                                </div>
+                                <div className="auth-control">
+                                  <input
+                                    id="auth-phone"
+                                    name="phone"
+                                    type="tel"
+                                    dir="ltr"
+                                    inputMode="numeric"
+                                    maxLength={11}
+                                    autoComplete="tel"
+                                    placeholder="01xxxxxxxxx"
+                                    required
+                                    value={phone}
+                                    onChange={(event) => {
+                                      setPhone(event.target.value);
+                                      clearError("phone");
+                                    }}
+                                    className="auth-input auth-input--icon"
+                                    aria-invalid={Boolean(errors.phone)}
+                                    aria-describedby={
+                                      errors.phone ? "auth-phone-error" : undefined
+                                    }
+                                  />
+                                  <Smartphone className="auth-field-icon" aria-hidden="true" />
+                                </div>
+                                <p className="auth-error" id="auth-phone-error" role="alert">
+                                  {errors.phone}
+                                </p>
+                              </div>
+
+                              <div className={`auth-field${errors.grade ? " has-error" : ""}`}>
+                                <div className="auth-label-row">
+                                  <label htmlFor="auth-grade">الصف الدراسي</label>
+                                </div>
+                                <div className="auth-select-wrap">
+                                  <select
+                                    id="auth-grade"
+                                    name="grade"
+                                    className="auth-select"
+                                    required
+                                    value={grade === "" ? "" : String(grade)}
+                                    onChange={(event) => {
+                                      setGrade(
+                                        event.target.value
+                                          ? (Number(event.target.value) as GradeLevel)
+                                          : "",
+                                      );
+                                      clearError("grade");
+                                    }}
+                                    aria-invalid={Boolean(errors.grade)}
+                                    aria-describedby={
+                                      errors.grade ? "auth-grade-error" : undefined
+                                    }
+                                  >
+                                    <option value="">اختار صفك</option>
+                                    {([1, 2, 3] as GradeLevel[]).map((level) => (
+                                      <option key={level} value={String(level)}>
+                                        {GRADE_LABELS[level]}
+                                      </option>
+                                    ))}
+                                  </select>
+                                  <ChevronDown className="auth-select-icon" aria-hidden="true" />
+                                </div>
+                                <p className="auth-error" id="auth-grade-error" role="alert">
+                                  {errors.grade}
+                                </p>
+                              </div>
+                            </div>
+                          </>
                         ) : null}
-                      </div>
-                      <div className="relative">
-                        <Lock className="pointer-events-none absolute end-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-                        <Input
-                          id="password"
-                          type={showPassword ? "text" : "password"}
-                          dir="ltr"
-                          value={password}
-                          onChange={(event) => setPassword(event.target.value)}
-                          placeholder="••••••••"
-                          className="px-10 text-start font-en"
-                          autoComplete={mode === "login" ? "current-password" : "new-password"}
-                        />
+
+                        {emailField}
+                        {passwordField}
+
                         <button
-                          type="button"
-                          onClick={() => setShowPassword((value) => !value)}
-                          className="absolute start-1 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
-                          aria-label={showPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}
+                          className={`auth-btn auth-btn--wide ${
+                            mode === "login" ? "auth-btn--primary" : "auth-btn--gold"
+                          }`}
+                          type="submit"
+                          disabled={submitting}
                         >
-                          {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                          {submitting ? <span className="auth-spinner" aria-hidden="true" /> : null}
+                          <span>{mode === "login" ? "تسجيل الدخول" : "إنشاء الحساب"}</span>
                         </button>
-                      </div>
-                      {errors.password ? (
-                        <p className="text-xs text-danger">{errors.password}</p>
-                      ) : null}
+
+                        <p className="auth-legal">
+                          بالدخول أنت بتوافق على استخدام المنصة لشخص واحد فقط. مشاركة الحساب بتوقف
+                          الجلسة تلقائيًا.
+                        </p>
+                      </form>
                     </div>
+                  </>
+                )}
+              </div>
 
-                    <Button type="submit" size="lg" className="w-full" disabled={submitting}>
-                      {submitting ? <Loader2 className="animate-spin" /> : <GraduationCap />}
-                      {mode === "login" ? "تسجيل الدخول" : "إنشاء الحساب"}
-                    </Button>
+              <div className="auth-card__foot">
+                <a
+                  className="auth-support"
+                  href={whatsappUrl(SUPPORT_WHATSAPP, SUPPORT_MESSAGE)}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <span className="auth-support__text">
+                    محتاج مساعدة؟ <b className="auth-support__action">كلّم الدعم</b>
+                  </span>
+                  <WhatsAppIcon />
+                </a>
+                <span className="auth-batch">
+                  دفعة <b>2027</b>
+                  <span className="auth-batch__sub"> · إنجليزي الثانوية</span>
+                </span>
+              </div>
+            </section>
 
-                    <p className="text-center text-[11px] leading-relaxed text-muted-foreground">
-                      بالدخول أنت بتوافق على استخدام المنصة لشخص واحد فقط. مشاركة الحساب بتوقف
-                      الجلسة تلقائيًا.
-                    </p>
-                  </form>
+            <aside className="auth-hero hero-bg" aria-labelledby="hero-title">
+              <div className="hero-dots auth-hero__dots" aria-hidden="true" />
+              <svg className="auth-hero__star" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M12 2c.6 5.5 4.5 9.4 10 10-5.5.6-9.4 4.5-10 10-.6-5.5-4.5-9.4-10-10 5.5-.6 9.4-4.5 10-10Z"
+                  fill="currentColor"
+                />
+              </svg>
 
-                  {DEMO_MODE ? (
-                    <div className="mt-6 rounded-2xl border border-dashed border-border bg-card/70 p-4">
-                      <div className="flex items-center gap-2 text-xs font-semibold">
-                        <ShieldCheck className="size-4 text-primary-text" />
-                        نسخة استعراضية — دخول سريع
-                      </div>
-                      <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
-                        جرّب المنصة فورًا من غير إعداد Supabase. البيانات محفوظة على جهازك فقط.
-                      </p>
-                      <div className="mt-3 grid grid-cols-2 gap-2">
-                        {DEMO_LOGINS.map((account) => (
-                          <Button
-                            key={account.email}
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            disabled={submitting}
-                            onClick={() => void quickLogin(account.email, account.password)}
-                          >
-                            {account.label === "مدير المنصة" ? <ShieldCheck /> : <User />}
-                            {account.label}
-                          </Button>
-                        ))}
-                      </div>
-                    </div>
-                  ) : null}
-                </>
-              )}
-            </div>
+              <div className="auth-hero__top">
+                <h2 className="auth-hero__title" id="hero-title">
+                  مستقبلك بيبدأ بجملة إنجليزية صح.
+                </h2>
+                <p className="auth-hero__lead">
+                  كل درس مشروح خطوة بخطوة، وكل تدريب بيقربك من الدرجة اللي بتستحقها.
+                </p>
+
+                <ul className="auth-hero__features">
+                  {[
+                    { icon: BookOpen, text: "شرح مصوّر لكل درس + ملخصات PDF" },
+                    { icon: CheckCircle2, text: "امتحانات تفاعلية بتصحيح فوري" },
+                    { icon: TrendingUp, text: "متابعة تقدمك ونتائجك أول بأول" },
+                  ].map((item) => (
+                    <li key={item.text}>
+                      <span className="auth-hero__f-icon">
+                        <item.icon aria-hidden="true" />
+                      </span>
+                      {item.text}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="auth-hero__bottom">
+                <span className="auth-hero__glow" aria-hidden="true" />
+                <img
+                  className="auth-hero__img"
+                  src="/images/teacher/cutout/auth.webp"
+                  alt="المستر — مدرّس اللغة الإنجليزية"
+                  width={717}
+                  height={960}
+                />
+                <span className="auth-hero__caption">
+                  <b>المستر</b>
+                  مدرّس اللغة الإنجليزية — الثانوية
+                </span>
+              </div>
+            </aside>
           </div>
-        </div>
+        </main>
 
-        <div className="hero-bg relative hidden overflow-hidden rounded-[2rem] border border-white/10 p-10 text-white lg:flex lg:flex-col lg:justify-between">
-          <div className="hero-dots absolute inset-0 opacity-25" />
-          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_35%,rgba(190,18,60,0.22),transparent_58%)]" />
-
-          <div className="relative">
-            <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[11px] font-semibold backdrop-blur">
-              <Sparkles className="size-3" />
-              تعلّم أذكى، مش أكتر
-            </span>
-            <h2 className="mt-6 max-w-sm text-balance text-3xl font-bold leading-tight">
-              مستقبلك بيبدأ بجملة إنجليزية صح.
-            </h2>
-            <p className="mt-3 max-w-sm text-sm leading-relaxed text-white/75">
-              كل درس مشروح خطوة بخطوة، وكل تدريب بيقربك من الدرجة اللي بتستحقها.
+        <footer className="auth-foot">
+          <div className="auth-foot__inner">
+            <p>
+              © {new Date().getFullYear()} <b>منصة المستر</b> — جميع الحقوق محفوظة.
             </p>
           </div>
-
-          <div className="relative my-8 grid gap-3">
-            {[
-              { icon: BookOpen, text: "شرح مصوّر لكل درس + ملخصات PDF" },
-              { icon: Check, text: "امتحانات تفاعلية بتصحيح فوري" },
-              { icon: Trophy, text: "لوحة صدارة ومتابعة حقيقية لمستواك" },
-            ].map((item) => (
-              <div
-                key={item.text}
-                className="flex items-center gap-3 rounded-xl border border-white/15 bg-white/10 px-4 py-3 text-sm backdrop-blur"
-              >
-                <span className="grid size-8 place-items-center rounded-lg bg-white/15">
-                  <item.icon className="size-4" />
-                </span>
-                {item.text}
-              </div>
-            ))}
-          </div>
-
-          <div className="relative mt-8 flex items-end justify-center">
-            <div className="pointer-events-none absolute bottom-8 size-56 rounded-full bg-[radial-gradient(circle,rgba(190,18,60,0.35),transparent_65%)] blur-2xl" />
-            <div className="relative z-10 -mb-10 w-56 xl:w-64">
-              <img
-                src="/images/teacher/cutout/auth.png"
-                alt="المستر — مدرّس اللغة الإنجليزية"
-                className="h-auto w-full select-none object-contain drop-shadow-[0_30px_55px_rgba(0,0,0,0.5)]"
-              />
-            </div>
-            <div className="absolute bottom-2 start-0 rounded-xl border border-white/20 bg-white/10 px-3 py-2 backdrop-blur">
-              <p className="text-xs font-bold">المستر</p>
-              <p className="text-[10px] text-white/65">مدرّس اللغة الإنجليزية — الثانوية</p>
-            </div>
-          </div>
-        </div>
+        </footer>
       </div>
 
       <Dialog open={forgotOpen} onOpenChange={setForgotOpen}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="auth-dialog">
           <DialogHeader>
             <DialogTitle>استعادة كلمة المرور</DialogTitle>
-            <DialogDescription>
-              كلمات المرور على المنصة مشفّرة، ومحدش — ولا الإدارة — يقدر يشوفها. الحل
-              الآمن إننا نعملك كلمة مرور مؤقتة.
+            <DialogDescription className="auth-dialog__lead">
+              كلمات المرور على المنصة مشفّرة، ومحدش — ولا الإدارة — يقدر يشوفها. الحل الآمن إننا
+              نعملك كلمة مرور مؤقتة.
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-3 text-sm leading-relaxed text-muted-foreground">
-            <p>ابعت لنا على واتساب بالبيانات دي:</p>
-            <ul className="space-y-1.5 text-xs">
-              <li>• اسمك بالكامل زي ما سجّلت بيه</li>
-              <li>• رقم الموبايل اللي على الحساب</li>
-              <li>• الصف الدراسي</li>
-            </ul>
-            <p className="text-xs">
-              هنبعتلك كلمة مرور مؤقتة على نفس الرقم، وتقدر تدخل بيها وتكمّل من مكانك.
-            </p>
+          <div className="auth-dialog__body">
+            <p>ابعتلنا على واتساب بالبيانات دي:</p>
+            <ol>
+              <li>اسمك بالكامل زي ما سجّلت بيه</li>
+              <li>رقم الموبايل اللي على الحساب</li>
+              <li>الصف الدراسي</li>
+            </ol>
+            <p>هنبعتلك كلمة مرور مؤقتة على نفس الرقم، وتقدر تدخل بيها وتكمّل من مكانك.</p>
           </div>
 
-          <div className="mt-2 flex flex-col gap-2 sm:flex-row">
-            <Button asChild className="flex-1">
-              <a
-                href={whatsappUrl(SUPPORT_WHATSAPP, SUPPORT_MESSAGE)}
-                target="_blank"
-                rel="noreferrer"
-              >
-                <MessageCircle />
-                كلّم الدعم على واتساب
-              </a>
-            </Button>
-            <Button variant="outline" onClick={() => setForgotOpen(false)}>
+          <div className="auth-dialog__actions">
+            <a
+              className="auth-btn auth-btn--primary auth-btn--sm"
+              href={whatsappUrl(SUPPORT_WHATSAPP, SUPPORT_MESSAGE)}
+              target="_blank"
+              rel="noreferrer"
+            >
+              <WhatsAppIcon />
+              كلّم الدعم على واتساب
+            </a>
+            <button
+              className="auth-btn auth-btn--outline auth-btn--sm"
+              type="button"
+              onClick={() => setForgotOpen(false)}
+            >
               إلغاء
-            </Button>
+            </button>
           </div>
+
+          <p className="auth-dialog__note">
+            الدعم على واتساب:{" "}
+            <bdi dir="ltr">{SUPPORT_DISPLAY}</bdi>
+          </p>
         </DialogContent>
       </Dialog>
     </div>

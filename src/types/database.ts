@@ -12,6 +12,13 @@ export type VideoProvider = "youtube_unlisted" | "r2" | "bunny";
 export type LessonType = "explanation" | "homework_solution" | "pdf" | "quiz";
 export type EnrollmentSource = "code" | "manual_admin" | "free";
 export type EnrollmentStatus = "active" | "revoked";
+export type QuestionSkill =
+  | "grammar"
+  | "vocabulary"
+  | "reading"
+  | "writing"
+  | "other";
+export type QuizSessionStatus = "active" | "submitted" | "expired";
 
 export interface Profile {
   id: string;
@@ -39,7 +46,8 @@ export interface Course {
   thumbnail_url: string | null;
   is_free: boolean;
   is_published: boolean;
-  price_display: number | null;
+  /** Legacy database field. Never display or collect a price in the UI. */
+  price_display?: number | null;
   term: 1 | 2 | null;
   sort_order: number;
   created_at: string;
@@ -108,6 +116,7 @@ export interface Question {
   options: string[];
   correct_index: number;
   explanation: string;
+  skill_area: QuestionSkill;
   sort_order: number;
 }
 
@@ -117,10 +126,26 @@ export interface QuizAttempt {
   id: string;
   user_id: string;
   quiz_id: string;
+  session_id: string | null;
+  attempt_no: number;
   score: number;
   total_questions: number;
   answers: Record<string, number | null>;
+  review_snapshot?: QuestionReview[] | null;
   completed_at: string;
+}
+
+export interface QuizSession {
+  id: string;
+  user_id: string;
+  quiz_id: string;
+  attempt_no: number;
+  started_at: string;
+  expires_at: string;
+  server_now: string;
+  status: QuizSessionStatus;
+  attempts_used: number;
+  attempts_left: number;
 }
 
 export interface LessonProgress {
@@ -191,11 +216,28 @@ export interface QuestionReview {
   your_index: number | null;
   is_correct: boolean;
   explanation: string;
+  skill_area: QuestionSkill;
 }
 
 export interface AttemptResult {
   attempt: QuizAttempt;
   review: QuestionReview[];
+}
+
+export interface SkillPerformance {
+  skill_area: QuestionSkill;
+  attempted: number;
+  correct: number;
+  accuracy: number;
+}
+
+export interface StudentPerformanceReport {
+  attempts_count: number;
+  average_score: number;
+  best_score: number;
+  completed_lessons: number;
+  skills: SkillPerformance[];
+  weakest_skills: SkillPerformance[];
 }
 
 export interface LeaderboardEntry {
@@ -248,6 +290,74 @@ export interface AdminContentGaps {
   published_courses: number;
   courses_without_quiz: number;
   courses_without_preview: number;
+  courses: ContentReadinessCourse[];
+}
+
+export interface ContentReadinessCourse {
+  course_id: string;
+  title: string;
+  is_published: boolean;
+  missing_video: number;
+  missing_pdf: number;
+  missing_quiz: boolean;
+  sample_videos: number;
+  readiness_score: number;
+}
+
+export interface AnalyticsEventInput {
+  event_name:
+    | "page_view"
+    | "signup_started"
+    | "signup_created"
+    | "login_success"
+    | "course_viewed"
+    | "code_redeem_attempt"
+    | "code_redeem_success"
+    | "lesson_started"
+    | "lesson_completed"
+    | "quiz_started"
+    | "quiz_submitted"
+    | "admin_approved";
+  anonymous_id: string;
+  path: string;
+  metadata?: Record<string, string | number | boolean | null>;
+}
+
+export interface AnalyticsEventRecord extends AnalyticsEventInput {
+  id: string;
+  created_at: string;
+}
+
+export interface UserNotification {
+  id: string;
+  user_id: string;
+  kind: "account_approved" | "system";
+  title: string;
+  body: string;
+  read_at: string | null;
+  created_at: string;
+}
+
+export interface ClientErrorInput {
+  message: string;
+  stack?: string | null;
+  path?: string;
+  context?: Record<string, string | number | boolean | null>;
+}
+
+export interface AnalyticsSummary {
+  days: number;
+  events: Record<string, number>;
+  unique_visitors: number;
+  funnel: {
+    visitors: number;
+    signup_started: number;
+    signup_created: number;
+    approved: number;
+    code_redeemed: number;
+    started_lesson: number;
+    submitted_quiz: number;
+  };
 }
 
 export interface AdminOverview {

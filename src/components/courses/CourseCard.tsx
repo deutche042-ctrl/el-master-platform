@@ -44,9 +44,11 @@ export function CourseCover({
           <div className="hero-dots absolute inset-0 opacity-40" />
           <div className="absolute inset-0 bg-gradient-to-l from-black/25 via-transparent to-black/10" />
           <img
-            src="/images/teacher/cutout/course.png"
+            src="/images/teacher/cutout/course.webp"
             alt=""
             aria-hidden
+            loading="lazy"
+            decoding="async"
             className="pointer-events-none absolute bottom-0 left-0 h-[97%] w-auto select-none object-contain drop-shadow-[0_12px_24px_rgba(0,0,0,0.45)]"
           />
         </>
@@ -89,9 +91,11 @@ export function CourseCard({
   const gradient = COURSE_GRADIENTS[course.course_type] ?? COURSE_GRADIENTS.unit;
   const lessons = stat?.total_lessons ?? 0;
   const quizzes = stat?.total_quizzes ?? 0;
-  const price = course.is_free
-    ? "مجاني تماماً"
-    : `${formatNumber(course.price_display ?? 0)} جنيه`;
+  const accessLabel = enrolled
+    ? "مفتوح على حسابك"
+    : course.is_free
+      ? "متاح مجانًا"
+      : "دخول بكود التفعيل";
 
   const startHref =
     enrolled || course.is_free ? `/learn/${course.id}` : `/courses/${course.id}`;
@@ -122,8 +126,8 @@ export function CourseCard({
             <p aria-hidden="true" className="line-clamp-2 text-base font-black leading-snug sm:text-lg">
               {course.title}
             </p>
-            <span className="inline-block rounded-full bg-black/45 px-2.5 py-0.5 text-xs font-bold text-amber-300">
-              {price}
+            <span className="inline-block rounded-full bg-black/45 px-2.5 py-0.5 text-xs font-bold text-white/90">
+              {accessLabel}
             </span>
             {enrolled ? (
               <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500 px-2 py-0.5 text-[10px] font-extrabold text-white">
@@ -134,9 +138,11 @@ export function CourseCard({
           </div>
 
           <img
-            src="/images/teacher/cutout/course.png"
+            src="/images/teacher/cutout/course.webp"
             alt=""
             aria-hidden
+            loading="lazy"
+            decoding="async"
             className="pointer-events-none absolute bottom-0 left-0 h-[97%] w-auto select-none object-contain drop-shadow-[0_12px_24px_rgba(0,0,0,0.45)]"
           />
         </div>
@@ -173,12 +179,12 @@ export function CourseCard({
             <Link to={startHref}>ابدأ مجانًا</Link>
           </Button>
         ) : onRedeem ? (
-          <Button variant="gold" onClick={onRedeem} className="h-10 w-full text-xs">
-            الاشتراك في الكورس
+          <Button variant="gold" onClick={onRedeem} className="h-11 w-full text-xs">
+            فعّل كودك
           </Button>
         ) : (
-          <Button variant="gold" asChild className="h-10 w-full text-xs">
-            <Link to={`/courses/${course.id}`}>الاشتراك في الكورس</Link>
+          <Button variant="gold" asChild className="h-11 w-full text-xs">
+            <Link to={`/courses/${course.id}`}>اطلب تفعيل الكورس</Link>
           </Button>
         )}
       </div>
