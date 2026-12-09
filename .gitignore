@@ -10,5 +10,7 @@ dist
 .DS_Store
 backups/
 supabase/.temp/
+test-results/
+playwright-report/
 
 .supabase-*
