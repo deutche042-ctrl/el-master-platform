@@ -42,6 +42,7 @@ import { EmptyState } from "@/components/common/EmptyState";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { queryKeys } from "@/hooks/useCourses";
 import { data } from "@/lib/data";
+import { publishWarnings } from "@/lib/publishGuidance";
 import type {
   Course,
   CourseAudienceRow,
@@ -150,6 +151,11 @@ export function AdminCourses() {
     queryKey: ["admin-content", selected?.id],
     queryFn: () => data.adminGetCourseContent(selected?.id as string),
     enabled: Boolean(selected?.id),
+  });
+
+  const { data: contentGaps } = useQuery({
+    queryKey: queryKeys.adminContentGaps,
+    queryFn: () => data.adminContentGaps(),
   });
 
   const audienceQuery = useQuery({
@@ -519,9 +525,15 @@ export function AdminCourses() {
                     checked={selected.is_published}
                     aria-label="نشر الكورس"
                     disabled={publishMutation.isPending}
-                    onCheckedChange={(checked) =>
-                      publishMutation.mutate({ id: selected.id, published: checked })
-                    }
+                    onCheckedChange={(checked) => {
+                      if (checked && contentGaps) {
+                        const warnings = publishWarnings(contentGaps, selected.id);
+                        if (warnings.length > 0) {
+                          toast.warning(warnings.join(" "), { duration: 8000 });
+                        }
+                      }
+                      publishMutation.mutate({ id: selected.id, published: checked });
+                    }}
                   />
                 </div>
               </Card>
