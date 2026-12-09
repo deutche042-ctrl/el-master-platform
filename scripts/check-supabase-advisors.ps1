@@ -41,4 +41,35 @@ if ($blocked.Count -gt 0) {
   throw "Supabase security advisors contain blocking findings."
 }
 
+$perfErrFile = [System.IO.Path]::GetTempFileName()
+$ErrorActionPreference = "Continue"
+$perfRaw = & npx supabase db advisors --remote --type performance --level warn --output-format json --log-level error 2> $perfErrFile | Out-String
+$perfExitCode = $LASTEXITCODE
+$ErrorActionPreference = $previousPreference
+$perfStderr = if (Test-Path $perfErrFile) { Get-Content -Raw $perfErrFile } else { "" }
+Remove-Item -LiteralPath $perfErrFile -Force -ErrorAction SilentlyContinue
+
+if ($perfExitCode -ne 0) {
+  throw "Supabase performance advisors command failed with exit code $perfExitCode.`n$perfStderr"
+}
+
+$perfStart = $perfRaw.IndexOf("{")
+$perfEnd = $perfRaw.LastIndexOf("}")
+if ($perfStart -lt 0 -or $perfEnd -lt $perfStart) {
+  throw "Supabase performance advisors did not return JSON.`n$perfRaw"
+}
+
+$perfParsed = $perfRaw.Substring($perfStart, $perfEnd - $perfStart + 1) | ConvertFrom-Json
+$perfResults = @($perfParsed.results)
+$initPlans = @($perfResults | Where-Object { $_.name -eq "auth_rls_initplan" })
+$multiplePolicies = @($perfResults | Where-Object { $_.name -eq "multiple_permissive_policies" })
+
+if ($initPlans.Count -gt 0) {
+  $initPlans | ConvertTo-Json -Depth 10
+  throw "RLS initplan warnings remain."
+}
+if ($multiplePolicies.Count -gt 0) {
+  Write-Warning "$($multiplePolicies.Count) multiple-permissive-policy warnings remain and should be consolidated separately."
+}
+
 Write-Output "Supabase advisors passed."
