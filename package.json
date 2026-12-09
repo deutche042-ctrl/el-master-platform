@@ -12,6 +12,7 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "check": "npm run typecheck && npm run test && npm run build",
+    "check:db": "powershell -ExecutionPolicy Bypass -File scripts/check-supabase-advisors.ps1",
     "backup:data": "powershell -ExecutionPolicy Bypass -File scripts/backup-supabase.ps1",
     "preview": "vite preview",
     "deploy": "npm run build && wrangler deploy",
