@@ -10,7 +10,11 @@ Link the staging project and apply migrations:
 
 ```powershell
 npx supabase link --project-ref <STAGING_PROJECT_REF>
-npx supabase db push --remote --yes
+$linked = Get-Content supabase/.temp/project-ref
+if ($linked -ne "<STAGING_PROJECT_REF>") {
+  throw "Refusing to push: linked project is not Staging."
+}
+npx supabase db push --remote
 ```
 
 ## 3. Add Test Accounts

@@ -51,6 +51,17 @@ describe.skipIf(!enabled)("Supabase integration", () => {
       const login = await client.auth.signInWithPassword({ email, password });
       expect(login.error).toBeNull();
 
+      const existing = await client
+        .from("quiz_attempts")
+        .select("id", { count: "exact", head: true })
+        .eq("quiz_id", quizId);
+      expect(existing.error).toBeNull();
+      if ((existing.count ?? 0) > 0) {
+        throw new Error(
+          "Staging test quiz already has attempts. Reset it before running the quiz-limit test.",
+        );
+      }
+
       for (let attempt = 0; attempt < 3; attempt += 1) {
         const { data: session, error } = await client.rpc("start_quiz_session", {
           p_quiz_id: quizId,

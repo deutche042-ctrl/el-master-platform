@@ -22,15 +22,34 @@ if ($jsonStart -lt 0 -or $jsonEnd -lt $jsonStart) {
 $parsed = $raw.Substring($jsonStart, $jsonEnd - $jsonStart + 1) | ConvertFrom-Json
 $results = @($parsed.results)
 $errors = @($results | Where-Object { $_.level -eq "ERROR" })
-$blocked = @(
+$publicAnonFunctions = @(
+  "get_course_outline",
+  "get_course_stats",
+  "has_course_access"
+)
+$anonDefinerFindings = @(
   $results | Where-Object {
-    $_.name -eq "function_search_path_mutable" -or
-    (
-      $_.name -eq "anon_security_definer_function_executable" -and
-      $_.metadata.name -in @("has_lesson_access", "is_admin")
-    )
+    $_.name -eq "anon_security_definer_function_executable"
   }
 )
+$missingAnonMetadata = @(
+  $anonDefinerFindings | Where-Object {
+    -not $_.metadata -or -not $_.metadata.name
+  }
+)
+$unexpectedAnonFunctions = @(
+  $anonDefinerFindings | Where-Object {
+    $_.metadata -and $_.metadata.name -and
+    $_.metadata.name -notin $publicAnonFunctions
+  }
+)
+$blocked = @(
+  $results | Where-Object {
+    $_.name -eq "function_search_path_mutable"
+  }
+)
+$blocked += $missingAnonMetadata
+$blocked += $unexpectedAnonFunctions
 
 $manual = @($results | Where-Object { $_.name -eq "auth_leaked_password_protection" })
 if ($manual.Count -gt 0) {

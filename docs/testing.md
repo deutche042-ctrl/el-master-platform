@@ -21,8 +21,11 @@ Uses the installed Edge browser. It covers public pages, sign-in, touch targets,
 
 Copy `.env.test.example` to `.env.test.local` and fill:
 
+- `RUN_SUPABASE_INTEGRATION=1`
 - `VITE_SUPABASE_URL`
 - `VITE_SUPABASE_ANON_KEY`
+- `TEST_ADMIN_EMAIL`
+- `TEST_ADMIN_PASSWORD`
 - `TEST_STUDENT_EMAIL`
 - `TEST_STUDENT_PASSWORD`
 - `TEST_QUIZ_ID`

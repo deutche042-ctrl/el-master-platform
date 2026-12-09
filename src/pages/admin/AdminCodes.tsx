@@ -70,7 +70,7 @@ export function AdminCodes() {
   const deferredSearch = useDeferredValue(search);
   const [deleteTarget, setDeleteTarget] = useState<EnrollmentCode | null>(null);
 
-  const { data: codePage, isLoading } = useQuery({
+  const { data: codePage, isLoading, isError, refetch } = useQuery({
     queryKey: [
       ...queryKeys.adminCodes,
       deferredSearch,
@@ -141,10 +141,10 @@ export function AdminCodes() {
   };
 
   useEffect(() => {
-    if (isLoading) return;
+    if (isLoading || isError || !codePage) return;
     const maxPage = Math.max(1, Math.ceil(totalCodes / pageSize));
     if (page > maxPage) setPage(maxPage);
-  }, [isLoading, page, pageSize, totalCodes]);
+  }, [codePage, isError, isLoading, page, pageSize, totalCodes]);
 
   const targetReady =
     (scope === "course" && Boolean(courseId)) ||
@@ -596,6 +596,14 @@ export function AdminCodes() {
               <Skeleton key={index} className="h-9 w-full" />
             ))}
           </div>
+        ) : isError ? (
+          <EmptyState
+            className="m-4 border-0"
+            icon={Search}
+            title="تعذّر تحميل الأكواد"
+            description="حصلت مشكلة في الاتصال. جرّب إعادة تحميل الصفحة."
+            action={<Button onClick={() => void refetch()}>إعادة المحاولة</Button>}
+          />
         ) : filtered.length === 0 ? (
           <EmptyState
             className="m-4 border-0"
