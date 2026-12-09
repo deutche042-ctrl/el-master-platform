@@ -67,7 +67,6 @@ export function AdminCodes() {
   >("all");
   const [scopeFilter, setScopeFilter] = useState<CodeScope | "all">("all");
   const [page, setPage] = useState(1);
-  const [visible, setVisible] = useState(Number.MAX_SAFE_INTEGER);
   const deferredSearch = useDeferredValue(search);
   const [deleteTarget, setDeleteTarget] = useState<EnrollmentCode | null>(null);
 
@@ -226,8 +225,6 @@ export function AdminCodes() {
     ]);
   };
 
-  const shown = filtered.slice(0, visible);
-
   const generatedTarget = (() => {
     if (!generated.length) return "";
     if (scope === "lesson")
@@ -254,7 +251,7 @@ export function AdminCodes() {
             disabled={!filtered.length}
           >
             <Download />
-            تصدير CSV
+            تصدير الصفحة
           </Button>
         }
       />
@@ -530,7 +527,7 @@ export function AdminCodes() {
           <div>
             <h2 className="text-base font-bold">كل الأكواد</h2>
             <p className="mt-0.5 text-[10px] text-muted-foreground">
-              {filtered.length} كود مطابق للفلاتر
+              {totalCodes} كود مطابق للفلاتر
             </p>
           </div>
           <div className="flex flex-col gap-2 sm:flex-row">
@@ -615,7 +612,7 @@ export function AdminCodes() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
-                  {shown.map((code) => {
+                  {filtered.map((code) => {
                     const expired =
                       !code.is_used &&
                       code.expires_at &&
@@ -708,13 +705,6 @@ export function AdminCodes() {
                 </tbody>
               </table>
             </div>
-            {filtered.length > visible ? (
-              <div className="border-t border-border p-3 text-center">
-                <Button variant="outline" size="sm" onClick={() => setVisible((value) => value + 60)}>
-                  عرض المزيد ({filtered.length - visible})
-                </Button>
-              </div>
-            ) : null}
           </>
         )}
       </Card>
