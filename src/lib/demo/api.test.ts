@@ -103,6 +103,19 @@ describe("demo quiz sessions", () => {
     expect(suspended.profile.status).toBe("suspended");
   });
 
+  it("paginates admin codes and returns aggregate counts", async () => {
+    const admin = DEMO_LOGINS.find((item) => item.email === "admin@elmestar.app");
+    if (!admin) throw new Error("admin demo login missing");
+    await demoApi.signIn(admin.email, admin.password);
+
+    const page = await demoApi.adminListCodes({ page: 2, pageSize: 2 });
+    const summary = await demoApi.adminCodesSummary();
+
+    expect(page.items).toHaveLength(2);
+    expect(page.page).toBe(2);
+    expect(page.total).toBe(summary.total);
+  });
+
   it("filters and paginates admin students on the server contract", async () => {
     const admin = DEMO_LOGINS.find((item) => item.email === "admin@elmestar.app");
     if (!admin) throw new Error("admin demo login missing");

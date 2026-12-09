@@ -9,7 +9,6 @@ import type {
   AdminStudentDetail,
   AdminStudentPatch,
   AuthUser,
-  CodeWithMeta,
   CourseAudienceRow,
   Course,
   CourseDetail,
@@ -46,7 +45,13 @@ import {
   type DemoDatabase,
 } from "@/lib/demo/store";
 import { secureActivationCode, uid } from "@/lib/utils";
-import type { GenerateCodesInput, ProgressInput } from "@/types/api";
+import { paginateRows } from "@/lib/adminPagination";
+import type {
+  AdminCodeQuery,
+  AdminCodeSummary,
+  GenerateCodesInput,
+  ProgressInput,
+} from "@/types/api";
 import { DEMO_ACCOUNT_EMAILS } from "@/lib/demo/seed";
 
 const now = () => new Date().toISOString();
@@ -1108,10 +1113,10 @@ export const demoApi: PlatformApi = {
     });
   },
 
-  async adminListCodes(): Promise<CodeWithMeta[]> {
+  async adminListCodes(query: AdminCodeQuery = {}) {
     const db = readDb();
     requireAdmin(db);
-    return [...db.codes]
+    const mapped = [...db.codes]
       .sort((a, b) => +new Date(b.created_at) - +new Date(a.created_at))
       .map((code) => {
         const lesson = db.lessons.find((item) => item.id === code.lesson_id);
@@ -1142,6 +1147,66 @@ export const demoApi: PlatformApi = {
             : null,
         };
       });
+    const now = Date.now();
+    const term = query.search?.trim().toLowerCase();
+    const filtered = mapped.filter((code) => {
+      if (query.scope && query.scope !== "all" && code.scope !== query.scope) {
+        return false;
+      }
+      if (query.status === "used" && !code.is_used) return false;
+      if (query.status === "disabled" && (code.is_used || code.is_active)) {
+        return false;
+      }
+      if (
+        query.status === "available" &&
+        (code.is_used ||
+          !code.is_active ||
+          (code.expires_at && new Date(code.expires_at).getTime() <= now))
+      ) {
+        return false;
+      }
+      if (
+        query.status === "expired" &&
+        (code.is_used ||
+          !code.is_active ||
+          !code.expires_at ||
+          new Date(code.expires_at).getTime() > now)
+      ) {
+        return false;
+      }
+      return (
+        !term ||
+        `${code.code} ${code.batch_name ?? ""} ${code.target_label} ${code.used_by_name ?? ""}`
+          .toLowerCase()
+          .includes(term)
+      );
+    });
+    return paginateRows(filtered, query.page ?? 1, query.pageSize ?? 50);
+  },
+
+  async adminCodesSummary(): Promise<AdminCodeSummary> {
+    const db = readDb();
+    requireAdmin(db);
+    const now = Date.now();
+    const total = db.codes.length;
+    const used = db.codes.filter((code) => code.is_used).length;
+    const disabled = db.codes.filter(
+      (code) => !code.is_used && !code.is_active,
+    ).length;
+    const expired = db.codes.filter(
+      (code) =>
+        !code.is_used &&
+        code.is_active &&
+        code.expires_at &&
+        new Date(code.expires_at).getTime() <= now,
+    ).length;
+    const available = db.codes.filter(
+      (code) =>
+        !code.is_used &&
+        code.is_active &&
+        (!code.expires_at || new Date(code.expires_at).getTime() > now),
+    ).length;
+    return { total, available, used, disabled, expired };
   },
 
   async adminGenerateCodes(input: GenerateCodesInput) {

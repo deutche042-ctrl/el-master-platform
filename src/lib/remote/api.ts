@@ -1,5 +1,9 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { PlatformApi } from "@/types/api";
+import type {
+  AdminCodeQuery,
+  AdminCodeSummary,
+  PlatformApi,
+} from "@/types/api";
 import type {
   AccountStatus,
   AnalyticsEventInput,
@@ -13,7 +17,6 @@ import type {
   AdminStudentPatch,
   AttemptResult,
   AuthUser,
-  CodeWithMeta,
   CourseAudienceRow,
   Course,
   CourseDetail,
@@ -754,15 +757,44 @@ export const remoteApi: PlatformApi = {
     if (result.error) fail(result.error.message);
   },
 
-  async adminListCodes(): Promise<CodeWithMeta[]> {
+  async adminListCodes(query: AdminCodeQuery = {}) {
     const client = requireClient();
-    const result = await client
+    const page = Math.max(1, Math.floor(query.page ?? 1));
+    const pageSize = Math.min(100, Math.max(1, Math.floor(query.pageSize ?? 50)));
+    let request = client
       .from("enrollment_codes")
       .select(
         "*, course:courses(title), lesson:lessons(title), used_profile:profiles!enrollment_codes_used_by_fkey(full_name)",
+        { count: "exact" },
       )
       .order("created_at", { ascending: false })
-      .limit(TABLE_LIMIT);
+      .range((page - 1) * pageSize, page * pageSize - 1);
+    if (query.scope && query.scope !== "all") {
+      request = request.eq("scope", query.scope);
+    }
+    const now = new Date().toISOString();
+    if (query.status === "used") request = request.eq("is_used", true);
+    if (query.status === "disabled") {
+      request = request.eq("is_used", false).eq("is_active", false);
+    }
+    if (query.status === "available") {
+      request = request
+        .eq("is_used", false)
+        .eq("is_active", true)
+        .or(`expires_at.is.null,expires_at.gt.${now}`);
+    }
+    if (query.status === "expired") {
+      request = request
+        .eq("is_used", false)
+        .eq("is_active", true)
+        .lte("expires_at", now);
+    }
+    const term = query.search?.trim().replace(/[^A-Za-z0-9-]/g, "");
+    if (term) {
+      request = request.or(`code.ilike.%${term}%,batch_name.ilike.%${term}%`);
+    }
+    const result = await request;
+    if (result.error) fail(result.error.message);
     const rows = unwrap(result) as Array<
       EnrollmentCode & {
         course: { title: string } | null;
@@ -770,7 +802,7 @@ export const remoteApi: PlatformApi = {
         used_profile: { full_name: string } | null;
       }
     >;
-    return rows.map(({ course, lesson, used_profile, ...row }) => {
+    const items = rows.map(({ course, lesson, used_profile, ...row }) => {
       const courseTitle = course?.title ?? "—";
       const lessonTitle = lesson?.title ?? null;
       return {
@@ -787,6 +819,44 @@ export const remoteApi: PlatformApi = {
         used_by_name: used_profile?.full_name ?? null,
       };
     });
+    return {
+      items,
+      total: result.count ?? items.length,
+      page,
+      pageSize,
+    };
+  },
+
+  async adminCodesSummary(): Promise<AdminCodeSummary> {
+    const client = requireClient();
+    const now = new Date().toISOString();
+    const count = (builder: ReturnType<typeof client.from>) =>
+      builder.select("id", { count: "exact", head: true });
+    const [total, available, used, disabled, expired] = await Promise.all([
+      count(client.from("enrollment_codes")),
+      count(client.from("enrollment_codes"))
+        .eq("is_used", false)
+        .eq("is_active", true)
+        .or(`expires_at.is.null,expires_at.gt.${now}`),
+      count(client.from("enrollment_codes")).eq("is_used", true),
+      count(client.from("enrollment_codes"))
+        .eq("is_used", false)
+        .eq("is_active", false),
+      count(client.from("enrollment_codes"))
+        .eq("is_used", false)
+        .eq("is_active", true)
+        .lte("expires_at", now),
+    ]);
+    for (const result of [total, available, used, disabled, expired]) {
+      if (result.error) fail(result.error.message);
+    }
+    return {
+      total: total.count ?? 0,
+      available: available.count ?? 0,
+      used: used.count ?? 0,
+      disabled: disabled.count ?? 0,
+      expired: expired.count ?? 0,
+    };
   },
 
   async adminGenerateCodes(input) {
