@@ -167,15 +167,15 @@ export function CourseCard({
       </div>
 
       <div className="mt-4 space-y-2 border-t border-border pt-4">
-        <Button variant="navy" asChild className="h-10 w-full text-xs">
+        <Button variant="navy" asChild className="min-h-11 w-full text-xs">
           <Link to={startHref}>{enrolled ? "الدخول للكورس" : "تفاصيل الكورس"}</Link>
         </Button>
         {enrolled ? (
-          <Button variant="gold" asChild className="h-10 w-full text-xs">
+          <Button variant="gold" asChild className="min-h-11 w-full text-xs">
             <Link to={`/learn/${course.id}`}>كمّل التعلّم</Link>
           </Button>
         ) : course.is_free ? (
-          <Button variant="gold" asChild className="h-10 w-full text-xs">
+          <Button variant="gold" asChild className="min-h-11 w-full text-xs">
             <Link to={startHref}>ابدأ مجانًا</Link>
           </Button>
         ) : onRedeem ? (

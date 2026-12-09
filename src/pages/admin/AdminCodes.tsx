@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Copy,
@@ -62,14 +62,39 @@ export function AdminCodes() {
   const [expiresAt, setExpiresAt] = useState("");
   const [generated, setGenerated] = useState<EnrollmentCode[]>([]);
   const [search, setSearch] = useState("");
-  const [status, setStatus] = useState(ALL);
-  const [scopeFilter, setScopeFilter] = useState(ALL);
-  const [visible, setVisible] = useState(60);
+  const [status, setStatus] = useState<
+    "all" | "available" | "used" | "disabled" | "expired"
+  >("all");
+  const [scopeFilter, setScopeFilter] = useState<CodeScope | "all">("all");
+  const [page, setPage] = useState(1);
+  const deferredSearch = useDeferredValue(search);
   const [deleteTarget, setDeleteTarget] = useState<EnrollmentCode | null>(null);
 
-  const { data: codes = [], isLoading } = useQuery({
-    queryKey: queryKeys.adminCodes,
-    queryFn: () => data.adminListCodes(),
+  const { data: codePage, isLoading, isError, refetch } = useQuery({
+    queryKey: [
+      ...queryKeys.adminCodes,
+      deferredSearch,
+      status,
+      scopeFilter,
+      page,
+    ],
+    queryFn: () =>
+      data.adminListCodes({
+        search: deferredSearch,
+        status,
+        scope: scopeFilter,
+        page,
+        pageSize: 50,
+      }),
+  });
+  const codes = codePage?.items ?? [];
+  const filtered = codes;
+  const totalCodes = codePage?.total ?? 0;
+  const pageSize = codePage?.pageSize ?? 50;
+
+  const { data: codeSummary } = useQuery({
+    queryKey: [...queryKeys.adminCodes, "summary"],
+    queryFn: () => data.adminCodesSummary(),
   });
 
   const { data: courses = [] } = useQuery({
@@ -107,51 +132,19 @@ export function AdminCodes() {
     if (!lessonId && lessonOptions[0]) setLessonId(lessonOptions[0].id);
   }, [lessonOptions, lessonId]);
 
-  const stats = useMemo(() => {
-    const used = codes.filter((code) => code.is_used).length;
-    const expired = codes.filter(
-      (code) =>
-        !code.is_used && code.expires_at && new Date(code.expires_at) < new Date(),
-    ).length;
-    const disabled = codes.filter((code) => !code.is_used && !code.is_active).length;
-    const available = codes.filter(
-      (code) =>
-        !code.is_used &&
-        code.is_active &&
-        !(code.expires_at && new Date(code.expires_at) < new Date()),
-    ).length;
-    return {
-      total: codes.length,
-      used,
-      expired,
-      disabled,
-      available,
-    };
-  }, [codes]);
+  const stats = codeSummary ?? {
+    total: 0,
+    used: 0,
+    expired: 0,
+    disabled: 0,
+    available: 0,
+  };
 
-  const filtered = useMemo(() => {
-    const normalized = search.trim().toLowerCase();
-    return codes.filter((code) => {
-      if (status === "used" && !code.is_used) return false;
-      if (
-        status === "available" &&
-        (code.is_used ||
-          !code.is_active ||
-          (code.expires_at && new Date(code.expires_at) < new Date()))
-      )
-        return false;
-      if (status === "disabled" && code.is_active) return false;
-      if (scopeFilter !== ALL && code.scope !== scopeFilter) return false;
-      if (
-        normalized &&
-        !`${code.code} ${code.target_label} ${code.used_by_name ?? ""}`
-          .toLowerCase()
-          .includes(normalized)
-      )
-        return false;
-      return true;
-    });
-  }, [codes, search, status, scopeFilter]);
+  useEffect(() => {
+    if (isLoading || isError || !codePage) return;
+    const maxPage = Math.max(1, Math.ceil(totalCodes / pageSize));
+    if (page > maxPage) setPage(maxPage);
+  }, [codePage, isError, isLoading, page, pageSize, totalCodes]);
 
   const targetReady =
     (scope === "course" && Boolean(courseId)) ||
@@ -238,8 +231,6 @@ export function AdminCodes() {
     ]);
   };
 
-  const shown = filtered.slice(0, visible);
-
   const generatedTarget = (() => {
     if (!generated.length) return "";
     if (scope === "lesson")
@@ -266,7 +257,7 @@ export function AdminCodes() {
             disabled={!filtered.length}
           >
             <Download />
-            تصدير CSV
+            تصدير الصفحة
           </Button>
         }
       />
@@ -511,12 +502,38 @@ export function AdminCodes() {
         ) : null}
       </Card>
 
+      {totalCodes > pageSize ? (
+        <div className="mt-5 flex items-center justify-between rounded-xl border border-border bg-card px-4 py-3">
+          <p className="text-[10px] text-muted-foreground">
+            صفحة {page} من {Math.max(1, Math.ceil(totalCodes / pageSize))}
+          </p>
+          <div className="flex gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={page <= 1 || isLoading}
+              onClick={() => setPage((value) => Math.max(1, value - 1))}
+            >
+              السابق
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={page * pageSize >= totalCodes || isLoading}
+              onClick={() => setPage((value) => value + 1)}
+            >
+              التالي
+            </Button>
+          </div>
+        </div>
+      ) : null}
+
       <Card className="mt-5 overflow-hidden p-0">
         <div className="flex flex-col gap-3 border-b border-border p-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <h2 className="text-base font-bold">كل الأكواد</h2>
             <p className="mt-0.5 text-[10px] text-muted-foreground">
-              {filtered.length} كود مطابق للفلاتر
+              {totalCodes} كود مطابق للفلاتر
             </p>
           </div>
           <div className="flex flex-col gap-2 sm:flex-row">
@@ -524,13 +541,22 @@ export function AdminCodes() {
               <Search className="pointer-events-none absolute end-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
               <Input
                 value={search}
-                onChange={(event) => setSearch(event.target.value)}
+                onChange={(event) => {
+                  setSearch(event.target.value);
+                  setPage(1);
+                }}
                 placeholder="ابحث بالكود..."
                 aria-label="ابحث عن كود"
                 className="h-9 w-full pe-9 sm:w-56"
               />
             </div>
-            <Select value={status} onValueChange={setStatus}>
+            <Select
+              value={status}
+              onValueChange={(value) => {
+                setStatus(value as typeof status);
+                setPage(1);
+              }}
+            >
               <SelectTrigger className="h-9 w-full text-xs sm:w-36" aria-label="فلتر حالة الكود">
                 <SelectValue />
               </SelectTrigger>
@@ -539,9 +565,16 @@ export function AdminCodes() {
                 <SelectItem value="available">متاح</SelectItem>
                 <SelectItem value="used">مستخدم</SelectItem>
                 <SelectItem value="disabled">متوقف</SelectItem>
+                <SelectItem value="expired">منتهي</SelectItem>
               </SelectContent>
             </Select>
-            <Select value={scopeFilter} onValueChange={setScopeFilter}>
+            <Select
+              value={scopeFilter}
+              onValueChange={(value) => {
+                setScopeFilter(value as typeof scopeFilter);
+                setPage(1);
+              }}
+            >
               <SelectTrigger className="h-9 w-full text-xs sm:w-36" aria-label="فلتر نطاق الكود">
                 <SelectValue />
               </SelectTrigger>
@@ -563,6 +596,14 @@ export function AdminCodes() {
               <Skeleton key={index} className="h-9 w-full" />
             ))}
           </div>
+        ) : isError ? (
+          <EmptyState
+            className="m-4 border-0"
+            icon={Search}
+            title="تعذّر تحميل الأكواد"
+            description="حصلت مشكلة في الاتصال. جرّب إعادة تحميل الصفحة."
+            action={<Button onClick={() => void refetch()}>إعادة المحاولة</Button>}
+          />
         ) : filtered.length === 0 ? (
           <EmptyState
             className="m-4 border-0"
@@ -586,7 +627,7 @@ export function AdminCodes() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
-                  {shown.map((code) => {
+                  {filtered.map((code) => {
                     const expired =
                       !code.is_used &&
                       code.expires_at &&
@@ -679,13 +720,6 @@ export function AdminCodes() {
                 </tbody>
               </table>
             </div>
-            {filtered.length > visible ? (
-              <div className="border-t border-border p-3 text-center">
-                <Button variant="outline" size="sm" onClick={() => setVisible((value) => value + 60)}>
-                  عرض المزيد ({filtered.length - visible})
-                </Button>
-              </div>
-            ) : null}
           </>
         )}
       </Card>

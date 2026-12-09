@@ -116,6 +116,24 @@ export function formatActivationCode(raw: string) {
   return cleaned;
 }
 
+const ACTIVATION_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+function secureRandomIndex(maxExclusive: number) {
+  const limit = 256 - (256 % maxExclusive);
+  while (true) {
+    const byte = crypto.getRandomValues(new Uint8Array(1))[0];
+    if (byte < limit) return byte % maxExclusive;
+  }
+}
+
+export function secureActivationCode() {
+  const chars = Array.from(
+    { length: 8 },
+    () => ACTIVATION_ALPHABET[secureRandomIndex(ACTIVATION_ALPHABET.length)],
+  );
+  return `ENG-${chars.slice(0, 4).join("")}-${chars.slice(4).join("")}`;
+}
+
 export function whatsappUrl(phone: string, message: string) {
   const digits = phone.replace(/[^\d]/g, "");
   return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
@@ -158,10 +176,15 @@ export function scoreTone(score: number, total: number) {
 }
 
 export function uid(prefix = "id") {
-  if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
-    return `${prefix}_${crypto.randomUUID()}`;
+  const cryptoApi = globalThis.crypto;
+  if (!cryptoApi) {
+    throw new Error("Secure random generator is unavailable.");
   }
-  return `${prefix}_${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`;
+  if (typeof cryptoApi.randomUUID === "function") {
+    return `${prefix}_${cryptoApi.randomUUID()}`;
+  }
+  const bytes = cryptoApi.getRandomValues(new Uint8Array(16));
+  return `${prefix}_${[...bytes].map((byte) => byte.toString(16).padStart(2, "0")).join("")}`;
 }
 
 export function sleep(ms = 250) {

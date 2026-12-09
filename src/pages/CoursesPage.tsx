@@ -279,7 +279,7 @@ export function CoursesPage() {
           <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
             <Button
               variant="outline"
-              className="flex-1 sm:flex-none"
+              className="min-h-11 flex-1 sm:flex-none"
               onClick={() => {
                 setRedeemCourse(null);
                 setRedeemOpen(true);
