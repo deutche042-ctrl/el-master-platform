@@ -24,7 +24,7 @@ export function Logo({
         )}
       >
         <img
-          src="/images/logo.png"
+          src="/images/logo-elmaster.png"
           alt="المستر"
           className={cn(
             "w-auto object-contain transition-transform duration-300 group-hover:scale-[1.02]",
