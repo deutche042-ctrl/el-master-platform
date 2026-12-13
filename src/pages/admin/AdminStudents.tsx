@@ -246,7 +246,11 @@ export function AdminStudents() {
         student.full_name,
         student.phone,
         GRADE_LABELS[student.grade_level],
-        student.status === "active" ? "نشط" : "موقوف",
+        student.status === "active"
+          ? "نشط"
+          : student.status === "pending"
+            ? "قيد المراجعة"
+            : "موقوف",
         student.enrollments.length,
         student.attempts_count,
         `${student.average_score}%`,
@@ -705,13 +709,13 @@ export function AdminStudents() {
                   <Input
                     value={tempPassword}
                     onChange={(event) => setTempPassword(event.target.value)}
-                    placeholder="كلمة مرور مؤقتة (6 أحرف على الأقل)"
+                    placeholder="كلمة مرور مؤقتة (8 أحرف على الأقل)"
                     dir="ltr"
                     className="h-9 flex-1 font-en text-xs"
                   />
                   <Button
                     size="sm"
-                    disabled={tempPassword.length < 6 || resetPassword.isPending}
+                    disabled={tempPassword.length < 8 || resetPassword.isPending}
                     onClick={() =>
                       resetPassword.mutate({
                         userId: detail.profile.id,

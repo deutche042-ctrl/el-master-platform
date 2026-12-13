@@ -172,10 +172,13 @@ export function AdminOverview() {
               أكواد مستخدمة
             </div>
             <p className="mt-1 font-en text-lg font-extrabold">
-              {formatNumber(overview.codes_total - overview.codes_available)}
+              {formatNumber(overview.codes_used)}
               <span className="ms-1 text-[10px] font-medium text-muted-foreground">
                 من {formatNumber(overview.codes_total)}
               </span>
+            </p>
+            <p className="mt-1 text-[10px] text-muted-foreground">
+              متوقفة: {formatNumber(overview.codes_disabled)}
             </p>
           </div>
         </Card>

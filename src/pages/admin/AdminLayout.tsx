@@ -165,9 +165,11 @@ export function AdminLayout() {
             <div className="flex-1 overflow-y-auto py-3">
               {nav}
               <div className="mt-6 px-5">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-[10px] text-muted-foreground">
-                  {user ? GRADE_SHORT[user.grade_level] : ""}
-                </span>
+                {user && user.role !== "admin" ? (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-[10px] text-muted-foreground">
+                    {GRADE_SHORT[user.grade_level]}
+                  </span>
+                ) : null}
               </div>
             </div>
             {userBlock}

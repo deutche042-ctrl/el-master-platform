@@ -87,11 +87,11 @@ export function useRedeemCode() {
   return useMutation({
     mutationFn: (code: string) => data.redeemCode(code),
     onSuccess: (result) => {
-      if (result.success && result.course_id) {
-        void queryClient.invalidateQueries({ queryKey: ["enrollments"] });
-        void queryClient.invalidateQueries({ queryKey: ["course", result.course_id] });
-        void queryClient.invalidateQueries({ queryKey: ["courses"] });
-      }
+      if (!result.success) return;
+      void queryClient.invalidateQueries({ queryKey: ["enrollments"] });
+      void queryClient.invalidateQueries({ queryKey: ["courses"] });
+      void queryClient.invalidateQueries({ queryKey: ["course"] });
+      void queryClient.invalidateQueries({ queryKey: ["progress"] });
     },
   });
 }

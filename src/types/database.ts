@@ -246,6 +246,8 @@ export interface AdminOverview {
   enrollments_revoked: number;
   codes_total: number;
   codes_available: number;
+  codes_used: number;
+  codes_disabled: number;
   courses_total: number;
   courses_published: number;
   lessons_total: number;
@@ -333,6 +335,7 @@ export type RedeemError =
   | "already_enrolled"
   | "unauthenticated"
   | "suspended"
+  | "pending"
   | "disabled"
   | "unknown";
 
@@ -343,6 +346,7 @@ export const REDEEM_ERROR_MESSAGES: Record<RedeemError, string> = {
   already_enrolled: "أنت مشترك في الكورس ده بالفعل.",
   unauthenticated: "سجّل الدخول الأول عشان تفعّل الكود.",
   suspended: "حسابك موقوف حاليًا، تواصل مع الدعم لإعادة تفعيله.",
+  pending: "حسابك لسه في انتظار موافقة الإدارة.",
   disabled: "الكود متوقف حاليًا. تواصل مع الدعم لتفعيله.",
   unknown: "حصلت مشكلة غير متوقعة. جرب تاني بعد لحظات.",
 };

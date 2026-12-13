@@ -105,7 +105,7 @@ export function AdminQuizzes() {
         id: selected?.id,
         title: quizTitle.trim(),
         time_limit_minutes: Number(quizTime) || 10,
-        passing_score: Number(quizPassing) || 60,
+        passing_score: Number.isFinite(Number(quizPassing)) ? Number(quizPassing) : 60,
       }),
     onSuccess: () => {
       toast.success("تم تحديث إعدادات الكويز");
@@ -158,6 +158,18 @@ export function AdminQuizzes() {
     },
     onError: (error) =>
       toast.error(error instanceof Error ? error.message : "تعذّر حفظ السؤال."),
+  });
+
+  const deleteQuiz = useMutation({
+    mutationFn: (quizId: string) => data.adminDeleteQuiz(quizId),
+    onSuccess: () => {
+      toast.success("تم حذف الكويز وأسئلته ومحاولات الطلاب المرتبطة بيه");
+      setSelectedId(null);
+      void queryClient.invalidateQueries({ queryKey: queryKeys.adminQuizzes });
+      void queryClient.invalidateQueries({ queryKey: ["admin-quiz-lessons"] });
+    },
+    onError: (error) =>
+      toast.error(error instanceof Error ? error.message : "تعذّر حذف الكويز."),
   });
 
   const deleteQuestion = useMutation({
@@ -321,6 +333,25 @@ export function AdminQuizzes() {
                   </div>
                   <h2 className="mt-2 text-lg font-bold">إعدادات الكويز</h2>
                 </div>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="text-danger hover:bg-danger/10"
+                  disabled={deleteQuiz.isPending}
+                  onClick={() => {
+                    if (
+                      window.confirm(
+                        `حذف كويز "${selected.title}"؟ هيتم حذف أسئلته وكل محاولات الطلاب المرتبطة بيه نهائيًا.`,
+                      )
+                    ) {
+                      deleteQuiz.mutate(selected.id);
+                    }
+                  }}
+                >
+                  <Trash2 />
+                  حذف الكويز
+                </Button>
               </div>
 
               <form

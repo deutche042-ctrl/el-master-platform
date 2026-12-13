@@ -89,10 +89,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       .finally(() => {
         if (alive) setLoading(false);
       });
+
+    // Keep the view in sync when the session ends elsewhere (expired refresh
+    // token, another tab signing out, or a revoked account).
+    const unsubscribe = data.onAuthChange((next) => {
+      if (!alive || next) return;
+      // Only react to a lost session; sign-in is driven by signIn() itself so
+      // the profile snapshot can never race the active-session marker.
+      setUser(null);
+      queryClient.clear();
+    });
+
     return () => {
       alive = false;
+      unsubscribe();
     };
-  }, []);
+  }, [queryClient]);
 
   useEffect(() => {
     if (!user) {

@@ -50,14 +50,19 @@ function friendlyError(message: string): string {
   if (text.includes("email not confirmed"))
     return "لازم تأكد بريدك الإلكتروني الأول من الرسالة اللي وصلتك.";
   if (text.includes("password") && text.includes("6"))
-    return "كلمة المرور لازم تكون 6 أحرف على الأقل.";
+    return "كلمة المرور لازم تكون 8 أحرف على الأقل.";
   if (text.includes("account_suspended"))
     return "تم إيقاف حسابك. تواصل مع الدعم لإعادة تفعيله.";
   if (text.includes("not_authorized")) return "غير مصرح لك بهذا الإجراء.";
   if (text.includes("invalid_target")) return "الإجراء ده مش متاح على الحساب المحدد.";
   if (text.includes("student_not_found")) return "الطالب غير موجود.";
-  if (text.includes("weak_password")) return "كلمة المرور لازم تكون 6 أحرف على الأقل.";
+  if (text.includes("weak_password")) return "كلمة المرور لازم تكون 8 أحرف على الأقل.";
   if (text.includes("invalid_status")) return "حالة الحساب غير صحيحة.";
+  if (text.includes("no_access")) return "الدرس ده مش متاح لحسابك.";
+  if (text.includes("quiz_not_found")) return "الكويز غير موجود.";
+  if (text.includes("not_authenticated")) return "سجّل الدخول الأول.";
+  if (text.includes("invalid_grade")) return "الصف الدراسي غير صحيح.";
+  if (text.includes("invalid_phone")) return "رقم الهاتف غير صحيح.";
   if (text.includes("invalid_phone")) return "رقم الهاتف غير صحيح.";
   if (text.includes("row-level security") || text.includes("permission denied"))
     return "مش مسموح لك بالإجراء ده.";
@@ -112,10 +117,36 @@ export const remoteApi: PlatformApi = {
 
   onAuthChange(callback) {
     const client = requireClient();
-    const { data } = client.auth.onAuthStateChange(() => {
-      void currentAuthUser(client).then((user) => callback(user));
+    // Never call other auth helpers inside onAuthStateChange: Supabase holds an
+    // internal lock there, so we read the profile table straight from the
+    // session the event carries.
+    const emit = async (session: { user?: { id: string; email?: string | null } } | null) => {
+      if (!session?.user) {
+        callback(null);
+        return;
+      }
+      const result = await client
+        .from("profiles")
+        .select("*")
+        .eq("id", session.user.id)
+        .maybeSingle();
+      if (result.error || !result.data) {
+        callback(null);
+        return;
+      }
+      callback({
+        ...(result.data as Profile),
+        email: session.user.email ?? "",
+      });
+    };
+
+    const { data } = client.auth.onAuthStateChange((_event, session) => {
+      void emit(session);
     });
-    void currentAuthUser(client).then((user) => callback(user));
+    void client.auth
+      .getSession()
+      .then(({ data: { session } }) => emit(session))
+      .catch(() => undefined);
     return () => data.subscription.unsubscribe();
   },
 
@@ -349,6 +380,7 @@ export const remoteApi: PlatformApi = {
     }
     const error = payload?.error as RedeemResult["error"] | undefined;
     if (error === "suspended") return { success: false, error: "suspended" };
+    if (error === "pending") return { success: false, error: "pending" };
     if (error === "disabled") return { success: false, error: "disabled" };
     return { success: false, error: error ?? "unknown" };
   },
@@ -459,6 +491,7 @@ export const remoteApi: PlatformApi = {
         is_free: input.is_free ?? false,
         is_published: input.is_published ?? true,
         price_display: input.price_display ?? null,
+        term: input.term ?? null,
         sort_order: input.sort_order ?? 0,
       })
       .select("*")
@@ -468,6 +501,27 @@ export const remoteApi: PlatformApi = {
 
   async adminDeleteCourse(courseId) {
     const client = requireClient();
+    const [enrollments, attempts] = await Promise.all([
+      client
+        .from("enrollments")
+        .select("id", { count: "exact", head: true })
+        .eq("course_id", courseId),
+      client
+        .from("quiz_attempts")
+        .select("id, quizzes!inner(lesson_id, lessons!inner(module_id, modules!inner(course_id)))", {
+          count: "exact",
+          head: true,
+        })
+        .eq("quizzes.lessons.modules.course_id", courseId),
+    ]);
+    if (enrollments.error) fail(enrollments.error.message);
+    if (attempts.error) fail(attempts.error.message);
+    const blocked = (enrollments.count ?? 0) + (attempts.count ?? 0);
+    if (blocked > 0) {
+      throw new ApiError(
+        "الكورس فيه اشتراكات أو محاولات طلاب. أخفيه بدل حذفه أو احذف بياناته أولًا.",
+      );
+    }
     const result = await client.from("courses").delete().eq("id", courseId);
     if (result.error) fail(result.error.message);
   },
@@ -931,6 +985,12 @@ export const remoteApi: PlatformApi = {
       .select("*")
       .single();
     return unwrap(result) as Question;
+  },
+
+  async adminDeleteQuiz(quizId) {
+    const client = requireClient();
+    const result = await client.from("quizzes").delete().eq("id", quizId);
+    if (result.error) fail(result.error.message);
   },
 
   async adminDeleteQuestion(questionId) {

@@ -29,17 +29,31 @@ export function CourseCover({
         className,
       )}
     >
-      <div className="hero-dots absolute inset-0 opacity-40" />
-      <div className="absolute inset-0 bg-gradient-to-l from-black/25 via-transparent to-black/10" />
-      <img
-        src="/images/teacher_cutout.png"
-        alt=""
-        aria-hidden
-        className={cn(
-          "pointer-events-none absolute bottom-0 left-0 w-auto object-contain drop-shadow-[0_12px_22px_rgba(0,0,0,0.5)]",
-          size === "card" ? "h-[94%]" : "h-[90%]",
-        )}
-      />
+      {course.thumbnail_url ? (
+        <>
+          <img
+            src={course.thumbnail_url}
+            alt=""
+            aria-hidden
+            className="absolute inset-0 size-full object-cover"
+          />
+          <div className="absolute inset-0 bg-gradient-to-l from-black/70 via-black/35 to-black/55" />
+        </>
+      ) : (
+        <>
+          <div className="hero-dots absolute inset-0 opacity-40" />
+          <div className="absolute inset-0 bg-gradient-to-l from-black/25 via-transparent to-black/10" />
+          <img
+            src="/images/teacher_cutout.png"
+            alt=""
+            aria-hidden
+            className={cn(
+              "pointer-events-none absolute bottom-0 left-0 w-auto object-contain drop-shadow-[0_12px_22px_rgba(0,0,0,0.5)]",
+              size === "card" ? "h-[94%]" : "h-[90%]",
+            )}
+          />
+        </>
+      )}
       <div className="relative z-10 flex h-full max-w-[60%] flex-col justify-between p-5">
         <div className="flex items-start justify-between gap-2">
           <span className="rounded-md bg-[#F59E0B] px-2 py-0.5 text-[10px] font-extrabold text-[#0F172A]">
@@ -163,11 +177,11 @@ export function CourseCard({
           </Button>
         ) : onRedeem ? (
           <Button variant="gold" onClick={onRedeem} className="h-10 w-full text-xs">
-            الإشتراك في الكورس !
+            الاشتراك في الكورس
           </Button>
         ) : (
           <Button variant="gold" asChild className="h-10 w-full text-xs">
-            <Link to={`/courses/${course.id}`}>الإشتراك في الكورس !</Link>
+            <Link to={`/courses/${course.id}`}>الاشتراك في الكورس</Link>
           </Button>
         )}
       </div>

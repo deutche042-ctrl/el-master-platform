@@ -37,6 +37,7 @@ export function RedeemCodeModal({
   const [code, setCode] = useState("");
   const [error, setError] = useState<RedeemError | string | null>(null);
   const [successCourse, setSuccessCourse] = useState<string | null>(null);
+  const [success, setSuccess] = useState(false);
   const [successTitle, setSuccessTitle] = useState("تم تفعيل الكورس!");
   const timerRef = useRef<number | null>(null);
 
@@ -45,6 +46,7 @@ export function RedeemCodeModal({
       setCode("");
       setError(null);
       setSuccessCourse(null);
+      setSuccess(false);
       setSuccessTitle("تم تفعيل الكورس!");
       if (timerRef.current) window.clearTimeout(timerRef.current);
     }
@@ -69,9 +71,16 @@ export function RedeemCodeModal({
       return;
     }
     setError(null);
-    const result = await redeem.mutateAsync(code);
+    let result;
+    try {
+      result = await redeem.mutateAsync(code);
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "تعذّر الاتصال. جرّب تاني.");
+      return;
+    }
     if (result.success) {
-      setSuccessCourse(result.course_id ?? "");
+      setSuccess(true);
+      setSuccessCourse(result.course_id ?? null);
       setSuccessTitle(
         result.scope === "lesson"
           ? "تم فتح الحصة!"
@@ -134,7 +143,7 @@ export function RedeemCodeModal({
         </div>
 
         <div className="p-6 pt-5">
-          {successCourse ? (
+          {success ? (
             <div className="flex flex-col items-center py-6 text-center">
               <span className="grid size-16 place-items-center rounded-full bg-success-soft text-success">
                 <CheckCircle2 className="size-8" />

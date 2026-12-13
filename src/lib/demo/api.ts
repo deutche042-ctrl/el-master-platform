@@ -689,6 +689,7 @@ export const demoApi: PlatformApi = {
           is_free: input.is_free ?? existing.is_free,
           is_published: input.is_published ?? existing.is_published,
           price_display: input.price_display ?? existing.price_display,
+          term: input.term === undefined ? existing.term : input.term,
           sort_order: input.sort_order ?? existing.sort_order,
         });
         saved = existing;
@@ -703,7 +704,7 @@ export const demoApi: PlatformApi = {
           is_free: input.is_free ?? false,
           is_published: input.is_published ?? true,
           price_display: input.price_display ?? null,
-          term: null,
+          term: input.term ?? null,
           sort_order:
             input.sort_order ??
             Math.max(0, ...inner.courses.map((course) => course.sort_order)) + 1,
@@ -1114,7 +1115,14 @@ export const demoApi: PlatformApi = {
       enrollments_active: db.enrollments.filter((row) => row.status === "active").length,
       enrollments_revoked: db.enrollments.filter((row) => row.status === "revoked").length,
       codes_total: db.codes.length,
-      codes_available: db.codes.filter((row) => !row.is_used).length,
+      codes_available: db.codes.filter(
+        (row) =>
+          !row.is_used &&
+          row.is_active &&
+          !(row.expires_at && new Date(row.expires_at) < new Date()),
+      ).length,
+      codes_used: db.codes.filter((row) => row.is_used).length,
+      codes_disabled: db.codes.filter((row) => !row.is_used && !row.is_active).length,
       courses_total: db.courses.length,
       courses_published: db.courses.filter((row) => row.is_published).length,
       lessons_total: db.lessons.length,
@@ -1330,6 +1338,19 @@ export const demoApi: PlatformApi = {
     });
     if (!saved) throw new Error("تعذّر حفظ السؤال.");
     return saved;
+  },
+
+  async adminDeleteQuiz(quizId): Promise<void> {
+    const db = readDb();
+    requireAdmin(db);
+    mutateDb((inner) => {
+      inner.quizzes = inner.quizzes.filter((quiz) => quiz.id !== quizId);
+      const questionIds = new Set(
+        inner.questions.filter((question) => question.quiz_id === quizId).map((q) => q.id),
+      );
+      inner.questions = inner.questions.filter((q) => !questionIds.has(q.id));
+      inner.attempts = inner.attempts.filter((a) => a.quiz_id !== quizId);
+    });
   },
 
   async adminDeleteQuestion(questionId) {

@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { Lesson, QuizForStudent } from "@/types/database";
+import { useAuth } from "@/hooks/useAuth";
 import { cn } from "@/lib/utils";
 
 export function LessonTabs({
@@ -32,7 +33,8 @@ export function LessonTabs({
   onOpenQuiz: () => void;
   completing?: boolean;
 }) {
-  const notesKey = `fluenta.notes.${lesson.id}`;
+  const { user } = useAuth();
+  const notesKey = `fluenta.notes.${user?.id ?? "guest"}.${lesson.id}`;
   const [notes, setNotes] = useState("");
   const [savedAt, setSavedAt] = useState<string | null>(null);
 

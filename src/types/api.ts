@@ -129,6 +129,7 @@ export interface PlatformApi {
   adminListQuestions(quizId: string): Promise<Question[]>;
   adminSaveQuestion(question: Partial<Question> & { id?: string }): Promise<Question>;
   adminDeleteQuestion(questionId: string): Promise<void>;
+  adminDeleteQuiz(quizId: string): Promise<void>;
 }
 
 export type { Enrollment, EnrollmentCode, Profile, Question, Quiz, StudentSummary };
