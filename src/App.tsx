@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect } from "react";
-import { Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { Route, Routes, useLocation } from "react-router-dom";
 import { SiteLayout } from "@/components/layout/SiteLayout";
 import { RequireAuth } from "@/components/auth/RequireAuth";
 import { PageLoader } from "@/components/common/PageLoader";
@@ -15,6 +15,11 @@ const LearnPage = lazy(() =>
 );
 const AdminLayout = lazy(() =>
   import("@/pages/admin/AdminLayout").then((module) => ({ default: module.AdminLayout })),
+);
+const AdminOverview = lazy(() =>
+  import("@/pages/admin/AdminOverview").then((module) => ({
+    default: module.AdminOverview,
+  })),
 );
 const AdminCourses = lazy(() =>
   import("@/pages/admin/AdminCourses").then((module) => ({ default: module.AdminCourses })),
@@ -81,7 +86,7 @@ export default function App() {
             </RequireAuth>
           }
         >
-          <Route index element={<Navigate to="/admin/courses" replace />} />
+          <Route index element={<AdminOverview />} />
           <Route path="courses" element={<AdminCourses />} />
           <Route path="codes" element={<AdminCodes />} />
           <Route path="students" element={<AdminStudents />} />

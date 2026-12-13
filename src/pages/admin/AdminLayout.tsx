@@ -4,6 +4,7 @@ import {
   ArrowRight,
   BookOpen,
   KeyRound,
+  LayoutDashboard,
   ListChecks,
   LogOut,
   Menu,
@@ -17,6 +18,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { cn, GRADE_SHORT, initials } from "@/lib/utils";
 
 const adminNav = [
+  { to: "/admin", label: "نظرة عامة", icon: LayoutDashboard, end: true },
   { to: "/admin/courses", label: "الكورسات والمحتوى", icon: BookOpen },
   { to: "/admin/codes", label: "أكواد الاشتراك", icon: KeyRound },
   { to: "/admin/students", label: "الطلاب والاشتراكات", icon: Users },
@@ -44,6 +46,7 @@ export function AdminLayout() {
         <NavLink
           key={item.to}
           to={item.to}
+          end={item.end}
           className={({ isActive }) =>
             cn(
               "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition",
@@ -100,7 +103,7 @@ export function AdminLayout() {
         </div>
         <div className="flex-1 overflow-y-auto py-3">
           <p className="px-5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-            إدارة المحتوى
+            لوحة التحكم
           </p>
           {nav}
         </div>

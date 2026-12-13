@@ -1,7 +1,11 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { PlatformApi } from "@/types/api";
 import type {
+  AccountStatus,
+  AdminOverview,
   AdminQuiz,
+  AdminStudentDetail,
+  AdminStudentPatch,
   AttemptResult,
   AuthUser,
   CodeWithMeta,
@@ -46,7 +50,11 @@ function friendlyError(message: string): string {
     return "لازم تأكد بريدك الإلكتروني الأول من الرسالة اللي وصلتك.";
   if (text.includes("password") && text.includes("6"))
     return "كلمة المرور لازم تكون 6 أحرف على الأقل.";
+  if (text.includes("account_suspended"))
+    return "تم إيقاف حسابك. تواصل مع الدعم لإعادة تفعيله.";
   if (text.includes("not_authorized")) return "غير مصرح لك بهذا الإجراء.";
+  if (text.includes("invalid_target")) return "الإجراء ده مش متاح على الحساب المحدد.";
+  if (text.includes("student_not_found")) return "الطالب غير موجود.";
   if (text.includes("invalid_phone")) return "رقم الهاتف غير صحيح.";
   if (text.includes("row-level security") || text.includes("permission denied"))
     return "مش مسموح لك بالإجراء ده.";
@@ -90,7 +98,13 @@ export const remoteApi: PlatformApi = {
   mode: "live",
 
   async getCurrentUser() {
-    return currentAuthUser(requireClient());
+    const client = requireClient();
+    const user = await currentAuthUser(client);
+    if (user && user.status !== "active") {
+      await client.auth.signOut({ scope: "local" });
+      return null;
+    }
+    return user;
   },
 
   onAuthChange(callback) {
@@ -110,7 +124,14 @@ export const remoteApi: PlatformApi = {
     });
     if (result.error) fail(result.error.message);
     const user = await currentAuthUser(client);
-    if (!user) fail("تعذّر تحميل بيانات الحساب.");
+    if (!user) {
+      await client.auth.signOut({ scope: "local" });
+      fail("تعذّر تحميل بيانات الحساب.");
+    }
+    if (user.status !== "active") {
+      await client.auth.signOut({ scope: "local" });
+      throw new ApiError("تم إيقاف حسابك. تواصل مع الدعم لإعادة تفعيله.");
+    }
     return user;
   },
 
@@ -292,10 +313,9 @@ export const remoteApi: PlatformApi = {
     if (payload?.success && payload.course_id) {
       return { success: true, course_id: payload.course_id };
     }
-    return {
-      success: false,
-      error: (payload?.error as RedeemResult["error"]) ?? "unknown",
-    };
+    const error = payload?.error as RedeemResult["error"] | undefined;
+    if (error === "suspended") return { success: false, error: "suspended" };
+    return { success: false, error: error ?? "unknown" };
   },
 
   async getLessonBundle(lessonId): Promise<LessonBundle | null> {
@@ -600,6 +620,16 @@ export const remoteApi: PlatformApi = {
       total_questions: number;
     }>;
 
+    const progressResult = await client
+      .from("lesson_progress")
+      .select("user_id, completed")
+      .eq("completed", true)
+      .limit(TABLE_LIMIT);
+    const progress = unwrap(progressResult) as Array<{
+      user_id: string;
+      completed: boolean;
+    }>;
+
     return profiles.map((profile) => {
       const userEnrollments = enrollments
         .filter((row) => row.user_id === profile.id && row.course && activeEnrollment(row))
@@ -615,8 +645,54 @@ export const remoteApi: PlatformApi = {
         enrollments: userEnrollments,
         attempts_count: userAttempts.length,
         average_score: Math.round(totalPct / Math.max(1, userAttempts.length)),
+        completed_lessons: progress.filter((row) => row.user_id === profile.id).length,
       };
     });
+  },
+
+  async adminStudentDetail(userId): Promise<AdminStudentDetail> {
+    const client = requireClient();
+    const result = await client.rpc("admin_student_detail", { p_user_id: userId });
+    if (result.error) fail(result.error.message);
+    const payload = result.data as AdminStudentDetail | null;
+    if (!payload?.profile) fail("student_not_found");
+    return payload as AdminStudentDetail;
+  },
+
+  async adminOverview(): Promise<AdminOverview> {
+    const client = requireClient();
+    const result = await client.rpc("admin_overview");
+    if (result.error) fail(result.error.message);
+    return (result.data ?? {}) as AdminOverview;
+  },
+
+  async adminSetStudentStatus(userId, status: AccountStatus, reason?: string | null) {
+    const client = requireClient();
+    const result = await client.rpc("admin_set_student_status", {
+      p_user_id: userId,
+      p_status: status,
+      p_reason: reason ?? null,
+    });
+    if (result.error) fail(result.error.message);
+  },
+
+  async adminUpdateStudent(userId, patch: AdminStudentPatch) {
+    const client = requireClient();
+    const result = await client.rpc("admin_update_student", {
+      p_user_id: userId,
+      p_full_name: patch.full_name ?? null,
+      p_phone: patch.phone ?? null,
+      p_grade_level: patch.grade_level ?? null,
+    });
+    if (result.error) fail(result.error.message);
+  },
+
+  async adminResetStudentSession(userId) {
+    const client = requireClient();
+    const result = await client.rpc("admin_reset_student_session", {
+      p_user_id: userId,
+    });
+    if (result.error) fail(result.error.message);
   },
 
   async adminSetEnrollment(userId, courseId, active) {

@@ -48,15 +48,31 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [queryClient, user]);
 
-  const handleConflict = useCallback(async () => {
-    if (conflictRef.current) return;
-    conflictRef.current = true;
-    toast.error("تم تسجيل الدخول من جهاز آخر", {
-      description: "لأمان حسابك، تم إنهاء الجلسة على الجهاز ده. لو مش انت، غيّر كلمة المرور.",
-      duration: 9000,
-    });
-    await signOut();
-  }, [signOut]);
+  const handleConflict = useCallback(
+    async (reason: "device" | "suspended" | "revoked" = "device") => {
+      if (conflictRef.current) return;
+      conflictRef.current = true;
+      if (reason === "suspended") {
+        toast.error("تم إيقاف حسابك", {
+          description: "حسابك موقوف حاليًا. تواصل مع الدعم لإعادة تفعيله.",
+          duration: 9000,
+        });
+      } else if (reason === "revoked") {
+        toast.info("تم إنهاء الجلسة من الإدارة", {
+          description: "سجّل الدخول تاني عشان تكمّل من نفس المكان.",
+          duration: 9000,
+        });
+      } else {
+        toast.error("تم تسجيل الدخول من جهاز آخر", {
+          description:
+            "لأمان حسابك، تم إنهاء الجلسة على الجهاز ده. لو مش انت، غيّر كلمة المرور.",
+          duration: 9000,
+        });
+      }
+      await signOut();
+    },
+    [signOut],
+  );
 
   useEffect(() => {
     let alive = true;
@@ -79,13 +95,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       conflictRef.current = false;
       return;
     }
+    if (user.status !== "active") {
+      void handleConflict("suspended");
+      return;
+    }
     const key = tokenKey(user.id);
     let token = window.localStorage.getItem(key);
 
     if (!token) {
       token = uid("session");
       window.localStorage.setItem(key, token);
-      void data.setActiveSession(user.id, token);
+      void data.setActiveSession(user.id, token).catch(() => undefined);
     }
     tokenRef.current = token;
 
@@ -94,13 +114,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return;
     }
     if (!user.active_session_id) {
-      void data.setActiveSession(user.id, token);
+      void data.setActiveSession(user.id, token).catch(() => undefined);
     }
 
     const unsubscribe = data.subscribeSession(user.id, (activeSessionId) => {
-      if (activeSessionId && activeSessionId !== tokenRef.current) {
-        void handleConflict();
-      }
+      if (!activeSessionId || activeSessionId === tokenRef.current) return;
+      const reason =
+        activeSessionId === "suspended"
+          ? "suspended"
+          : activeSessionId === "revoked"
+            ? "revoked"
+            : "device";
+      void handleConflict(reason);
     });
     return unsubscribe;
   }, [user, handleConflict]);

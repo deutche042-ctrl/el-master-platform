@@ -1,8 +1,12 @@
 import type {
   AdminModule,
+  AdminOverview,
   AdminQuiz,
+  AdminStudentDetail,
+  AdminStudentPatch,
   AttemptResult,
   AuthUser,
+  AccountStatus,
   CodeWithMeta,
   Course,
   CourseDetail,
@@ -97,6 +101,15 @@ export interface PlatformApi {
   adminDeleteCode(codeId: string): Promise<void>;
 
   adminListStudents(): Promise<StudentSummary[]>;
+  adminStudentDetail(userId: string): Promise<AdminStudentDetail>;
+  adminOverview(): Promise<AdminOverview>;
+  adminSetStudentStatus(
+    userId: string,
+    status: AccountStatus,
+    reason?: string | null,
+  ): Promise<void>;
+  adminUpdateStudent(userId: string, patch: AdminStudentPatch): Promise<void>;
+  adminResetStudentSession(userId: string): Promise<void>;
   adminSetEnrollment(
     userId: string,
     courseId: string,

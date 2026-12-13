@@ -1,5 +1,6 @@
 export type GradeLevel = 1 | 2 | 3;
 export type Role = "student" | "admin";
+export type AccountStatus = "active" | "suspended";
 export type CourseType =
   | "foundation"
   | "unit"
@@ -17,6 +18,9 @@ export interface Profile {
   phone: string;
   grade_level: GradeLevel;
   role: Role;
+  status: AccountStatus;
+  suspended_at: string | null;
+  suspended_reason: string | null;
   active_session_id: string | null;
   created_at: string;
 }
@@ -201,6 +205,78 @@ export interface StudentSummary extends Profile {
   enrollments: EnrollmentWithCourse[];
   attempts_count: number;
   average_score: number;
+  completed_lessons: number;
+}
+
+export interface AdminOverviewRecentStudent {
+  id: string;
+  full_name: string;
+  phone: string;
+  grade_level: GradeLevel;
+  status: AccountStatus;
+  created_at: string;
+}
+
+export interface AdminOverviewRecentAttempt {
+  id: string;
+  full_name: string;
+  quiz_title: string;
+  score: number;
+  total_questions: number;
+  completed_at: string;
+}
+
+export interface AdminOverview {
+  students_total: number;
+  students_active: number;
+  students_suspended: number;
+  enrollments_active: number;
+  enrollments_revoked: number;
+  codes_total: number;
+  codes_available: number;
+  courses_total: number;
+  courses_published: number;
+  lessons_total: number;
+  quizzes_total: number;
+  questions_total: number;
+  attempts_total: number;
+  by_grade: Array<{ grade_level: GradeLevel; students: number }>;
+  recent_students: AdminOverviewRecentStudent[];
+  recent_attempts: AdminOverviewRecentAttempt[];
+}
+
+export interface AdminStudentEnrollment {
+  id: string;
+  course_id: string;
+  course_title: string;
+  grade_level: GradeLevel;
+  source: EnrollmentSource;
+  status: EnrollmentStatus;
+  enrolled_at: string;
+  expires_at: string | null;
+}
+
+export interface AdminStudentAttempt {
+  id: string;
+  quiz_title: string;
+  course_title: string;
+  score: number;
+  total_questions: number;
+  completed_at: string;
+}
+
+export interface AdminStudentDetail {
+  profile: Profile & { email: string | null };
+  enrollments: AdminStudentEnrollment[];
+  attempts: AdminStudentAttempt[];
+  completed_lessons: number;
+  tracked_lessons: number;
+}
+
+export interface AdminStudentPatch {
+  full_name?: string;
+  phone?: string;
+  grade_level?: GradeLevel;
 }
 
 export interface AdminQuiz extends Quiz {
@@ -233,6 +309,7 @@ export type RedeemError =
   | "expired"
   | "already_enrolled"
   | "unauthenticated"
+  | "suspended"
   | "unknown";
 
 export const REDEEM_ERROR_MESSAGES: Record<RedeemError, string> = {
@@ -241,6 +318,7 @@ export const REDEEM_ERROR_MESSAGES: Record<RedeemError, string> = {
   expired: "انتهت صلاحية الكود. اطلب كود جديد من الدعم.",
   already_enrolled: "أنت مشترك في الكورس ده بالفعل.",
   unauthenticated: "سجّل الدخول الأول عشان تفعّل الكود.",
+  suspended: "حسابك موقوف حاليًا، تواصل مع الدعم لإعادة تفعيله.",
   unknown: "حصلت مشكلة غير متوقعة. جرب تاني بعد لحظات.",
 };
 
