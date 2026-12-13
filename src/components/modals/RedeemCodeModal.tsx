@@ -37,6 +37,7 @@ export function RedeemCodeModal({
   const [code, setCode] = useState("");
   const [error, setError] = useState<RedeemError | string | null>(null);
   const [successCourse, setSuccessCourse] = useState<string | null>(null);
+  const [successTitle, setSuccessTitle] = useState("تم تفعيل الكورس!");
   const timerRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -44,6 +45,7 @@ export function RedeemCodeModal({
       setCode("");
       setError(null);
       setSuccessCourse(null);
+      setSuccessTitle("تم تفعيل الكورس!");
       if (timerRef.current) window.clearTimeout(timerRef.current);
     }
   }, [open]);
@@ -68,8 +70,17 @@ export function RedeemCodeModal({
     }
     setError(null);
     const result = await redeem.mutateAsync(code);
-    if (result.success && result.course_id) {
-      setSuccessCourse(result.course_id);
+    if (result.success) {
+      setSuccessCourse(result.course_id ?? "");
+      setSuccessTitle(
+        result.scope === "lesson"
+          ? "تم فتح الحصة!"
+          : result.scope === "grade"
+            ? "تم فتح السنة الدراسية!"
+            : result.scope === "term"
+              ? "تم فتح الترم!"
+              : "تم تفعيل الكورس!",
+      );
       confetti({
         particleCount: 130,
         spread: 75,
@@ -87,10 +98,10 @@ export function RedeemCodeModal({
           }),
         240,
       );
-      toast.success("تم تفعيل الكورس بنجاح");
+      toast.success("تم تفعيل الكود بنجاح");
       timerRef.current = window.setTimeout(() => {
         onOpenChange(false);
-        navigate(`/learn/${result.course_id}`);
+        navigate(result.course_id ? `/learn/${result.course_id}` : "/dashboard");
       }, 1400);
     } else {
       setError(result.error ?? "unknown");
@@ -128,9 +139,11 @@ export function RedeemCodeModal({
               <span className="grid size-16 place-items-center rounded-full bg-success-soft text-success">
                 <CheckCircle2 className="size-8" />
               </span>
-              <h3 className="mt-4 text-lg font-bold">تم تفعيل الكورس!</h3>
+              <h3 className="mt-4 text-lg font-bold">{successTitle}</h3>
               <p className="mt-1.5 text-sm text-muted-foreground">
-                بنجهّز لك أول درس… هتتحول للمشغل تلقائيًا.
+                {successCourse
+                  ? "بنجهّز لك أول درس… هتتحول للمشغل تلقائيًا."
+                  : "هتتحول لصفحتك عشان تبدأ من الكورسات المفتوحة."}
               </p>
             </div>
           ) : !user ? (

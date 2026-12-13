@@ -85,7 +85,7 @@ export function LearnPage() {
   );
 
   const unlocked = detail
-    ? detail.is_free || detail.enrolled || detail.is_admin
+    ? detail.is_free || detail.enrolled || detail.is_admin || detail.has_access
     : false;
 
   const requestedId = searchParams.get("lesson");
@@ -94,10 +94,11 @@ export function LearnPage() {
     : undefined;
   const firstIncomplete = outlineLessons.find(
     (lesson) =>
-      (unlocked || lesson.is_free_preview) && !progressMap.get(lesson.id)?.completed,
+      (unlocked || lesson.is_free_preview || lesson.can_open) &&
+        !progressMap.get(lesson.id)?.completed,
   );
   const firstAccessible = outlineLessons.find(
-    (lesson) => unlocked || lesson.is_free_preview,
+    (lesson) => unlocked || lesson.is_free_preview || lesson.can_open,
   );
   const activeLesson =
     requestedLesson ?? firstIncomplete ?? firstAccessible ?? outlineLessons[0];
@@ -217,7 +218,7 @@ export function LearnPage() {
       ? outlineLessons[currentIndex + 1]
       : undefined;
   const activeAccessible = activeLesson
-    ? unlocked || activeLesson.is_free_preview
+    ? unlocked || activeLesson.is_free_preview || activeLesson.can_open
     : false;
   const lessonCompleted = Boolean(lessonProgress?.completed);
 
@@ -493,7 +494,9 @@ export function LearnPage() {
                               lesson={lesson}
                               active={lesson.id === activeId}
                               completed={Boolean(progressMap.get(lesson.id)?.completed)}
-                              accessible={unlocked || lesson.is_free_preview}
+                              accessible={
+                                unlocked || lesson.is_free_preview || lesson.can_open
+                              }
                               onSelect={() => goToLesson(lesson.id)}
                             />
                           ))}

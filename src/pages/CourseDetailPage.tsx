@@ -108,7 +108,8 @@ export function CourseDetailPage() {
   const quizCount = lessons.filter((lesson) => lesson.has_quiz).length;
   const pdfCount = lessons.filter((lesson) => lesson.lesson_type === "pdf").length;
   const previewCount = lessons.filter((lesson) => lesson.is_free_preview).length;
-  const unlocked = detail.is_free || detail.enrolled || detail.is_admin;
+  const unlocked =
+    detail.is_free || detail.enrolled || detail.is_admin || detail.has_access;
   const previewLesson = lessons.find((lesson) => lesson.is_free_preview) ?? lessons[0];
   const related = allCourses
     .filter((course) => course.grade_level === detail.grade_level && course.id !== detail.id)
@@ -343,7 +344,7 @@ export function CourseDetailPage() {
                               key={lesson.id}
                               lesson={lesson}
                               courseId={detail.id}
-                              accessible={unlocked || lesson.is_free_preview}
+                              accessible={unlocked || lesson.is_free_preview || lesson.can_open}
                             />
                           ))}
                         </div>
@@ -530,7 +531,7 @@ function LessonRow({
       <span
         className={cn(
           "grid size-8 shrink-0 place-items-center rounded-lg",
-          lesson.is_free_preview
+          lesson.is_free_preview || accessible
             ? "bg-success-soft text-success"
             : "bg-muted text-muted-foreground",
         )}

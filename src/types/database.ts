@@ -1,6 +1,7 @@
 export type GradeLevel = 1 | 2 | 3;
 export type Role = "student" | "admin";
-export type AccountStatus = "active" | "suspended";
+export type AccountStatus = "pending" | "active" | "suspended";
+export type CodeScope = "lesson" | "course" | "term" | "grade";
 export type CourseType =
   | "foundation"
   | "unit"
@@ -39,6 +40,7 @@ export interface Course {
   is_free: boolean;
   is_published: boolean;
   price_display: number | null;
+  term: 1 | 2 | null;
   sort_order: number;
   created_at: string;
 }
@@ -76,8 +78,13 @@ export interface Enrollment {
 export interface EnrollmentCode {
   id: string;
   code: string;
-  course_id: string;
+  course_id: string | null;
+  scope: CodeScope;
+  lesson_id: string | null;
+  grade_level: GradeLevel | null;
+  term: number | null;
   batch_name: string | null;
+  is_active: boolean;
   is_used: boolean;
   used_by: string | null;
   used_at: string | null;
@@ -135,6 +142,7 @@ export interface OutlineLesson {
   sort_order: number;
   has_quiz: boolean;
   quiz_id: string | null;
+  can_open: boolean;
 }
 
 export interface OutlineModule {
@@ -147,6 +155,7 @@ export interface OutlineModule {
 export interface CourseDetail extends Course {
   modules: OutlineModule[];
   enrolled: boolean;
+  has_access: boolean;
   is_admin: boolean;
   stats: { total_lessons: number; total_minutes: number };
 }
@@ -198,6 +207,8 @@ export interface LeaderboardEntry {
 
 export interface CodeWithMeta extends EnrollmentCode {
   course_title: string;
+  lesson_title: string | null;
+  target_label: string;
   used_by_name: string | null;
 }
 
@@ -228,6 +239,7 @@ export interface AdminOverviewRecentAttempt {
 
 export interface AdminOverview {
   students_total: number;
+  students_pending: number;
   students_active: number;
   students_suspended: number;
   enrollments_active: number;
@@ -265,12 +277,19 @@ export interface AdminStudentAttempt {
   completed_at: string;
 }
 
+export interface AdminGradeGrant {
+  grade_level: GradeLevel;
+  term: number;
+}
+
 export interface AdminStudentDetail {
   profile: Profile & { email: string | null };
   enrollments: AdminStudentEnrollment[];
   attempts: AdminStudentAttempt[];
   completed_lessons: number;
   tracked_lessons: number;
+  lesson_grants_count: number;
+  grade_grants: AdminGradeGrant[];
 }
 
 export interface AdminStudentPatch {
@@ -299,7 +318,11 @@ export interface QuizLessonOption {
 
 export interface RedeemResult {
   success: boolean;
+  scope?: CodeScope;
   course_id?: string;
+  lesson_id?: string;
+  grade_level?: GradeLevel;
+  term?: number | null;
   error?: RedeemError;
 }
 
@@ -310,6 +333,7 @@ export type RedeemError =
   | "already_enrolled"
   | "unauthenticated"
   | "suspended"
+  | "disabled"
   | "unknown";
 
 export const REDEEM_ERROR_MESSAGES: Record<RedeemError, string> = {
@@ -319,6 +343,7 @@ export const REDEEM_ERROR_MESSAGES: Record<RedeemError, string> = {
   already_enrolled: "أنت مشترك في الكورس ده بالفعل.",
   unauthenticated: "سجّل الدخول الأول عشان تفعّل الكود.",
   suspended: "حسابك موقوف حاليًا، تواصل مع الدعم لإعادة تفعيله.",
+  disabled: "الكود متوقف حاليًا. تواصل مع الدعم لتفعيله.",
   unknown: "حصلت مشكلة غير متوقعة. جرب تاني بعد لحظات.",
 };
 
@@ -333,4 +358,5 @@ export interface SignUpInput {
 export interface SignUpResult {
   user: AuthUser | null;
   needsEmailConfirmation: boolean;
+  needsApproval: boolean;
 }

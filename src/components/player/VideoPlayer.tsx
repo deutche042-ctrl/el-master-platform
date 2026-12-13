@@ -53,6 +53,7 @@ export function VideoPlayer({
   const [muted, setMuted] = useState(false);
   const [rate, setRate] = useState(1);
   const [fullscreen, setFullscreen] = useState(false);
+  const [shield, setShield] = useState(false);
 
   useEffect(() => {
     if (!videoRef) return;
@@ -102,6 +103,37 @@ export function VideoPlayer({
     const handler = () => setFullscreen(Boolean(document.fullscreenElement));
     document.addEventListener("fullscreenchange", handler);
     return () => document.removeEventListener("fullscreenchange", handler);
+  }, []);
+
+  // Deterrents: pause when the tab is hidden and cover the frame on the
+  // classic screenshot shortcuts. Browsers cannot block OS-level capture.
+  useEffect(() => {
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") mediaRef.current?.pause();
+    };
+    const armShield = () => {
+      mediaRef.current?.pause();
+      setShield(true);
+      window.setTimeout(() => setShield(false), 1800);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "PrintScreen") {
+        event.preventDefault();
+        armShield();
+        return;
+      }
+      const key = event.key.toLowerCase();
+      if ((event.ctrlKey || event.metaKey) && (key === "p" || key === "s")) {
+        event.preventDefault();
+        armShield();
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("keyup", onKey);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("keyup", onKey);
+    };
   }, []);
 
   useEffect(() => {
@@ -169,8 +201,11 @@ export function VideoPlayer({
   return (
     <div
       ref={containerRef}
-      className="video-shell group relative aspect-video overflow-hidden rounded-2xl border border-[#1E293B] bg-[#09131F] shadow-lift"
+      className="video-shell group relative aspect-video select-none overflow-hidden rounded-2xl border border-[#1E293B] bg-[#09131F] shadow-lift"
       tabIndex={0}
+      onContextMenu={(event) => event.preventDefault()}
+      onCopy={(event) => event.preventDefault()}
+      onDragStart={(event) => event.preventDefault()}
       onKeyDown={(event) => {
         if (!source || source.embed) return;
         if (event.code === "Space") {
@@ -197,6 +232,9 @@ export function VideoPlayer({
           className="absolute inset-0 size-full object-contain"
           preload="metadata"
           playsInline
+          disablePictureInPicture
+          controlsList="nodownload noplaybackrate noremoteplayback"
+          onContextMenu={(event) => event.preventDefault()}
           onLoadedMetadata={(event) => {
             const element = event.currentTarget;
             setDuration(element.duration || 0);
@@ -252,6 +290,17 @@ export function VideoPlayer({
           {watermarkName} • {watermarkPhone}
         </div>
       </div>
+
+      {shield ? (
+        <div className="absolute inset-0 z-40 grid place-items-center bg-[#0B1120]/95 p-6 text-center">
+          <div>
+            <p className="text-sm font-bold text-white">تم إيقاف الفيديو مؤقتًا</p>
+            <p className="mt-1 text-xs leading-relaxed text-white/60">
+              المحتوى محمي ومسجّل باسمك ورقمك. التصوير أو إعادة النشر بيعرّض الحساب للإيقاف.
+            </p>
+          </div>
+        </div>
+      ) : null}
 
       {!playing && source && !source.embed ? (
         <button
