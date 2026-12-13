@@ -58,7 +58,6 @@ export function AdminCodes() {
   const [grade, setGrade] = useState("1");
   const [term, setTerm] = useState("1");
   const [quantity, setQuantity] = useState("50");
-  const [batchName, setBatchName] = useState("");
   const [expiresAt, setExpiresAt] = useState("");
   const [generated, setGenerated] = useState<EnrollmentCode[]>([]);
   const [search, setSearch] = useState("");
@@ -131,7 +130,7 @@ export function AdminCodes() {
       if (scopeFilter !== ALL && code.scope !== scopeFilter) return false;
       if (
         normalized &&
-        !`${code.code} ${code.batch_name ?? ""} ${code.target_label} ${code.used_by_name ?? ""}`
+        !`${code.code} ${code.target_label} ${code.used_by_name ?? ""}`
           .toLowerCase()
           .includes(normalized)
       )
@@ -151,7 +150,7 @@ export function AdminCodes() {
       data.adminGenerateCodes({
         scope,
         quantity: Number(quantity) || 0,
-        batch_name: batchName.trim(),
+        batch_name: "",
         course_id: scope === "course" ? courseId : null,
         lesson_id: scope === "lesson" ? lessonId : null,
         grade_level: scope === "grade" || scope === "term" ? Number(grade) : null,
@@ -202,7 +201,7 @@ export function AdminCodes() {
     filename: string,
   ) => {
     downloadCsv(filename, [
-      ["الكود", "النطاق", "الهدف", "الدفعة", "الحالة", "المستخدم", "تاريخ الإنشاء", "تاريخ الانتهاء"],
+      ["الكود", "النطاق", "الهدف", "الحالة", "المستخدم", "تاريخ الإنشاء", "تاريخ الانتهاء"],
       ...rows.map((code) => [
         code.code,
         SCOPE_LABELS[code.scope],
@@ -210,7 +209,6 @@ export function AdminCodes() {
           (code.course_id
             ? (courses.find((course) => course.id === code.course_id)?.title ?? "—")
             : "—"),
-        code.batch_name ?? "",
         code.is_used ? "مستخدم" : !code.is_active ? "متوقف" : "متاح",
         code.used_by_name ?? "",
         formatDate(code.created_at),
@@ -421,15 +419,6 @@ export function AdminCodes() {
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="batch">اسم الدفعة</Label>
-            <Input
-              id="batch"
-              value={batchName}
-              onChange={(event) => setBatchName(event.target.value)}
-              placeholder="October-Unit3-GroupA"
-            />
-          </div>
-          <div className="space-y-1.5">
             <Label htmlFor="expires">تنتهي في</Label>
             <Input
               id="expires"
@@ -457,7 +446,6 @@ export function AdminCodes() {
                   تم إنشاء {generated.length} كود — جاهزة للتوزيع
                 </p>
                 <p className="mt-0.5 text-[10px] text-muted-foreground">
-                  {generated[0]?.batch_name || "بدون اسم دفعة"} •{" "}
                   {SCOPE_LABELS[scope]} • {generatedTarget}
                 </p>
               </div>
@@ -515,7 +503,7 @@ export function AdminCodes() {
               <Input
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
-                placeholder="ابحث بالكود أو الدفعة..."
+                placeholder="ابحث بالكود..."
                 className="h-9 w-full pe-9 text-xs sm:w-56"
               />
             </div>
@@ -557,7 +545,7 @@ export function AdminCodes() {
             className="m-4 border-0"
             icon={KeyRound}
             title="مفيش أكواد مطابقة"
-            description="جرّب تغيّر الفلاتر، أو ولّد دفعة جديدة من فوق."
+            description="جرّب تغيّر الفلاتر، أو ولّد أكواد جديدة من فوق."
           />
         ) : (
           <>
@@ -567,7 +555,6 @@ export function AdminCodes() {
                   <tr className="bg-muted/50 text-start text-[10px] uppercase tracking-wider text-muted-foreground">
                     <th className="px-4 py-2.5 text-start font-semibold">الكود</th>
                     <th className="px-3 py-2.5 text-start font-semibold">النطاق</th>
-                    <th className="px-3 py-2.5 text-start font-semibold">الدفعة</th>
                     <th className="px-3 py-2.5 text-start font-semibold">الحالة</th>
                     <th className="px-3 py-2.5 text-start font-semibold">المستخدم</th>
                     <th className="px-3 py-2.5 text-start font-semibold">الإنشاء</th>
@@ -602,9 +589,6 @@ export function AdminCodes() {
                           <p className="mt-0.5 text-[10px] text-muted-foreground">
                             {SCOPE_LABELS[code.scope]}
                           </p>
-                        </td>
-                        <td className="px-3 py-2.5 text-muted-foreground">
-                          {code.batch_name || "—"}
                         </td>
                         <td className="px-3 py-2.5">
                           {code.is_used ? (
