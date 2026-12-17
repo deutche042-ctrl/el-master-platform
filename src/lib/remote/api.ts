@@ -1,5 +1,9 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { PlatformApi } from "@/types/api";
+import type {
+  AdminCodeQuery,
+  AdminCodeSummary,
+  PlatformApi,
+} from "@/types/api";
 import type {
   AccountStatus,
   AnalyticsEventInput,
@@ -13,7 +17,6 @@ import type {
   AdminStudentPatch,
   AttemptResult,
   AuthUser,
-  CodeWithMeta,
   CourseAudienceRow,
   Course,
   CourseDetail,
@@ -39,7 +42,7 @@ import type {
   UserNotification,
 } from "@/types/database";
 import { requireClient, supabase } from "@/lib/supabase";
-import { uid } from "@/lib/utils";
+import { secureActivationCode, uid } from "@/lib/utils";
 
 const TABLE_LIMIT = 1000;
 
@@ -754,25 +757,39 @@ export const remoteApi: PlatformApi = {
     if (result.error) fail(result.error.message);
   },
 
-  async adminListCodes(): Promise<CodeWithMeta[]> {
+  async adminListCodes(query: AdminCodeQuery = {}) {
     const client = requireClient();
-    const result = await client
-      .from("enrollment_codes")
-      .select(
-        "*, course:courses(title), lesson:lessons(title), used_profile:profiles!enrollment_codes_used_by_fkey(full_name)",
-      )
-      .order("created_at", { ascending: false })
-      .limit(TABLE_LIMIT);
-    const rows = unwrap(result) as Array<
-      EnrollmentCode & {
-        course: { title: string } | null;
-        lesson: { title: string } | null;
-        used_profile: { full_name: string } | null;
-      }
-    >;
-    return rows.map(({ course, lesson, used_profile, ...row }) => {
-      const courseTitle = course?.title ?? "—";
-      const lessonTitle = lesson?.title ?? null;
+    const page = Math.max(1, Math.floor(query.page ?? 1));
+    const pageSize = Math.min(100, Math.max(1, Math.floor(query.pageSize ?? 50)));
+    const result = await client.rpc("admin_search_codes", {
+      p_search: query.search?.trim() || null,
+      p_scope: query.scope ?? null,
+      p_status: query.status ?? null,
+      p_page: page,
+      p_page_size: pageSize,
+    });
+    if (result.error) fail(result.error.message);
+    const payload = (result.data ?? {
+      items: [],
+      total: 0,
+      page,
+      pageSize,
+    }) as {
+      items: Array<
+        EnrollmentCode & {
+          course_title: string | null;
+          lesson_title: string | null;
+          used_by_name: string | null;
+        }
+      >;
+      total: number;
+      page: number;
+      pageSize: number;
+    };
+    const rows = payload.items;
+    const items = rows.map(({ course_title, lesson_title, used_by_name, ...row }) => {
+      const courseTitle = course_title ?? "—";
+      const lessonTitle = lesson_title ?? null;
       return {
         ...row,
         course_title: courseTitle,
@@ -784,9 +801,47 @@ export const remoteApi: PlatformApi = {
           gradeLevel: row.grade_level,
           term: row.term,
         }),
-        used_by_name: used_profile?.full_name ?? null,
+        used_by_name: used_by_name ?? null,
       };
     });
+    return {
+      items,
+      total: payload.total,
+      page: payload.page,
+      pageSize: payload.pageSize,
+    };
+  },
+
+  async adminCodesSummary(): Promise<AdminCodeSummary> {
+    const client = requireClient();
+    const now = new Date().toISOString();
+    const count = (builder: ReturnType<typeof client.from>) =>
+      builder.select("id", { count: "exact", head: true });
+    const [total, available, used, disabled, expired] = await Promise.all([
+      count(client.from("enrollment_codes")),
+      count(client.from("enrollment_codes"))
+        .eq("is_used", false)
+        .eq("is_active", true)
+        .or(`expires_at.is.null,expires_at.gt.${now}`),
+      count(client.from("enrollment_codes")).eq("is_used", true),
+      count(client.from("enrollment_codes"))
+        .eq("is_used", false)
+        .eq("is_active", false),
+      count(client.from("enrollment_codes"))
+        .eq("is_used", false)
+        .eq("is_active", true)
+        .lte("expires_at", now),
+    ]);
+    for (const result of [total, available, used, disabled, expired]) {
+      if (result.error) fail(result.error.message);
+    }
+    return {
+      total: total.count ?? 0,
+      available: available.count ?? 0,
+      used: used.count ?? 0,
+      disabled: disabled.count ?? 0,
+      expired: expired.count ?? 0,
+    };
   },
 
   async adminGenerateCodes(input) {
@@ -797,7 +852,7 @@ export const remoteApi: PlatformApi = {
     let guard = 0;
     while (rows.length < quantity && guard < quantity * 50) {
       guard += 1;
-      const code = randomCode();
+      const code = secureActivationCode();
       if (existing.has(code)) continue;
       existing.add(code);
       rows.push({
@@ -850,7 +905,7 @@ export const remoteApi: PlatformApi = {
   async uploadCourseMedia(file, folder) {
     const client = requireClient();
     const ext = file.name.split(".").pop()?.toLowerCase() || "bin";
-    const path = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+    const path = `${folder}/${Date.now()}-${uid("upload")}.${ext}`;
     const bucket = folder === "pdfs" ? "course-files" : "course-media";
     const upload = await client.storage.from(bucket).upload(path, file, {
       cacheControl: bucket === "course-media" ? "31536000" : "3600",
@@ -1346,15 +1401,6 @@ function codeTargetLabel(input: {
     return `${gradeName} • الترم ${input.term === 2 ? "الثاني" : "الأول"}`;
   if (input.scope === "grade") return `${gradeName} • كل الترمين`;
   return input.courseTitle;
-}
-
-function randomCode(): string {
-  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  const group = () =>
-    Array.from({ length: 4 }, () =>
-      alphabet.charAt(Math.floor(Math.random() * alphabet.length)),
-    ).join("");
-  return `ENG-${group()}-${group()}`;
 }
 
 export { uid };

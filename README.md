@@ -8,6 +8,13 @@ manual admin enrollment.
 The public experience is positioned as a fully online platform with no checkout and no
 payment gateway.
 
+Production hardening documentation:
+
+- [Production hardening plan](docs/superpowers/plans/2026-12-09-production-hardening.md)
+- [Testing guide](docs/testing.md)
+- [Staging setup](docs/staging-setup.md)
+- [Release checklist](docs/release-checklist.md)
+
 ## Live deployment
 
 - **URL:** https://elmestar.deutche042.workers.dev

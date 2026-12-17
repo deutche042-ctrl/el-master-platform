@@ -1,0 +1,22 @@
+# Release Checklist
+
+- [ ] Backup Production created successfully.
+- [ ] Migrations applied to Staging first.
+- [ ] `npm run check` passes.
+- [ ] `npm run test:integration` passes against Staging.
+- [ ] `npm run test:e2e` passes against Staging or local Production build.
+- [ ] Admin UAT completed:
+  - Create course, module, lesson, quiz, and question.
+  - Suspend and reactivate a test student.
+  - Reject deletion of a course with student data.
+  - Generate more than one page of activation codes.
+- [ ] Student UAT completed:
+  - Sign in.
+  - Open a preview lesson.
+  - Complete a lesson.
+  - Start, refresh, submit, and retry a quiz.
+  - Verify the fourth quiz attempt is blocked.
+- [ ] `/api/health` returns 200.
+- [ ] Sentry test event arrives, or Supabase client-error fallback records a test error.
+- [ ] Cloudflare deployment ID saved.
+- [ ] Database backup path saved.

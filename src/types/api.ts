@@ -72,6 +72,22 @@ export interface AdminStudentQuery {
   pageSize?: number;
 }
 
+export interface AdminCodeQuery {
+  search?: string;
+  scope?: CodeScope | "all";
+  status?: "all" | "available" | "used" | "disabled" | "expired";
+  page?: number;
+  pageSize?: number;
+}
+
+export interface AdminCodeSummary {
+  total: number;
+  available: number;
+  used: number;
+  disabled: number;
+  expired: number;
+}
+
 export interface Paginated<T> {
   items: T[];
   total: number;
@@ -131,7 +147,8 @@ export interface PlatformApi {
   adminSaveLesson(lesson: Partial<Lesson> & { id?: string }): Promise<Lesson>;
   adminDeleteLesson(lessonId: string): Promise<void>;
 
-  adminListCodes(): Promise<CodeWithMeta[]>;
+  adminListCodes(query?: AdminCodeQuery): Promise<Paginated<CodeWithMeta>>;
+  adminCodesSummary(): Promise<AdminCodeSummary>;
   adminGenerateCodes(input: GenerateCodesInput): Promise<EnrollmentCode[]>;
   adminDeleteCode(codeId: string): Promise<void>;
   adminSetCodeActive(codeId: string, active: boolean): Promise<void>;

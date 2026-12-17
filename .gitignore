@@ -12,5 +12,6 @@ backups/
 supabase/.temp/
 test-results/
 playwright-report/
+.code-graph/
 
 .supabase-*
