@@ -36,3 +36,24 @@ test("mobile primary controls meet the 44px target floor", async ({ page }) => {
 
   expect(undersized).toEqual([]);
 });
+
+test("every aria-describedby on AuthPage points to an existing element", async ({
+  page,
+}) => {
+  await page.goto("/auth");
+  await page.getByRole("tab", { name: /حساب جديد/ }).click();
+
+  const missingRefs = await page.evaluate(() => {
+    const elements = [
+      ...document.querySelectorAll<HTMLElement>("[aria-describedby]"),
+    ];
+    return elements.flatMap((el) =>
+      (el.getAttribute("aria-describedby") || "")
+        .split(/\s+/)
+        .filter(Boolean)
+        .filter((id) => !document.getElementById(id)),
+    );
+  });
+
+  expect(missingRefs).toEqual([]);
+});
