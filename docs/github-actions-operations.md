@@ -9,6 +9,7 @@ gh secret set CLOUDFLARE_API_TOKEN --repo deutche042-ctrl/el-master-platform
 gh secret set SUPABASE_ACCESS_TOKEN --repo deutche042-ctrl/el-master-platform
 gh secret set SUPABASE_DB_PASSWORD --repo deutche042-ctrl/el-master-platform
 gh secret set SUPABASE_PROJECT_REF --repo deutche042-ctrl/el-master-platform
+gh secret set BACKUP_ENCRYPTION_PASSPHRASE --repo deutche042-ctrl/el-master-platform
 ```
 
 ## Deploy Workflow
@@ -20,8 +21,17 @@ gh secret set SUPABASE_PROJECT_REF --repo deutche042-ctrl/el-master-platform
 `.github/workflows/backup.yml` runs daily at 02:00 UTC and can also be dispatched manually. It:
 
 1. Links the Supabase project.
-2. Runs `npm run backup:data`.
-3. Uploads `backups/*.json` as an artifact retained for 30 days.
+2. Runs `./scripts/backup-supabase.ps1` with `pwsh`.
+3. Encrypts the generated JSON with GPG AES-256.
+4. Deletes the plaintext JSON and uploads only `backups/*.gpg` as an artifact retained for 30 days.
+
+The repository is public, so raw backups must never be uploaded. The encrypted artifact can only be restored by someone holding `BACKUP_ENCRYPTION_PASSPHRASE`.
+
+## Restore An Encrypted Backup
+
+```powershell
+gpg --output supabase-data.json --decrypt backups/supabase-data-*.json.gpg
+```
 
 ## Manual Verification
 
