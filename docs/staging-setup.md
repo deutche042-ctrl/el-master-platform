@@ -9,9 +9,13 @@ Create `elmestar-staging` in Supabase. Never run write tests against Production.
 Link the staging project and apply migrations:
 
 ```powershell
-npx supabase link --project-ref <STAGING_PROJECT_REF>
-$linked = Get-Content supabase/.temp/project-ref
-if ($linked -ne "<STAGING_PROJECT_REF>") {
+$stagingRef = "<STAGING_PROJECT_REF>"
+npx supabase link --project-ref $stagingRef
+if ($LASTEXITCODE -ne 0) {
+  throw "Supabase link failed."
+}
+$linked = (Get-Content supabase/.temp/project-ref).Trim()
+if ($linked -ne $stagingRef) {
   throw "Refusing to push: linked project is not Staging."
 }
 npx supabase db push --remote

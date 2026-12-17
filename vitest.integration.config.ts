@@ -1,7 +1,9 @@
 import { defineConfig, loadEnv } from "vite";
 
 export default defineConfig(({ mode }) => {
-  Object.assign(process.env, loadEnv(mode, process.cwd(), ""));
+  const testEnv = loadEnv("test", process.cwd(), "");
+  const modeEnv = loadEnv(mode, process.cwd(), "");
+  Object.assign(process.env, testEnv, modeEnv);
 
   return {
     test: {

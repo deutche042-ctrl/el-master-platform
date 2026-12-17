@@ -70,7 +70,13 @@ export function AdminCodes() {
   const deferredSearch = useDeferredValue(search);
   const [deleteTarget, setDeleteTarget] = useState<EnrollmentCode | null>(null);
 
-  const { data: codePage, isLoading, isError, refetch } = useQuery({
+  const {
+    data: codePage,
+    isLoading,
+    isFetching,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: [
       ...queryKeys.adminCodes,
       deferredSearch,
@@ -92,7 +98,11 @@ export function AdminCodes() {
   const totalCodes = codePage?.total ?? 0;
   const pageSize = codePage?.pageSize ?? 50;
 
-  const { data: codeSummary } = useQuery({
+  const {
+    data: codeSummary,
+    isError: summaryError,
+    refetch: refetchSummary,
+  } = useQuery({
     queryKey: [...queryKeys.adminCodes, "summary"],
     queryFn: () => data.adminCodesSummary(),
   });
@@ -141,10 +151,10 @@ export function AdminCodes() {
   };
 
   useEffect(() => {
-    if (isLoading || isError || !codePage) return;
+    if (isLoading || isFetching || isError || !codePage) return;
     const maxPage = Math.max(1, Math.ceil(totalCodes / pageSize));
     if (page > maxPage) setPage(maxPage);
-  }, [codePage, isError, isLoading, page, pageSize, totalCodes]);
+  }, [codePage, isError, isFetching, isLoading, page, pageSize, totalCodes]);
 
   const targetReady =
     (scope === "course" && Boolean(courseId)) ||
@@ -219,10 +229,10 @@ export function AdminCodes() {
             : "—"),
         code.is_used
           ? "مستخدم"
-          : code.expires_at && new Date(code.expires_at) < new Date()
-            ? "منتهي"
-            : !code.is_active
-              ? "متوقف"
+          : !code.is_active
+            ? "متوقف"
+            : code.expires_at && new Date(code.expires_at) < new Date()
+              ? "منتهي"
               : "متاح",
         code.used_by_name ?? "",
         formatDate(code.created_at),
@@ -262,23 +272,38 @@ export function AdminCodes() {
         }
       />
 
+      {summaryError ? (
+        <div className="mb-3 flex items-center justify-between gap-3 rounded-xl border border-danger/20 bg-danger/5 px-4 py-3 text-xs text-danger">
+          <span>تعذّر تحميل إحصاءات الأكواد.</span>
+          <Button size="sm" variant="outline" onClick={() => void refetchSummary()}>
+            إعادة المحاولة
+          </Button>
+        </div>
+      ) : null}
+
       <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <AdminStat label="إجمالي الأكواد" value={formatNumber(stats.total)} icon={KeyRound} />
+        <AdminStat
+          label="إجمالي الأكواد"
+          value={summaryError ? "—" : formatNumber(stats.total)}
+          icon={KeyRound}
+        />
         <AdminStat
           label="أكواد متاحة"
-          value={formatNumber(stats.available)}
+          value={summaryError ? "—" : formatNumber(stats.available)}
           icon={Sparkles}
           tone="success"
         />
         <AdminStat
           label="أكواد مستخدمة"
-          value={formatNumber(stats.used)}
+          value={summaryError ? "—" : formatNumber(stats.used)}
           icon={Copy}
           tone="gold"
         />
         <AdminStat
           label="متوقفة أو منتهية"
-          value={formatNumber(stats.disabled + stats.expired)}
+          value={
+            summaryError ? "—" : formatNumber(stats.disabled + stats.expired)
+          }
           icon={PauseCircle}
           tone="danger"
         />
@@ -630,6 +655,7 @@ export function AdminCodes() {
                   {filtered.map((code) => {
                     const expired =
                       !code.is_used &&
+                      code.is_active &&
                       code.expires_at &&
                       new Date(code.expires_at) < new Date();
                     return (
@@ -657,10 +683,10 @@ export function AdminCodes() {
                         <td className="px-3 py-2.5">
                           {code.is_used ? (
                             <Badge variant="secondary">مستخدم</Badge>
-                          ) : expired ? (
-                            <Badge variant="danger">منتهي</Badge>
                           ) : !code.is_active ? (
                             <Badge variant="gold">متوقف</Badge>
+                          ) : expired ? (
+                            <Badge variant="danger">منتهي</Badge>
                           ) : (
                             <Badge variant="success">متاح</Badge>
                           )}
