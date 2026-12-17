@@ -10,6 +10,8 @@
 
 **Spec:** تقييم الجاهزية المرفق في محادثة 2026-12-09، والأدلة الحية: `/api/health = 200`، 10 اختبارات Vitest، 3 اختبارات Playwright، Supabase db lint ناجح، وSupabase Advisors: 5 anon security warnings، 29 authenticated definer warnings، 21 RLS/performance warnings.
 
+> **Implementation status (2026-12-09):** This plan contains illustrative snippets from the planning phase. The current source code, migrations, tests, and operational docs are authoritative where they differ. The RLS function grants were verified after splitting the public catalogue policy; anonymous catalogue reads still return published courses successfully.
+
 ## Global Constraints
 
 - خارج النطاق: رفع الفيديوهات أو PDFs أو الكويزات الحقيقية؛ هذه مسؤولية إعداد المحتوى قبل الإطلاق.
