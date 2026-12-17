@@ -2,7 +2,7 @@
 
 ## Browser Errors
 
-Sentry is enabled when `VITE_SENTRY_DSN` is present. If Sentry is not configured in a live Supabase deployment, client errors are stored in `public.client_error_events` with a sanitized context. In demo mode, errors stay in local storage and are not written to the production table.
+Sentry is enabled when `VITE_SENTRY_DSN` is present. Regardless of Sentry, every caught client error is also stored in `public.client_error_events` with a sanitized context via `data.recordClientError`. In demo mode, errors stay in local storage and are not written to the production table.
 
 ## Cloudflare Workers
 
