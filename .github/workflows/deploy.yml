@@ -36,12 +36,14 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         shell: bash
         run: |
-          if [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ]; then
-            echo "configured=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "configured=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID is missing; Cloudflare deploy is skipped."
+          missing=()
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then missing+=("CLOUDFLARE_API_TOKEN"); fi
+          if [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then missing+=("CLOUDFLARE_ACCOUNT_ID"); fi
+          if [ ${#missing[@]} -gt 0 ]; then
+            echo "::error::Missing required repository secret(s): ${missing[*]}. Add them under Settings > Secrets and variables > Actions."
+            exit 1
           fi
+          echo "configured=true" >> "$GITHUB_OUTPUT"
 
       - name: Deploy
         if: steps.cloudflare.outputs.configured == 'true'

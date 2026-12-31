@@ -15,7 +15,7 @@ gh secret set BACKUP_ENCRYPTION_PASSPHRASE --repo deutche042-ctrl/el-master-plat
 
 ## Deploy Workflow
 
-`.github/workflows/deploy.yml` builds every push to `main`. It deploys to Cloudflare only when both `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` exist. Missing credentials produce a warning and skip deployment instead of failing the build.
+`.github/workflows/deploy.yml` builds every push to `main`. It deploys to Cloudflare when both `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` exist. If either secret is missing the credential check fails the job with an error, so a green run always means the deploy step actually ran.
 
 ## Backup Workflow
 
