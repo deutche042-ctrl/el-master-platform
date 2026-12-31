@@ -26,8 +26,8 @@ export function Logo({
         <img
           src="/images/logo-brand.webp"
           alt="المستر"
-          width={1376}
-          height={768}
+          width={320}
+          height={179}
           className={cn(
             "w-auto object-contain transition-transform duration-300 group-hover:scale-[1.02]",
             compact ? "h-8" : framed ? "h-10 sm:h-12" : "h-11 sm:h-14",

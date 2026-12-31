@@ -75,7 +75,7 @@ function StatusPill({ status }: { status: AccountStatus }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold",
+        "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold",
         tone,
       )}
     >
@@ -365,7 +365,7 @@ export function AdminStudents() {
         <div className="flex flex-col gap-3 border-b border-border p-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <h2 className="text-base font-bold">كل الطلاب</h2>
-            <p className="mt-0.5 text-[10px] text-muted-foreground">
+            <p className="mt-0.5 text-[11px] text-muted-foreground">
               {isLoading
                 ? "بنجهّز القائمة…"
                 : `${filtered.length} معروض من ${studentsPage?.total ?? 0} طالب`}
@@ -479,7 +479,7 @@ export function AdminStudents() {
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold">{student.full_name}</p>
-                    <p className="mt-0.5 flex items-center gap-1 font-en text-[10px] text-muted-foreground">
+                    <p className="mt-0.5 flex items-center gap-1 font-en text-[11px] text-muted-foreground">
                       <Phone className="size-3" />
                       <span dir="ltr">{student.phone}</span>
                     </p>
@@ -493,24 +493,24 @@ export function AdminStudents() {
                 <div className="mt-3 grid grid-cols-4 gap-1.5 rounded-lg bg-muted/50 p-2 text-center">
                   <div>
                     <p className="font-en text-xs font-bold">{student.enrollments.length}</p>
-                    <p className="text-[11px] text-muted-foreground">كورسات</p>
+                    <p className="text-xs text-muted-foreground">كورسات</p>
                   </div>
                   <div>
                     <p className="font-en text-xs font-bold">{student.completed_lessons}</p>
-                    <p className="text-[11px] text-muted-foreground">دروس</p>
+                    <p className="text-xs text-muted-foreground">دروس</p>
                   </div>
                   <div>
                     <p className="font-en text-xs font-bold">{student.attempts_count}</p>
-                    <p className="text-[11px] text-muted-foreground">كويزات</p>
+                    <p className="text-xs text-muted-foreground">كويزات</p>
                   </div>
                   <div>
                     <p className="font-en text-xs font-bold">{student.average_score}%</p>
-                    <p className="text-[11px] text-muted-foreground">متوسط</p>
+                    <p className="text-xs text-muted-foreground">متوسط</p>
                   </div>
                 </div>
 
                 <div className="mt-3 flex items-center justify-between gap-2">
-                  <p className="min-w-0 flex-1 truncate text-[10px] text-muted-foreground">
+                  <p className="min-w-0 flex-1 truncate text-[11px] text-muted-foreground">
                     {student.enrollments.length
                       ? student.enrollments.map((row) => row.course.title).join(" • ")
                       : "مفيش اشتراكات"}
@@ -525,7 +525,7 @@ export function AdminStudents() {
         )}
         {(studentsPage?.total ?? 0) > (studentsPage?.pageSize ?? 12) ? (
           <div className="flex items-center justify-between border-t border-border px-4 py-3">
-            <p className="text-[10px] text-muted-foreground">
+            <p className="text-[11px] text-muted-foreground">
               صفحة {studentsPage?.page ?? page} من{" "}
               {Math.max(
                 1,
@@ -592,19 +592,19 @@ export function AdminStudents() {
                   <p className="font-en text-base font-bold">
                     {detail.enrollments.filter((row) => row.status === "active").length}
                   </p>
-                  <p className="text-[10px] text-muted-foreground">كورسات</p>
+                  <p className="text-[11px] text-muted-foreground">كورسات</p>
                 </div>
                 <div>
                   <p className="font-en text-base font-bold">{detail.completed_lessons}</p>
-                  <p className="text-[10px] text-muted-foreground">دروس مكتملة</p>
+                  <p className="text-[11px] text-muted-foreground">دروس مكتملة</p>
                 </div>
                 <div>
                   <p className="font-en text-base font-bold">{detail.attempts.length}</p>
-                  <p className="text-[10px] text-muted-foreground">محاولات</p>
+                  <p className="text-[11px] text-muted-foreground">محاولات</p>
                 </div>
                 <div>
                   <p className="text-xs font-bold">{joinedAt}</p>
-                  <p className="text-[10px] text-muted-foreground">تاريخ التسجيل</p>
+                  <p className="text-[11px] text-muted-foreground">تاريخ التسجيل</p>
                 </div>
               </div>
 
@@ -623,7 +623,7 @@ export function AdminStudents() {
                 {performanceLoading ? (
                   <Skeleton className="mt-3 h-16 rounded-lg" />
                 ) : !performance || performance.attempts_count === 0 ? (
-                  <p className="mt-2 text-[11px] text-muted-foreground">
+                  <p className="mt-2 text-xs text-muted-foreground">
                     مفيش محاولات كويز كفاية لبناء تقرير مهارات لسه.
                   </p>
                 ) : (
@@ -631,26 +631,26 @@ export function AdminStudents() {
                     <div className="mt-3 grid grid-cols-3 gap-2 text-center">
                       <div className="rounded-lg bg-muted/50 p-2">
                         <p className="font-en text-sm font-bold">{performance.attempts_count}</p>
-                        <p className="text-[10px] text-muted-foreground">محاولات</p>
+                        <p className="text-[11px] text-muted-foreground">محاولات</p>
                       </div>
                       <div className="rounded-lg bg-muted/50 p-2">
                         <p className="font-en text-sm font-bold">{performance.average_score}%</p>
-                        <p className="text-[10px] text-muted-foreground">متوسط</p>
+                        <p className="text-[11px] text-muted-foreground">متوسط</p>
                       </div>
                       <div className="rounded-lg bg-muted/50 p-2">
                         <p className="font-en text-sm font-bold">{performance.best_score}%</p>
-                        <p className="text-[10px] text-muted-foreground">أفضل</p>
+                        <p className="text-[11px] text-muted-foreground">أفضل</p>
                       </div>
                     </div>
                     {performance.weakest_skills.length ? (
                       <div className="mt-3 space-y-2">
-                        <p className="text-[10px] font-semibold text-foreground">
+                        <p className="text-[11px] font-semibold text-foreground">
                           أضعف المهارات
                         </p>
                         {performance.weakest_skills.map((skill) => (
                           <div
                             key={skill.skill_area}
-                            className="flex items-center justify-between gap-2 text-[11px]"
+                            className="flex items-center justify-between gap-2 text-xs"
                           >
                             <span className="capitalize text-muted-foreground">
                               {skill.skill_area}
@@ -747,14 +747,14 @@ export function AdminStudents() {
                   )}
                   حالة الحساب
                 </h3>
-                <p className="mt-1 text-[10px] leading-relaxed text-muted-foreground">
+                <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
                   إيقاف الحساب بيمنع الطالب من الدخول ومن الدروس والكويزات، وبينهي جلسته
                   المفتوحة فورًا. البيانات والتقدم بيتحفظوا زي ما هما.
                 </p>
 
                 {detail.profile.status === "pending" ? (
                   <div className="mt-3 space-y-2">
-                    <p className="rounded-lg bg-gold-soft/60 p-2 text-[10px] leading-relaxed text-foreground/80">
+                    <p className="rounded-lg bg-gold-soft/60 p-2 text-[11px] leading-relaxed text-foreground/80">
                       الحساب اتسجل ومستني مراجعتك. القبول بيفتح له الدخول والكورسات فورًا.
                     </p>
                     <div className="flex flex-wrap gap-2">
@@ -797,7 +797,7 @@ export function AdminStudents() {
                 ) : detail.profile.status === "suspended" ? (
                   <div className="mt-3 space-y-2">
                     {detail.profile.suspended_reason ? (
-                      <p className="rounded-lg bg-danger/5 p-2 text-[10px] text-danger">
+                      <p className="rounded-lg bg-danger/5 p-2 text-[11px] text-danger">
                         سبب الإيقاف: {detail.profile.suspended_reason}
                       </p>
                     ) : null}
@@ -874,7 +874,7 @@ export function AdminStudents() {
                   <KeyRound className="size-3.5 text-primary-text" />
                   كلمة المرور
                 </h3>
-                <p className="mt-1 text-[10px] leading-relaxed text-muted-foreground">
+                <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
                   كلمات المرور متخزنة مشفّرة (Hash) ومستحيل استرجاعها — لا أنت ولا أي حد.
                   لكن تقدر تحط كلمة مرور مؤقتة جديدة في ثانية (زر «توليد»)، وتبعتها
                   للطالب على واتساب، وأي جهاز مفتوح عليه هيتقفل فورًا.
@@ -911,7 +911,7 @@ export function AdminStudents() {
                 </div>
                 {lastPassword ? (
                   <div className="mt-2 flex items-center justify-between gap-2 rounded-lg border border-success/25 bg-success-soft/40 p-2">
-                    <span className="font-en text-[11px] font-bold" dir="ltr">
+                    <span className="font-en text-xs font-bold" dir="ltr">
                       {lastPassword}
                     </span>
                     <div className="flex items-center gap-1">
@@ -952,14 +952,14 @@ export function AdminStudents() {
                     <KeyRound className="size-3.5 text-gold-text" />
                     الاشتراكات
                   </span>
-                  <span className="font-en text-[10px] font-medium text-muted-foreground">
+                  <span className="font-en text-[11px] font-medium text-muted-foreground">
                     {enrolledIds.size} فعّال
                   </span>
                 </h3>
                 <div className="space-y-3">
                   {coursesByGrade.map(([grade, gradeCourses]) => (
                     <div key={grade}>
-                      <p className="mb-1.5 text-[10px] font-semibold text-muted-foreground">
+                      <p className="mb-1.5 text-[11px] font-semibold text-muted-foreground">
                         {GRADE_LABELS[grade]}
                       </p>
                       <div className="space-y-1.5">
@@ -977,7 +977,7 @@ export function AdminStudents() {
                             >
                               <div className="min-w-0">
                                 <p className="truncate text-xs font-medium">{course.title}</p>
-                                <p className="mt-0.5 text-[10px] text-muted-foreground">
+                                <p className="mt-0.5 text-[11px] text-muted-foreground">
                                   {COURSE_TYPE_LABELS[course.course_type]} •{" "}
                                   {course.is_free
                                     ? "مجاني"
@@ -1041,7 +1041,7 @@ export function AdminStudents() {
                   آخر محاولات الكويزات
                 </h3>
                 {detail.attempts.length === 0 ? (
-                  <p className="rounded-xl border border-dashed border-border p-3 text-center text-[10px] text-muted-foreground">
+                  <p className="rounded-xl border border-dashed border-border p-3 text-center text-[11px] text-muted-foreground">
                     الطالب لسه محلش أي كويز.
                   </p>
                 ) : (
@@ -1049,10 +1049,10 @@ export function AdminStudents() {
                     {detail.attempts.slice(0, 8).map((attempt) => (
                       <div key={attempt.id} className="flex items-center gap-3 p-2.5">
                         <div className="min-w-0 flex-1">
-                          <p className="truncate text-[11px] font-semibold">
+                          <p className="truncate text-xs font-semibold">
                             {attempt.quiz_title}
                           </p>
-                          <p className="mt-0.5 truncate text-[10px] text-muted-foreground">
+                          <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
                             {attempt.course_title} • {formatDate(attempt.completed_at)}
                           </p>
                         </div>

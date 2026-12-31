@@ -387,7 +387,7 @@ export function AuthPage() {
         <header className="auth-topbar">
           <Link className="auth-brand" to="/" aria-label="المستر — الصفحة الرئيسية">
             <span className="auth-brand__mark">
-              <img src="/images/logo-brand.webp" alt="" width={1376} height={768} />
+              <img src="/images/logo-brand.webp" alt="" width={320} height={179} />
             </span>
             <span className="auth-brand__name">
               المستر<span>EL MESTAR</span>
@@ -468,9 +468,9 @@ export function AuthPage() {
           <section className="auth-mini" aria-label="عن المنصة">
             <div className="auth-mini__copy">
               <p className="auth-kicker">The English Platform</p>
-              <p className="auth-mini__title">
+              <h1 className="auth-mini__title">
                 مستقبلك بيبدأ بجملة إنجليزية <em>صح.</em>
-              </p>
+              </h1>
               <div className="auth-mini__stats">
                 <span>دروس مصوّرة</span>
                 <span>امتحانات تفاعلية</span>

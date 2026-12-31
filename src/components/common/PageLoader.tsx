@@ -1,8 +1,22 @@
 import { Loader2 } from "lucide-react";
+import { cn } from "@/lib/utils";
 
-export function PageLoader({ label = "جاري التحميل..." }: { label?: string }) {
+export function PageLoader({
+  label = "جاري التحميل...",
+  className,
+}: {
+  label?: string;
+  className?: string;
+}) {
   return (
-    <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3">
+    <div
+      className={cn(
+        "flex min-h-[50vh] flex-col items-center justify-center gap-3",
+        className,
+      )}
+      role="status"
+      aria-live="polite"
+    >
       <Loader2 className="size-7 animate-spin text-primary-text" />
       <p className="text-sm text-muted-foreground">{label}</p>
     </div>
@@ -17,6 +31,8 @@ export function FullPageLoader() {
           <img
             src="/images/logo-brand.webp"
             alt="المستر"
+            width={320}
+            height={179}
             className="h-12 w-auto object-contain"
           />
         </span>

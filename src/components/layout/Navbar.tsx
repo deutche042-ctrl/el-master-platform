@@ -176,7 +176,7 @@ export function Navbar() {
                   >
                     <Bell className="size-4" />
                     {unreadNotifications ? (
-                      <span className="absolute -end-1 -top-1 grid min-w-5 place-items-center rounded-full bg-primary px-1 py-0.5 font-en text-[9px] font-bold leading-none text-white">
+                      <span className="absolute -end-1 -top-1 grid min-w-5 place-items-center rounded-full bg-primary px-1 py-0.5 font-en text-[10px] font-bold leading-none text-white">
                         {unreadNotifications > 9 ? "9+" : unreadNotifications}
                       </span>
                     ) : null}
@@ -209,7 +209,7 @@ export function Navbar() {
                           <span className="block text-xs font-bold">
                             {notification.title}
                           </span>
-                          <span className="mt-1 block text-[10px] leading-relaxed text-muted-foreground">
+                          <span className="mt-1 block text-[11px] leading-relaxed text-muted-foreground">
                             {notification.body}
                           </span>
                         </span>
@@ -245,7 +245,7 @@ export function Navbar() {
                       </span>
                       <span
                         className={cn(
-                          "block text-[10px]",
+                          "block text-[11px]",
                           isHome ? "text-slate-300" : "text-muted-foreground",
                         )}
                       >
@@ -262,7 +262,7 @@ export function Navbar() {
                     </span>
                     <span
                       dir="ltr"
-                      className="block font-en text-[11px] text-muted-foreground"
+                      className="block font-en text-xs text-muted-foreground"
                     >
                       {user.email}
                     </span>
@@ -317,6 +317,8 @@ export function Navbar() {
               )}
               onClick={() => setMobileOpen((open) => !open)}
               aria-label="القائمة"
+              aria-expanded={mobileOpen}
+              aria-controls="mobile-nav"
             >
               {mobileOpen ? <X className="size-5" /> : <Menu className="size-5" />}
             </Button>
@@ -325,6 +327,7 @@ export function Navbar() {
 
         {mobileOpen ? (
           <div
+            id="mobile-nav"
             className={cn(
               "border-t lg:hidden",
               isHome

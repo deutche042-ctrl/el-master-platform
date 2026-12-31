@@ -314,7 +314,7 @@ export function QuizEngine({
             ) : null}
             <div>
               <h2 className="text-base font-extrabold sm:text-lg">{quiz.title}</h2>
-              <p className="mt-0.5 text-[11px] text-muted-foreground">
+              <p className="mt-0.5 text-xs text-muted-foreground">
                 {lessonTitle} • المحاولة الحالية {session.attempt_no} من 3 • بعدها{" "}
                 {session.attempts_left} محاولات متاحة
               </p>
@@ -419,7 +419,7 @@ export function QuizEngine({
                   <AnimatedNumber value={pct} suffix="%" />
                 </span>
               </div>
-              <p className="mt-1 text-[11px] text-muted-foreground">
+              <p className="mt-1 text-xs text-muted-foreground">
                 {passed
                   ? "راجع الشرح تحت، وكمّل الدرس اللي بعده."
                   : `النجاح يبدأ من ${quiz.passing_score}% — جرّب تاني بعد المراجعة.`}
@@ -544,7 +544,7 @@ export function QuizEngine({
         })}
       </SplitComprehension>
 
-      <p className="flex items-center justify-center gap-1.5 text-[10px] text-muted-foreground">
+      <p className="flex items-center justify-center gap-1.5 text-[11px] text-muted-foreground">
         <Clock className="size-3" />
         الوقت المتبقي {clock(secondsLeft)} — الكويز هيتسلم تلقائيًا عند انتهاء الوقت
       </p>

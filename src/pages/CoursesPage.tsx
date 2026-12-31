@@ -109,7 +109,7 @@ export function CoursesPage() {
         <div className="absolute inset-0 grid-pattern" />
         <div className="container-page relative py-12 sm:py-16">
           <div className="max-w-2xl">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary-soft px-3 py-1 text-[11px] font-semibold text-primary-text">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary-soft px-3 py-1 text-xs font-semibold text-primary-text">
               <BookOpen className="size-3" />
               مكتبة الكورسات
             </span>
@@ -127,6 +127,8 @@ export function CoursesPage() {
             {([0, 1, 2, 3] as const).map((level) => (
               <button
                 key={level}
+                type="button"
+                aria-pressed={grade === level}
                 onClick={() => setParam("grade", level ? String(level) : ALL)}
                 className={cn(
                   "inline-flex min-h-11 items-center rounded-full border px-3.5 py-1.5 font-medium transition",
@@ -142,7 +144,10 @@ export function CoursesPage() {
         </div>
       </section>
 
-      <section className="container-page py-8 sm:py-10">
+      <section className="container-page py-8 sm:py-10" aria-labelledby="course-results-heading">
+        <h2 id="course-results-heading" className="sr-only">
+          نتائج الكورسات
+        </h2>
         <div className="rounded-2xl border border-border bg-card p-4 shadow-soft sm:p-5">
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.4fr_1fr_auto] lg:items-end">
             <div className="space-y-1.5">
@@ -160,9 +165,9 @@ export function CoursesPage() {
             </div>
 
             <div className="space-y-1.5">
-              <Label>نوع الكورس</Label>
+              <Label htmlFor="course-type">نوع الكورس</Label>
               <Select value={type} onValueChange={(value) => setParam("type", value)}>
-                <SelectTrigger>
+                <SelectTrigger id="course-type">
                   <SelectValue placeholder="كل الأنواع" />
                 </SelectTrigger>
                 <SelectContent>
@@ -186,7 +191,7 @@ export function CoursesPage() {
               {hasFilters ? (
                 <button
                   onClick={resetFilters}
-                  className="inline-flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground"
+                  className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
                 >
                   <X className="size-3" />
                   مسح
@@ -204,7 +209,7 @@ export function CoursesPage() {
             كورس متاح
             {grade ? ` لـ${GRADE_LABELS[grade]}` : ""}
           </p>
-          <span className="hidden items-center gap-1.5 text-[11px] text-muted-foreground sm:inline-flex">
+          <span className="hidden items-center gap-1.5 text-xs text-muted-foreground sm:inline-flex">
             <SlidersHorizontal className="size-3" />
             الفلاتر بتحدّث النتائج فورًا
           </span>
@@ -288,7 +293,7 @@ export function CoursesPage() {
               <KeyRound />
               عندي كود
             </Button>
-            <Button variant="gold" className="flex-1 sm:flex-none" asChild>
+            <Button variant="gold" className="min-h-11 flex-1 sm:flex-none" asChild>
               <a
                 href={whatsappUrl(SUPPORT_WHATSAPP, "السلام عليكم، محتاج كود اشتراك")}
                 target="_blank"

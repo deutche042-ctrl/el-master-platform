@@ -143,7 +143,7 @@ export function LessonTabs({
                 </span>
                 <div>
                   <p className="text-sm font-bold">ملخص الدرس</p>
-                  <p className="mt-0.5 text-[11px] text-muted-foreground">
+                  <p className="mt-0.5 text-xs text-muted-foreground">
                     ملف PDF — تقدر تقرأه هنا أو تنزّله.
                   </p>
                 </div>
@@ -169,7 +169,7 @@ export function LessonTabs({
               className="h-[55vh] w-full bg-white"
               loading="lazy"
             />
-            <p className="border-t border-border p-3 text-center text-[10px] text-muted-foreground">
+            <p className="border-t border-border p-3 text-center text-[11px] text-muted-foreground">
               لو الملف مش ظاهر هنا، اضغط «فتح» لعرضه في تاب جديد.
             </p>
           </Card>
@@ -196,7 +196,7 @@ export function LessonTabs({
                 </span>
                 <div>
                   <h3 className="text-base font-bold">{quiz.title}</h3>
-                  <div className="mt-2 flex flex-wrap gap-1.5 text-[10px]">
+                  <div className="mt-2 flex flex-wrap gap-1.5 text-[11px]">
                     <Badge variant="secondary">{quiz.questions.length} سؤال</Badge>
                     <Badge variant="secondary">
                       <Clock className="size-3" />
@@ -232,14 +232,14 @@ export function LessonTabs({
         <Card className="p-5 sm:p-6">
           <div className="flex items-center justify-between">
             <div>
-              <h3 className="text-base font-bold">ملاحظاتك</h3>
+              <h3 id="lesson-notes-title" className="text-base font-bold">ملاحظاتك</h3>
               <p className="mt-1 text-xs text-muted-foreground">
                 بتتحفظ تلقائيًا على الجهاز ده، ومش بتظهر لحد تاني.
               </p>
             </div>
             <span
               className={cn(
-                "text-[10px]",
+                "text-[11px]",
                 savedAt ? "text-success" : "text-muted-foreground",
               )}
             >
@@ -247,13 +247,14 @@ export function LessonTabs({
             </span>
           </div>
           <textarea
+            aria-labelledby="lesson-notes-title"
             value={notes}
             onChange={(event) => setNotes(event.target.value)}
             placeholder="اكتب هنا أهم نقطة، كلمة جديدة، أو قاعدة محتاج تراجعها..."
             className="mt-4 min-h-52 w-full resize-y rounded-xl border border-border bg-background p-4 text-sm leading-relaxed outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/15"
           />
           <div className="mt-3 flex items-center justify-between">
-            <span className="text-[10px] text-muted-foreground">
+            <span className="text-[11px] text-muted-foreground">
               {notes.trim() ? `${notes.trim().split(/\s+/).length} كلمة` : "ابدأ الكتابة..."}
             </span>
             <Button

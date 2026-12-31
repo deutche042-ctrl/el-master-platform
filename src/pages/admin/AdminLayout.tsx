@@ -70,7 +70,7 @@ export function AdminLayout() {
           <item.icon className="size-4.5" />
           {item.label}
           {item.to === "/admin/students" && pendingStudents > 0 ? (
-            <span className="ms-auto inline-flex min-w-5 items-center justify-center rounded-full bg-gold px-1.5 py-0.5 font-en text-[10px] font-bold text-[#0F172A]">
+            <span className="ms-auto inline-flex min-w-5 items-center justify-center rounded-full bg-gold px-1.5 py-0.5 font-en text-[11px] font-bold text-[#0F172A]">
               {pendingStudents}
             </span>
           ) : null}
@@ -87,7 +87,7 @@ export function AdminLayout() {
         </span>
         <div className="min-w-0 flex-1">
           <p className="truncate text-xs font-semibold">{user?.full_name}</p>
-          <p className="text-[10px] text-muted-foreground">مدير المنصة</p>
+          <p className="text-[11px] text-muted-foreground">مدير المنصة</p>
         </div>
         <button
           onClick={() => void handleSignOut()}
@@ -99,7 +99,7 @@ export function AdminLayout() {
       </div>
       <Link
         to="/"
-        className="mt-2 flex items-center justify-center gap-1.5 rounded-lg py-2 text-[11px] text-muted-foreground transition hover:text-foreground"
+        className="mt-2 flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs text-muted-foreground transition hover:text-foreground"
       >
         <ArrowRight className="size-3.5" />
         العودة للموقع
@@ -112,13 +112,13 @@ export function AdminLayout() {
       <aside className="fixed inset-y-0 start-0 z-40 hidden w-72 flex-col border-e border-border bg-card lg:flex">
         <div className="border-b border-border p-5">
           <Logo />
-          <div className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-2.5 py-1 text-[10px] font-semibold text-primary-text">
+          <div className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-2.5 py-1 text-[11px] font-semibold text-primary-text">
             <ShieldCheck className="size-3" />
             لوحة إدارة المنصة
           </div>
         </div>
         <div className="flex-1 overflow-y-auto py-3">
-          <p className="px-5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+          <p className="px-5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
             لوحة التحكم
           </p>
           {nav}
@@ -132,7 +132,7 @@ export function AdminLayout() {
             <Menu className="size-5" />
           </Button>
           <Logo compact />
-          <span className="ms-auto inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-2.5 py-1 text-[10px] font-semibold text-primary-text">
+          <span className="ms-auto inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-2.5 py-1 text-[11px] font-semibold text-primary-text">
             <ShieldCheck className="size-3" />
             إدارة
           </span>
@@ -168,7 +168,7 @@ export function AdminLayout() {
               {nav}
               <div className="mt-6 px-5">
                 {user && user.role !== "admin" ? (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-[10px] text-muted-foreground">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-[11px] text-muted-foreground">
                     {GRADE_SHORT[user.grade_level]}
                   </span>
                 ) : null}
