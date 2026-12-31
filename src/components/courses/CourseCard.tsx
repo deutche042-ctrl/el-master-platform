@@ -55,12 +55,12 @@ export function CourseCover({
       )}
       <div className="relative z-10 flex h-full max-w-[60%] flex-col justify-between p-5">
         <div className="flex items-start justify-between gap-2">
-          <span className="rounded-md bg-[#F59E0B] px-2 py-0.5 text-[10px] font-extrabold text-[#0F172A]">
+          <span className="rounded-md bg-[#F59E0B] px-2 py-0.5 text-[11px] font-extrabold text-[#0F172A]">
             {COURSE_TYPE_LABELS[course.course_type]}
           </span>
         </div>
         <div>
-          <p className="font-en text-[10px] font-semibold uppercase tracking-[0.22em] text-white/70">
+          <p className="font-en text-[11px] font-semibold uppercase tracking-[0.22em] text-white/70">
             English · Secondary
           </p>
           <p className={cn("mt-1 font-en font-extrabold", size === "card" ? "text-2xl" : "text-3xl")}>
@@ -120,7 +120,7 @@ export function CourseCard({
           <span className="absolute bottom-3 left-3 text-xs text-white/40">✦</span>
 
           <div className="relative z-10 max-w-[60%] space-y-2 pb-4">
-            <span className="inline-block rounded bg-[#F59E0B] px-2 py-0.5 text-[10px] font-extrabold text-[#0F172A]">
+            <span className="inline-block rounded bg-[#F59E0B] px-2 py-0.5 text-[11px] font-extrabold text-[#0F172A]">
               {COURSE_TYPE_LABELS[course.course_type]}
             </span>
             <p aria-hidden="true" className="line-clamp-2 text-base font-black leading-snug sm:text-lg">
@@ -130,7 +130,7 @@ export function CourseCard({
               {accessLabel}
             </span>
             {enrolled ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500 px-2 py-0.5 text-[10px] font-extrabold text-white">
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500 px-2 py-0.5 text-[11px] font-extrabold text-white">
                 <CheckCircle2 className="size-3" />
                 مشترك
               </span>
@@ -149,7 +149,7 @@ export function CourseCard({
 
         <div className="space-y-2 pt-4">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="truncate text-base font-extrabold text-foreground">
+            <h3 className="line-clamp-2 text-base font-extrabold leading-snug text-foreground">
               {course.title}
             </h3>
             <span className="shrink-0 text-sm font-extrabold text-primary-text">

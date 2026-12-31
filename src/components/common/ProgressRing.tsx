@@ -69,7 +69,7 @@ export function ProgressRing({
         {label ?? (
           <>
             <span className="font-en text-lg font-extrabold leading-none">{Math.round(capped)}%</span>
-            <span className="mt-0.5 text-[10px] text-muted-foreground">مكتمل</span>
+            <span className="mt-0.5 text-[11px] text-muted-foreground">مكتمل</span>
           </>
         )}
       </div>

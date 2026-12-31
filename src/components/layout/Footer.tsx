@@ -58,7 +58,7 @@ function SupportCard({ className }: { className?: string }) {
         className,
       )}
     >
-      <span className="flex items-center gap-1.5 text-[10px] font-bold text-emerald-300">
+      <span className="flex items-center gap-1.5 text-[11px] font-bold text-emerald-300">
         <MessageCircle className="size-3.5" />
         دعم واتساب
       </span>
@@ -68,7 +68,7 @@ function SupportCard({ className }: { className?: string }) {
       >
         {supportPhone}
       </span>
-      <span className="mt-1 block text-[10px] text-slate-400">
+      <span className="mt-1 block text-[11px] text-slate-400">
         اضغط للمحادثة
       </span>
     </a>
@@ -85,14 +85,14 @@ function FooterColumn({
   return (
     <div className="col-span-1 lg:col-span-2">
       <details className="group lg:hidden">
-        <summary className="flex cursor-pointer list-none items-center justify-between text-[11px] font-black text-slate-400">
+        <summary className="flex cursor-pointer list-none items-center justify-between text-xs font-black text-slate-400">
           {title}
           <ChevronDown className="size-3.5 transition-transform group-open:rotate-180" />
         </summary>
         <div className="mt-3">{children}</div>
       </details>
       <div className="hidden lg:block">
-        <h3 className="text-[11px] font-black text-slate-400">{title}</h3>
+        <h3 className="text-xs font-black text-slate-400">{title}</h3>
         <div className="mt-4">{children}</div>
       </div>
     </div>
@@ -114,7 +114,7 @@ export function Footer() {
         {/* Conversion strip — desktop only to keep the phone footer compact */}
         <div className="hidden gap-7 py-12 lg:grid lg:grid-cols-[1fr_auto] lg:items-center lg:gap-12">
           <div>
-            <span className="inline-flex items-center gap-2 text-[11px] font-bold text-amber-300">
+            <span className="inline-flex items-center gap-2 text-xs font-bold text-amber-300">
               <span className="size-1.5 rounded-full bg-amber-400" />
               خطوتك الجاية
             </span>
@@ -153,7 +153,7 @@ export function Footer() {
         <div className="grid grid-cols-3 gap-x-4 gap-y-5 py-6 lg:grid-cols-12 lg:gap-x-6 lg:gap-y-10 xl:gap-x-8 lg:py-12">
           <div className="col-span-3 lg:col-span-4">
             <Logo framed={false} />
-            <p className="mt-3 text-[11px] leading-relaxed text-slate-400 lg:hidden">
+            <p className="mt-3 text-xs leading-relaxed text-slate-400 lg:hidden">
               منصة اللغة الإنجليزية للثانوية.
             </p>
             <p className="mt-4 hidden max-w-sm text-xs leading-relaxed text-slate-400 lg:block">
@@ -167,7 +167,7 @@ export function Footer() {
               {features.map((feature) => (
                 <li
                   key={feature}
-                  className="flex items-center gap-2 text-[11px] text-slate-400"
+                  className="flex items-center gap-2 text-xs text-slate-400"
                 >
                   <span className="grid size-4 shrink-0 place-items-center rounded-full bg-emerald-500/15 text-emerald-400">
                     <Check className="size-2.5" />
@@ -177,7 +177,7 @@ export function Footer() {
               ))}
             </ul>
 
-            <p className="mt-5 hidden items-center gap-2 text-[10px] font-bold text-emerald-400 lg:inline-flex">
+            <p className="mt-5 hidden items-center gap-2 text-[11px] font-bold text-emerald-400 lg:inline-flex">
               <span className="size-1.5 rounded-full bg-emerald-400" />
               منصة إلكترونية — الوصول بكود تفعيل
             </p>
@@ -238,18 +238,18 @@ export function Footer() {
           </FooterColumn>
 
           <div className="hidden lg:col-span-2 lg:block">
-            <h3 className="text-[11px] font-black text-slate-400">
+            <h3 className="text-xs font-black text-slate-400">
               تواصل معنا
             </h3>
             <SupportCard className="mt-4" />
-            <p className="mt-2 text-[11px] leading-relaxed text-slate-400">
+            <p className="mt-2 text-xs leading-relaxed text-slate-400">
               للاستفسار عن الكورسات وأكواد الاشتراك.
             </p>
           </div>
         </div>
 
         {/* Bottom bar */}
-        <div className="flex flex-col gap-2 border-t border-white/10 py-4 text-[10px] text-slate-400 sm:flex-row sm:items-center sm:justify-between lg:py-5">
+        <div className="flex flex-col gap-2 border-t border-white/10 py-4 text-[11px] text-slate-400 sm:flex-row sm:items-center sm:justify-between lg:py-5">
           <p>
             © {new Date().getFullYear()}{" "}
             <span className="font-bold text-slate-300">منصة المستر</span> — جميع

@@ -339,7 +339,7 @@ export function DashboardPage() {
                   <p className="truncate font-en text-base font-extrabold leading-none sm:text-lg">
                     {stat.value}
                   </p>
-                  <p className="mt-1 truncate text-[10px] text-muted-foreground sm:text-[11px]">
+                  <p className="mt-1 truncate text-[11px] text-muted-foreground sm:text-xs">
                     {stat.label}
                   </p>
                 </div>
@@ -388,7 +388,7 @@ export function DashboardPage() {
                   )}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-muted/50 px-2.5 py-1.5 text-[11px] text-muted-foreground transition hover:border-primary/40 hover:text-foreground"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-muted/50 px-2.5 py-1.5 text-xs text-muted-foreground transition hover:border-primary/40 hover:text-foreground"
                 >
                   <KeyRound className="size-3" />
                   {row.course.title}
@@ -434,7 +434,7 @@ export function DashboardPage() {
                     <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-l from-[#BE123C] via-[#E11D48] to-[#F59E0B]" />
                     <div className="grid gap-6 p-6 sm:grid-cols-[1fr_auto] sm:items-center">
                       <div>
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-3 py-1 text-[10px] font-semibold text-primary-text">
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-3 py-1 text-[11px] font-semibold text-primary-text">
                           <Play className="size-3 fill-current" />
                           كمّل من حيث وقفت
                         </span>
@@ -449,7 +449,7 @@ export function DashboardPage() {
                             value={percent(continueCard.completed, continueCard.total)}
                             className="w-40"
                           />
-                          <span className="font-en text-[11px] font-semibold text-muted-foreground">
+                          <span className="font-en text-xs font-semibold text-muted-foreground">
                             {continueCard.completed}/{continueCard.total}
                           </span>
                         </div>
@@ -472,7 +472,7 @@ export function DashboardPage() {
                           value={percent(continueCard.completed, continueCard.total)}
                           size={96}
                         />
-                        <p className="text-center text-[10px] leading-relaxed text-muted-foreground">
+                        <p className="text-center text-[11px] leading-relaxed text-muted-foreground">
                           إنجازك في
                           <br />
                           <span className="font-semibold text-foreground">
@@ -507,13 +507,13 @@ export function DashboardPage() {
                           </span>
                           <div className="min-w-0">
                             <h3 className="line-clamp-2 break-words text-sm font-bold">{card.course.title}</h3>
-                            <p className="mt-0.5 text-[10px] text-muted-foreground">
+                            <p className="mt-0.5 text-[11px] text-muted-foreground">
                               {COURSE_TYPE_LABELS[card.course.course_type]} •{" "}
                               {GRADE_SHORT[card.course.grade_level]}
                             </p>
                           </div>
                         </div>
-                        <div className="mt-4 flex items-center justify-between text-[10px] text-muted-foreground">
+                        <div className="mt-4 flex items-center justify-between text-[11px] text-muted-foreground">
                           <span>
                             {card.completed} من {card.total} درس
                           </span>
@@ -527,7 +527,7 @@ export function DashboardPage() {
                               مكتمل
                             </Badge>
                           ) : (
-                            <span className="inline-flex items-center gap-1 text-[10px] text-muted-foreground">
+                            <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
                               <Clock className="size-3" />
                               {card.nextLesson ? "في انتظارك" : "جاهز للمراجعة"}
                             </span>
@@ -555,7 +555,7 @@ export function DashboardPage() {
                 <div className="flex items-center justify-between">
                   <div>
                     <h2 className="text-base font-bold">آخر الكويزات</h2>
-                    <p className="mt-0.5 text-[11px] text-muted-foreground">
+                    <p className="mt-0.5 text-xs text-muted-foreground">
                       نتيجتك في كل محاولة، وسبب الإجابة الصح
                     </p>
                   </div>
@@ -585,7 +585,7 @@ export function DashboardPage() {
                           className="flex items-center gap-3 py-3 first:pt-1 last:pb-1"
                         >
                           <span
-                            className="grid size-9 shrink-0 place-items-center rounded-full text-[11px] font-bold"
+                            className="grid size-9 shrink-0 place-items-center rounded-full text-xs font-bold"
                             style={{
                               color: tone.color,
                               backgroundColor: `color-mix(in srgb, ${tone.color} 12%, transparent)`,
@@ -597,11 +597,11 @@ export function DashboardPage() {
                             <p className="truncate text-xs font-semibold">
                               {quiz?.title ?? "كويز"}
                             </p>
-                            <p className="mt-0.5 text-[10px] text-muted-foreground">
+                            <p className="mt-0.5 text-[11px] text-muted-foreground">
                               {formatDate(attempt.completed_at)} • {tone.label}
                             </p>
                           </div>
-                          <span className="font-en text-[11px] font-bold text-muted-foreground">
+                          <span className="font-en text-xs font-bold text-muted-foreground">
                             {attempt.score}/{attempt.total_questions}
                           </span>
                           {quiz ? (
@@ -645,10 +645,10 @@ export function DashboardPage() {
                           <BookOpen className="size-3.5" />
                         </span>
                         <div className="min-w-0 flex-1">
-                          <p className="truncate text-[11px] font-semibold group-hover:text-primary-text">
+                          <p className="truncate text-xs font-semibold group-hover:text-primary-text">
                             {course.title}
                           </p>
-                          <p className="text-[10px] text-muted-foreground">
+                          <p className="text-[11px] text-muted-foreground">
                             {course.is_free
                               ? "مجاني"
                               : "اطلب كود التفعيل من المستر"}
@@ -675,7 +675,7 @@ export function DashboardPage() {
                 </span>
                 <div>
                   <p className="text-xs font-semibold">محتاج مساعدة؟</p>
-                  <p className="text-[10px] text-muted-foreground">كلّم الدعم على واتساب</p>
+                  <p className="text-[11px] text-muted-foreground">كلّم الدعم على واتساب</p>
                 </div>
               </a>
             </aside>

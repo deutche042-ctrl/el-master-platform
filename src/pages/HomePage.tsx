@@ -147,6 +147,8 @@ export function HomePage() {
               <div className="relative z-10 w-full">
                 <img
                   src={heroSlides[0]}
+                  width={717}
+                  height={960}
                   alt={heroIndex === 0 ? "مستر اللغة الإنجليزية" : ""}
                   aria-hidden={heroIndex !== 0}
                   fetchPriority="high"
@@ -157,6 +159,8 @@ export function HomePage() {
                 />
                 <img
                   src={heroSlides[1]}
+                  width={717}
+                  height={960}
                   alt={heroIndex === 1 ? "مستر اللغة الإنجليزية" : ""}
                   aria-hidden={heroIndex !== 1}
                   className={cn(
@@ -172,12 +176,12 @@ export function HomePage() {
           <div className="space-y-2 pb-12 text-right lg:col-span-3 lg:pb-24">
             <div className="flex items-center gap-2.5">
               <img
-                src="/images/teacher/cutout/auth.webp"
+                src="/images/teacher/cutout/auth-avatar.webp"
                 alt="المستر"
                 loading="lazy"
                 className="size-9 rounded-full border border-white/25 object-contain"
               />
-              <h3 className="text-base font-extrabold text-white">منصة المستر:</h3>
+              <p className="text-base font-extrabold text-white">منصة المستر:</p>
             </div>
             <p className="text-xs leading-relaxed text-slate-300 sm:text-sm">
               منصة متكاملة مصممة لطلاب الثانوية العامة في مادة اللغة الإنجليزية.
@@ -218,6 +222,7 @@ export function HomePage() {
                 key={item.value}
                 type="button"
                 onClick={() => setGradeFilter(item.value)}
+                aria-pressed={gradeFilter === item.value}
                 className={cn(
                   "inline-flex min-h-11 items-center rounded-lg px-3.5 py-1.5 text-xs transition-colors",
                   gradeFilter === item.value

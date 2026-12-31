@@ -54,7 +54,7 @@ export function AdminAnalytics() {
                   type="button"
                   onClick={() => setDays(option)}
                   className={cn(
-                    "min-h-9 rounded-md px-3 text-[11px] font-bold transition",
+                    "min-h-9 rounded-md px-3 text-xs font-bold transition",
                     days === option
                       ? "bg-primary text-white"
                       : "text-muted-foreground hover:text-foreground",
@@ -127,7 +127,7 @@ export function AdminAnalytics() {
                 <div className="flex items-center justify-between gap-3">
                   <div>
                     <h2 className="text-sm font-bold">قمع التحويل</h2>
-                    <p className="mt-1 text-[11px] text-muted-foreground">
+                    <p className="mt-1 text-xs text-muted-foreground">
                       من أول زيارة لحد تسليم أول كويز خلال آخر {summary.days} يوم.
                     </p>
                   </div>
@@ -136,7 +136,7 @@ export function AdminAnalytics() {
 
                 <div className="mt-5 space-y-4">
                   <div>
-                    <div className="flex items-center justify-between text-[11px]">
+                    <div className="flex items-center justify-between text-xs">
                       <span className="font-semibold">زيارات المنصة</span>
                       <span className="font-en font-bold">
                         {formatNumber(funnel.visitors)}
@@ -151,14 +151,14 @@ export function AdminAnalytics() {
                     const value = Math.min(100, percent(row.value, visitorBase));
                     return (
                       <div key={row.label}>
-                        <div className="flex items-center justify-between gap-2 text-[11px]">
+                        <div className="flex items-center justify-between gap-2 text-xs">
                           <span className="inline-flex items-center gap-1.5 font-medium">
                             <row.icon className="size-3.5 text-muted-foreground" />
                             {row.label}
                           </span>
                           <span className="font-en font-bold">
                             {formatNumber(row.value)}
-                            <span className="ms-1 text-[10px] font-medium text-muted-foreground">
+                            <span className="ms-1 text-[11px] font-medium text-muted-foreground">
                               ({value}%)
                             </span>
                           </span>
@@ -186,7 +186,7 @@ export function AdminAnalytics() {
             <Reveal delay={0.08}>
               <Card className="p-5">
                 <h2 className="text-sm font-bold">أكثر الأحداث</h2>
-                <p className="mt-1 text-[11px] text-muted-foreground">
+                <p className="mt-1 text-xs text-muted-foreground">
                   الأحداث المسجلة بدون بيانات شخصية.
                 </p>
                 <div className="mt-4 space-y-2">
@@ -203,7 +203,7 @@ export function AdminAnalytics() {
                           key={name}
                           className="flex items-center justify-between rounded-lg bg-muted/50 px-3 py-2"
                         >
-                          <span className="font-en text-[10px] text-muted-foreground">
+                          <span className="font-en text-[11px] text-muted-foreground">
                             {name}
                           </span>
                           <span className="font-en text-xs font-bold">

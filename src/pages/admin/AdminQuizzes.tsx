@@ -244,7 +244,7 @@ export function AdminQuizzes() {
           <Card className="p-3">
             <div className="flex items-center justify-between px-1.5 pb-2">
               <p className="text-xs font-semibold">الكويزات</p>
-              <span className="text-[10px] text-muted-foreground">{quizzes.length}</span>
+              <span className="text-[11px] text-muted-foreground">{quizzes.length}</span>
             </div>
             {isLoading ? (
               <div className="space-y-2">
@@ -274,11 +274,11 @@ export function AdminQuizzes() {
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-xs font-semibold">{quiz.title}</span>
-                      <span className="mt-0.5 block truncate text-[10px] text-muted-foreground">
+                      <span className="mt-0.5 block truncate text-[11px] text-muted-foreground">
                         {quiz.course_title}
                       </span>
                     </span>
-                    <span className="rounded-full bg-muted px-1.5 py-0.5 font-en text-[10px] font-bold">
+                    <span className="rounded-full bg-muted px-1.5 py-0.5 font-en text-[11px] font-bold">
                       {quiz.question_count}
                     </span>
                   </button>
@@ -294,7 +294,7 @@ export function AdminQuizzes() {
               </span>
               <div>
                 <p className="text-xs font-bold">كويز جديد</p>
-                <p className="text-[10px] text-muted-foreground">
+                <p className="text-[11px] text-muted-foreground">
                   من درس نوعه «كويز» في أي كورس
                 </p>
               </div>
@@ -324,7 +324,7 @@ export function AdminQuizzes() {
                 </Button>
               </>
             ) : (
-              <p className="mt-3 rounded-lg border border-dashed border-border p-3 text-[10px] leading-relaxed text-muted-foreground">
+              <p className="mt-3 rounded-lg border border-dashed border-border p-3 text-[11px] leading-relaxed text-muted-foreground">
                 كل دروس الكويزات ليها كويز بالفعل. لو محتاج كويز جديد، أضف درس نوعه
                 «كويز» من صفحة الكورسات.
               </p>
@@ -421,7 +421,7 @@ export function AdminQuizzes() {
               <div className="mb-3 flex items-center justify-between">
                 <div>
                   <h3 className="text-base font-bold">الأسئلة</h3>
-                  <p className="mt-0.5 text-[10px] text-muted-foreground">
+                  <p className="mt-0.5 text-[11px] text-muted-foreground">
                     {questions.length} سؤال • التصحيح بيحصل على السيرفر من الإجابة الصح
                   </p>
                 </div>
@@ -465,7 +465,7 @@ export function AdminQuizzes() {
                   {questions.map((question, index) => (
                     <Card key={question.id} className="p-4">
                       <div className="flex items-start gap-3">
-                        <span className="grid size-7 shrink-0 place-items-center rounded-full bg-primary-soft font-en text-[10px] font-bold text-primary-text">
+                        <span className="grid size-7 shrink-0 place-items-center rounded-full bg-primary-soft font-en text-[11px] font-bold text-primary-text">
                           {index + 1}
                         </span>
                         <div className="min-w-0 flex-1">
@@ -499,7 +499,7 @@ export function AdminQuizzes() {
                                 key={optionIndex}
                                 dir="ltr"
                                 className={cn(
-                                  "flex items-center gap-1.5 rounded-md border px-2 py-1.5 font-en text-[11px]",
+                                  "flex items-center gap-1.5 rounded-md border px-2 py-1.5 font-en text-xs",
                                   optionIndex === question.correct_index
                                     ? "border-success/35 bg-success-soft text-success-text"
                                     : "border-border text-muted-foreground",
@@ -513,7 +513,7 @@ export function AdminQuizzes() {
                             ))}
                           </div>
                           {question.explanation ? (
-                            <p className="mt-2 rounded-lg bg-muted/50 p-2 text-[10px] leading-relaxed text-muted-foreground">
+                            <p className="mt-2 rounded-lg bg-muted/50 p-2 text-[11px] leading-relaxed text-muted-foreground">
                               <span className="font-semibold text-foreground">الشرح:</span>{" "}
                               {question.explanation}
                             </p>
@@ -623,7 +623,7 @@ export function AdminQuizzes() {
                     ))}
                   </SelectContent>
                 </Select>
-                <p className="text-[10px] text-muted-foreground">
+                <p className="text-[11px] text-muted-foreground">
                   التصنيف ده هو أساس تقرير نقاط الضعف في صفحة الطالب.
                 </p>
               </div>

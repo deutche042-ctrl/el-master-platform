@@ -15,7 +15,7 @@ export function AdminHeader({
     <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div>
         {eyebrow ? (
-          <p className="text-[10px] font-semibold uppercase tracking-wider text-primary-text">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-primary-text">
             {eyebrow}
           </p>
         ) : null}
@@ -55,7 +55,7 @@ export function AdminStat({
       </span>
       <div className="min-w-0">
         <p className="truncate font-en text-lg font-extrabold leading-none">{value}</p>
-        <p className="mt-1 truncate text-[11px] text-muted-foreground">{label}</p>
+        <p className="mt-1 truncate text-xs text-muted-foreground">{label}</p>
       </div>
     </div>
   );

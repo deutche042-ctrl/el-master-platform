@@ -415,7 +415,7 @@ export function AdminCourses() {
         <Card className="p-3">
           <div className="flex items-center justify-between px-1.5 pb-2">
             <p className="text-xs font-semibold">كل الكورسات</p>
-            <span className="text-[10px] text-muted-foreground">{courses.length}</span>
+            <span className="text-[11px] text-muted-foreground">{courses.length}</span>
           </div>
           {isLoading ? (
             <div className="space-y-2">
@@ -452,7 +452,7 @@ export function AdminCourses() {
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-xs font-semibold">{course.title}</span>
-                      <span className="mt-0.5 block text-[10px] text-muted-foreground">
+                      <span className="mt-0.5 block text-[11px] text-muted-foreground">
                         {GRADE_SHORT[course.grade_level]} • {COURSE_TYPE_LABELS[course.course_type]}
                       </span>
                     </span>
@@ -501,7 +501,7 @@ export function AdminCourses() {
                     <p className="mt-1 max-w-xl text-xs leading-relaxed text-muted-foreground">
                       {selected.description || "مفيش وصف للكورس لسه."}
                     </p>
-                    <p className="mt-2 text-[11px] text-muted-foreground">
+                    <p className="mt-2 text-xs text-muted-foreground">
                       الوصول بكود التفعيل • ترتيب: {selected.sort_order}
                     </p>
                   </div>
@@ -529,7 +529,7 @@ export function AdminCourses() {
                 <div className="mt-4 flex items-center justify-between rounded-xl border border-border bg-muted/40 p-3">
                   <div>
                     <p className="text-xs font-semibold">حالة النشر</p>
-                    <p className="mt-0.5 text-[10px] text-muted-foreground">
+                    <p className="mt-0.5 text-[11px] text-muted-foreground">
                       الكورس المخفي مش بيظهر للطلاب.
                     </p>
                   </div>
@@ -549,7 +549,7 @@ export function AdminCourses() {
                 <div className="mb-3 flex items-center justify-between">
                   <div>
                     <h3 className="text-base font-bold">الوحدات والدروس</h3>
-                    <p className="mt-0.5 text-[10px] text-muted-foreground">
+                    <p className="mt-0.5 text-[11px] text-muted-foreground">
                       {content.length} وحدة • {stats.lessons} درس
                     </p>
                   </div>
@@ -589,12 +589,12 @@ export function AdminCourses() {
                       <Card key={module.id} className="overflow-hidden p-0">
                         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/30 p-3">
                           <div className="flex min-w-0 items-center gap-2.5">
-                            <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-primary-soft font-en text-[10px] font-bold text-primary-text">
+                            <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-primary-soft font-en text-[11px] font-bold text-primary-text">
                               {moduleIndex + 1}
                             </span>
                             <div className="min-w-0">
                               <p className="truncate text-xs font-semibold">{module.title}</p>
-                              <p className="text-[10px] text-muted-foreground">
+                              <p className="text-[11px] text-muted-foreground">
                                 {module.lessons.length} دروس •{" "}
                                 {formatDuration(
                                   module.lessons.reduce(
@@ -609,7 +609,7 @@ export function AdminCourses() {
                             <Button
                               size="sm"
                               variant="ghost"
-                              className="h-7 px-2 text-[10px]"
+                              className="h-7 px-2 text-[11px]"
                               onClick={() => setLessonForm({ ...emptyLesson(module.id) })}
                             >
                               <Plus className="size-3" />
@@ -648,7 +648,7 @@ export function AdminCourses() {
                         </div>
 
                         {module.lessons.length === 0 ? (
-                          <p className="p-4 text-center text-[11px] text-muted-foreground">
+                          <p className="p-4 text-center text-xs text-muted-foreground">
                             مفيش دروس في الوحدة دي.
                           </p>
                         ) : (
@@ -664,10 +664,10 @@ export function AdminCourses() {
                                     <Icon className="size-3.5" />
                                   </span>
                                   <div className="min-w-0 flex-1">
-                                    <p className="truncate text-[11px] font-medium">
+                                    <p className="truncate text-xs font-medium">
                                       {lesson.title}
                                     </p>
-                                    <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10px] text-muted-foreground">
+                                    <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
                                       <span>{LESSON_TYPE_LABELS[lesson.lesson_type]}</span>
                                       <span>• {lesson.duration_minutes} دقيقة</span>
                                       {lesson.is_free_preview ? (
@@ -839,7 +839,7 @@ export function AdminCourses() {
                       <SelectItem value="0">على مدار السنة</SelectItem>
                     </SelectContent>
                   </Select>
-                  <p className="text-[10px] text-muted-foreground">
+                  <p className="text-[11px] text-muted-foreground">
                     بيحدد أكواد الترم بتفتح إيه.
                   </p>
                 </div>
@@ -890,7 +890,7 @@ export function AdminCourses() {
                     </label>
                   </Button>
                 </div>
-                <p className="text-[10px] text-muted-foreground">
+                <p className="text-[11px] text-muted-foreground">
                   لو سبتها فاضية هيتم استخدام التصميم الثابت للكورس.
                 </p>
                 {courseForm.thumbnail_url ? (
@@ -904,7 +904,7 @@ export function AdminCourses() {
               <div className="flex items-center justify-between rounded-xl border border-border p-3">
                 <div>
                   <Label>كورس مجاني</Label>
-                  <p className="mt-0.5 text-[10px] text-muted-foreground">
+                  <p className="mt-0.5 text-[11px] text-muted-foreground">
                     متاح لكل الطلاب من غير كود.
                   </p>
                 </div>
@@ -919,7 +919,7 @@ export function AdminCourses() {
               <div className="flex items-center justify-between rounded-xl border border-border p-3">
                 <div>
                   <Label>منشور للطلاب</Label>
-                  <p className="mt-0.5 text-[10px] text-muted-foreground">
+                  <p className="mt-0.5 text-[11px] text-muted-foreground">
                     أوقفه لو لسه بتجهّز المحتوى.
                   </p>
                 </div>
@@ -1031,7 +1031,7 @@ export function AdminCourses() {
                 <div key={row.user_id} className="flex flex-wrap items-center gap-3 p-3">
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-xs font-semibold">{row.full_name}</p>
-                    <p className="mt-0.5 font-en text-[10px] text-muted-foreground" dir="ltr">
+                    <p className="mt-0.5 font-en text-[11px] text-muted-foreground" dir="ltr">
                       {row.phone}
                     </p>
                   </div>
@@ -1039,18 +1039,18 @@ export function AdminCourses() {
                     <p className="font-en text-xs font-bold">
                       {row.completed_lessons}/{row.tracked_lessons}
                     </p>
-                    <p className="text-[10px] text-muted-foreground">دروس</p>
+                    <p className="text-[11px] text-muted-foreground">دروس</p>
                   </div>
                   <div className="text-center">
-                    <p className="text-[10px] font-medium">
+                    <p className="text-[11px] font-medium">
                       {row.last_activity ? formatDate(row.last_activity) : "—"}
                     </p>
-                    <p className="text-[10px] text-muted-foreground">آخر نشاط</p>
+                    <p className="text-[11px] text-muted-foreground">آخر نشاط</p>
                   </div>
                   <div className="flex items-center gap-1.5">
                     <span
                       className={cn(
-                        "rounded-full px-2 py-0.5 text-[10px] font-semibold",
+                        "rounded-full px-2 py-0.5 text-[11px] font-semibold",
                         row.blocked
                           ? "bg-danger/10 text-danger"
                           : row.enrolled
@@ -1222,7 +1222,7 @@ export function AdminCourses() {
                       placeholder="YouTube ID أو object key أو رابط https"
                       className="font-en text-start"
                     />
-                    <p className="text-[10px] leading-relaxed text-muted-foreground">
+                    <p className="text-[11px] leading-relaxed text-muted-foreground">
                       ارفع الفيديو على YouTube كـ «Unlisted» وحط الـ ID أو الرابط هنا، أو
                       استخدم مفتاح R2/Bunny بعد ضبط الـ CDN. رفع الفيديوهات مباشرة غير مدعوم
                       على الخطة المجانية.
@@ -1230,7 +1230,7 @@ export function AdminCourses() {
                   </div>
                 </>
               ) : (
-                <div className="rounded-xl border border-gold/25 bg-gold-soft/50 p-3 text-[11px] leading-relaxed text-muted-foreground">
+                <div className="rounded-xl border border-gold/25 bg-gold-soft/50 p-3 text-xs leading-relaxed text-muted-foreground">
                   بعد حفظ درس الكويز، أنشئ كويزه وأضف أسئلته من صفحة
                   <span className="mx-1 font-semibold text-foreground">بنك الأسئلة</span>.
                 </div>
@@ -1271,7 +1271,7 @@ export function AdminCourses() {
               <div className="flex items-center justify-between rounded-xl border border-border p-3">
                 <div>
                   <Label>معاينة مجانية</Label>
-                  <p className="mt-0.5 text-[10px] text-muted-foreground">
+                  <p className="mt-0.5 text-[11px] text-muted-foreground">
                     الطالب يقدر يفتح الدرس ده قبل الاشتراك.
                   </p>
                 </div>

@@ -297,7 +297,7 @@ export function CourseDetailPage() {
               <div className="mt-6 flex items-center gap-3">
                 <span className="size-10 shrink-0 overflow-hidden rounded-xl border border-white/15 bg-[#0F172A]">
                   <img
-                    src="/images/teacher/cutout/course.webp"
+                    src="/images/teacher/cutout/course-avatar.webp"
                     alt="المستر"
                     className="size-full object-contain"
                   />
@@ -386,7 +386,7 @@ export function CourseDetailPage() {
                           </span>
                           <span className="text-start">
                             <span className="block text-sm font-semibold">{module.title}</span>
-                            <span className="mt-0.5 block text-[11px] font-normal text-muted-foreground">
+                            <span className="mt-0.5 block text-xs font-normal text-muted-foreground">
                               {module.lessons.length} دروس • {formatDuration(minutes)}
                             </span>
                           </span>
@@ -449,7 +449,7 @@ export function CourseDetailPage() {
               <div className="p-5">
                 <div className="flex items-end justify-between gap-3">
                   <div>
-                    <p className="text-[11px] text-muted-foreground">طريقة الوصول</p>
+                    <p className="text-xs text-muted-foreground">طريقة الوصول</p>
                     <p
                       className={cn(
                         "mt-1 text-lg font-extrabold",
@@ -497,7 +497,7 @@ export function CourseDetailPage() {
                   </Button>
                 )}
 
-                <p className="mt-2.5 text-center text-[10px] leading-relaxed text-muted-foreground">
+                <p className="mt-2.5 text-center text-[11px] leading-relaxed text-muted-foreground">
                   {unlocked
                     ? "الكورس مفتوح على حسابك — استمتع بكل الدروس."
                     : "الوصول مخصص لطلاب المستر ويتم بكود تفعيل من الدعم."}
@@ -505,14 +505,14 @@ export function CourseDetailPage() {
 
                 <div className="mt-4 flex items-center gap-3 rounded-xl border border-border bg-muted/40 p-3">
                   <img
-                    src="/images/teacher/cutout/course.webp"
+                    src="/images/teacher/cutout/course-avatar.webp"
                     alt="المستر"
                     loading="lazy"
                     className="size-12 rounded-full border border-border object-contain"
                   />
                   <div className="min-w-0">
                     <p className="text-xs font-bold">المستر</p>
-                    <p className="text-[10px] leading-relaxed text-muted-foreground">
+                    <p className="text-[11px] leading-relaxed text-muted-foreground">
                       مدرّس اللغة الإنجليزية — الثانوية
                     </p>
                   </div>
@@ -539,7 +539,7 @@ export function CourseDetailPage() {
                 </ul>
 
                 <div className="mt-5 rounded-xl border border-success/20 bg-success-soft/60 p-3">
-                  <p className="text-[11px] font-semibold text-success-text">محتاج كود الاشتراك؟</p>
+                  <p className="text-xs font-semibold text-success-text">محتاج كود الاشتراك؟</p>
                   <a
                     href={supportHref}
                     target="_blank"
@@ -564,11 +564,11 @@ export function CourseDetailPage() {
                 </span>
                 <div>
                   <p className="text-sm font-bold">المستر</p>
-                  <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">
+                  <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
                     +12 سنة في تدريس الإنجليزي للثانوية، وبناء منهج شرح يفهمه الطالب من
                     أول مرة.
                   </p>
-                  <div className="mt-2 flex items-center gap-1 text-[10px] text-gold-text">
+                  <div className="mt-2 flex items-center gap-1 text-[11px] text-gold-text">
                     <Sparkles className="size-3" />
                     شرح مركز — أمثلة من الامتحان
                   </div>
@@ -617,7 +617,7 @@ function LessonRow({
       </span>
       <div className="min-w-0 flex-1">
         <p className="truncate text-xs font-medium">{lesson.title}</p>
-        <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[10px] text-muted-foreground">
+        <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-muted-foreground">
           <span>{LESSON_TYPE_LABELS[lesson.lesson_type]}</span>
           <span>•</span>
           <span>{lesson.duration_minutes} دقيقة</span>

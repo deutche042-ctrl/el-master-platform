@@ -169,7 +169,7 @@ export function AdminOverview() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-sm font-bold">جاهزية المحتوى</h2>
-              <p className="mt-0.5 text-[11px] text-muted-foreground">
+              <p className="mt-0.5 text-xs text-muted-foreground">
                 الأرقام دي بتوريك اللي لسه محتاج رفع أو تأليف قبل ما الطلبة يوصلوا له.
               </p>
             </div>
@@ -181,7 +181,7 @@ export function AdminOverview() {
 
           <div className="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-4">
             <div className="rounded-xl border border-border bg-muted/40 p-3">
-              <span className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
+              <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
                 <FileText className="size-3.5" />
                 ملخصات PDF ناقصة
               </span>
@@ -194,7 +194,7 @@ export function AdminOverview() {
               </p>
             </div>
             <div className="rounded-xl border border-border bg-muted/40 p-3">
-              <span className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
+              <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
                 <Video className="size-3.5" />
                 دروس بدون فيديو
               </span>
@@ -207,7 +207,7 @@ export function AdminOverview() {
               </p>
             </div>
             <div className="rounded-xl border border-border bg-muted/40 p-3">
-              <span className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
+              <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
                 <ListChecks className="size-3.5" />
                 كورسات بدون كويز
               </span>
@@ -220,7 +220,7 @@ export function AdminOverview() {
               </p>
             </div>
             <div className="rounded-xl border border-border bg-muted/40 p-3">
-              <span className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
+              <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
                 <BookOpen className="size-3.5" />
                 فيديوهات عينة
               </span>
@@ -234,8 +234,8 @@ export function AdminOverview() {
           {gaps.courses?.length ? (
             <div className="mt-3 rounded-xl border border-border bg-muted/30 p-3">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-[11px] font-bold">أولوية استكمال المحتوى</p>
-                <span className="text-[10px] text-muted-foreground">
+                <p className="text-xs font-bold">أولوية استكمال المحتوى</p>
+                <span className="text-[11px] text-muted-foreground">
                   تحذير فقط — النشر متاح
                 </span>
               </div>
@@ -249,12 +249,12 @@ export function AdminOverview() {
                       className="rounded-lg border border-border bg-card p-2.5"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <p className="min-w-0 truncate text-[11px] font-semibold">
+                        <p className="min-w-0 truncate text-xs font-semibold">
                           {course.title}
                         </p>
                         <span
                           className={cn(
-                            "shrink-0 font-en text-[10px] font-bold",
+                            "shrink-0 font-en text-[11px] font-bold",
                             course.readiness_score >= 80
                               ? "text-success-text"
                               : course.readiness_score >= 50
@@ -265,7 +265,7 @@ export function AdminOverview() {
                           {course.readiness_score}%
                         </span>
                       </div>
-                      <p className="mt-1 text-[10px] text-muted-foreground">
+                      <p className="mt-1 text-[11px] text-muted-foreground">
                         فيديو ناقص {course.missing_video} • PDF ناقص{" "}
                         {course.missing_pdf}
                         {course.missing_quiz ? " • بدون كويز" : ""}
@@ -299,7 +299,7 @@ export function AdminOverview() {
             ) : (
               overview.by_grade.map((row) => (
                 <div key={row.grade_level}>
-                  <div className="flex items-center justify-between text-[11px]">
+                  <div className="flex items-center justify-between text-xs">
                     <span className="font-medium">{GRADE_LABELS[row.grade_level]}</span>
                     <span className="font-en font-bold">{formatNumber(row.students)}</span>
                   </div>
@@ -315,17 +315,17 @@ export function AdminOverview() {
           </div>
 
           <div className="mt-5 rounded-xl border border-border bg-muted/40 p-3">
-            <div className="flex items-center gap-2 text-[11px] font-semibold">
+            <div className="flex items-center gap-2 text-xs font-semibold">
               <ShieldAlert className="size-3.5 text-gold-text" />
               أكواد مستخدمة
             </div>
             <p className="mt-1 font-en text-lg font-extrabold">
               {formatNumber(overview.codes_used)}
-              <span className="ms-1 text-[10px] font-medium text-muted-foreground">
+              <span className="ms-1 text-[11px] font-medium text-muted-foreground">
                 من {formatNumber(overview.codes_total)}
               </span>
             </p>
-            <p className="mt-1 text-[11px] text-muted-foreground">
+            <p className="mt-1 text-xs text-muted-foreground">
               متوقفة: {formatNumber(overview.codes_disabled)} • منتهية:{" "}
               {formatNumber(overview.codes_expired)}
             </p>
@@ -337,7 +337,7 @@ export function AdminOverview() {
             <h2 className="text-sm font-bold">أحدث الطلاب</h2>
             <Link
               to="/admin/students"
-              className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary-text hover:underline"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-primary-text hover:underline"
             >
               الكل
               <ArrowLeft className="size-3" />
@@ -351,19 +351,19 @@ export function AdminOverview() {
             ) : (
               overview.recent_students.map((student) => (
                 <div key={student.id} className="flex items-center gap-3 py-2.5">
-                  <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary-soft text-[10px] font-bold text-primary-text">
+                  <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary-soft text-[11px] font-bold text-primary-text">
                     {initials(student.full_name)}
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-xs font-semibold">{student.full_name}</p>
-                    <p className="mt-0.5 font-en text-[10px] text-muted-foreground" dir="ltr">
+                    <p className="mt-0.5 font-en text-[11px] text-muted-foreground" dir="ltr">
                       {student.phone}
                     </p>
                   </div>
                   <Badge variant="secondary">{GRADE_SHORT[student.grade_level]}</Badge>
                   <span
                     className={cn(
-                      "inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold",
+                      "inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold",
                       student.status === "active"
                         ? "bg-success-soft text-success-text"
                         : student.status === "pending"
@@ -400,7 +400,7 @@ export function AdminOverview() {
                 <div key={attempt.id} className="flex items-center gap-3 py-2.5">
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-xs font-semibold">{attempt.full_name}</p>
-                    <p className="mt-0.5 truncate text-[10px] text-muted-foreground">
+                    <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
                       {attempt.quiz_title} • {formatDate(attempt.completed_at)}
                     </p>
                   </div>
@@ -434,7 +434,7 @@ export function AdminOverview() {
                 </span>
                 <span className="min-w-0">
                   <span className="block text-xs font-semibold">{action.label}</span>
-                  <span className="mt-0.5 block text-[10px] leading-relaxed text-muted-foreground">
+                  <span className="mt-0.5 block text-[11px] leading-relaxed text-muted-foreground">
                     {action.hint}
                   </span>
                 </span>

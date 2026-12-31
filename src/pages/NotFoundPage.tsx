@@ -11,7 +11,7 @@ export function NotFoundPage() {
       <div className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[#0B1120] to-transparent" />
 
       <div className="relative mx-auto flex min-h-[78vh] max-w-3xl flex-col items-center justify-center px-4 py-16 text-center">
-        <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3.5 py-1.5 text-[11px] font-semibold text-white/80 backdrop-blur">
+        <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3.5 py-1.5 text-xs font-semibold text-white/80 backdrop-blur">
           <span className="size-1.5 rounded-full bg-[#F59E0B]" />
           خطأ 404 — الصفحة مش موجودة
         </span>
@@ -54,7 +54,7 @@ export function NotFoundPage() {
           href={whatsappUrl(SUPPORT_WHATSAPP, SUPPORT_MESSAGE)}
           target="_blank"
           rel="noreferrer"
-          className="mt-6 inline-flex items-center gap-1.5 text-[11px] font-medium text-white/55 transition hover:text-white"
+          className="mt-6 inline-flex items-center gap-1.5 text-xs font-medium text-white/55 transition hover:text-white"
         >
           <MessageCircle className="size-3.5" />
           محتاج مساعدة؟ كلّم الدعم على واتساب

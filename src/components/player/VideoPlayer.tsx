@@ -325,7 +325,7 @@ export function VideoPlayer({
               <span className="rounded-lg bg-[#BE123C] px-3 py-1 text-xs font-bold text-white">
                 محاضرة الشرح
               </span>
-              <span className="rounded-lg bg-white/10 px-2.5 py-1 font-en text-[11px] text-slate-200">
+              <span className="rounded-lg bg-white/10 px-2.5 py-1 font-en text-xs text-slate-200">
                 1080p HD
               </span>
             </div>
@@ -337,7 +337,7 @@ export function VideoPlayer({
 
           <span className="pointer-events-none absolute bottom-5 left-5 size-16 overflow-hidden rounded-full border border-white/25 opacity-40">
             <img
-              src="/images/teacher/cutout/auth.webp"
+              src="/images/teacher/cutout/auth-avatar.webp"
               alt=""
               aria-hidden
               className="size-full object-contain"
@@ -352,7 +352,7 @@ export function VideoPlayer({
             <span className="block text-sm font-bold text-white/95 sm:text-base">
               {title}
             </span>
-            <span className="mt-1 block text-[10px] font-normal text-white/55">
+            <span className="mt-1 block text-[11px] font-normal text-white/55">
               اضغط للتشغيل — العلامة المائية مسجّلة باسمك لحماية المحتوى
             </span>
           </span>
@@ -390,7 +390,7 @@ export function VideoPlayer({
             >
               <RotateCcw className="size-4" />
             </button>
-            <span className="ms-1 font-en text-[10px] tabular-nums text-white/80 sm:text-xs">
+            <span className="ms-1 font-en text-[11px] tabular-nums text-white/80 sm:text-xs">
               {clock(current)} / {clock(duration)}
             </span>
 
@@ -412,7 +412,7 @@ export function VideoPlayer({
               </button>
               <button
                 onClick={cycleRate}
-                className="rounded-lg px-1.5 py-1 font-en text-[10px] font-bold transition hover:bg-white/15 sm:text-xs"
+                className="rounded-lg px-1.5 py-1 font-en text-[11px] font-bold transition hover:bg-white/15 sm:text-xs"
                 aria-label="سرعة التشغيل"
               >
                 {rate}x

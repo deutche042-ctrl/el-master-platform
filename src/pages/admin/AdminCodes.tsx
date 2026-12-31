@@ -313,7 +313,7 @@ export function AdminCodes() {
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-base font-bold">توليد دفعة أكواد</h2>
-            <p className="mt-0.5 text-[11px] text-muted-foreground">
+            <p className="mt-0.5 text-xs text-muted-foreground">
               الكود بصيغة ENG-XXXX-XXXX ومش بيتكرر.
             </p>
           </div>
@@ -339,7 +339,7 @@ export function AdminCodes() {
                 <Layers className="size-3.5" />
                 {option.label}
               </span>
-              <span className="mt-0.5 block text-[10px] leading-relaxed text-muted-foreground">
+              <span className="mt-0.5 block text-[11px] leading-relaxed text-muted-foreground">
                 {option.hint}
               </span>
             </button>
@@ -483,7 +483,7 @@ export function AdminCodes() {
                 <p className="text-xs font-bold text-success-text">
                   تم إنشاء {generated.length} كود — جاهزة للتوزيع
                 </p>
-                <p className="mt-0.5 text-[10px] text-muted-foreground">
+                <p className="mt-0.5 text-[11px] text-muted-foreground">
                   {SCOPE_LABELS[scope]} • {generatedTarget}
                 </p>
               </div>
@@ -517,7 +517,7 @@ export function AdminCodes() {
               {generated.map((code) => (
                 <span
                   key={code.id}
-                  className="rounded-md border border-success/20 bg-card px-2 py-1 font-en text-[10px] font-bold tracking-wider"
+                  className="rounded-md border border-success/20 bg-card px-2 py-1 font-en text-[11px] font-bold tracking-wider"
                 >
                   {code.code}
                 </span>
@@ -529,7 +529,7 @@ export function AdminCodes() {
 
       {totalCodes > pageSize ? (
         <div className="mt-5 flex items-center justify-between rounded-xl border border-border bg-card px-4 py-3">
-          <p className="text-[10px] text-muted-foreground">
+          <p className="text-[11px] text-muted-foreground">
             صفحة {page} من {Math.max(1, Math.ceil(totalCodes / pageSize))}
           </p>
           <div className="flex gap-2">
@@ -557,7 +557,7 @@ export function AdminCodes() {
         <div className="flex flex-col gap-3 border-b border-border p-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <h2 className="text-base font-bold">كل الأكواد</h2>
-            <p className="mt-0.5 text-[10px] text-muted-foreground">
+            <p className="mt-0.5 text-[11px] text-muted-foreground">
               {totalCodes} كود مطابق للفلاتر
             </p>
           </div>
@@ -641,7 +641,7 @@ export function AdminCodes() {
             <div className="overflow-x-auto">
               <table className="w-full min-w-[900px] border-collapse text-xs">
                 <thead>
-                  <tr className="bg-muted/50 text-start text-[10px] uppercase tracking-wider text-muted-foreground">
+                  <tr className="bg-muted/50 text-start text-[11px] uppercase tracking-wider text-muted-foreground">
                     <th className="px-4 py-2.5 text-start font-semibold">الكود</th>
                     <th className="px-3 py-2.5 text-start font-semibold">النطاق</th>
                     <th className="px-3 py-2.5 text-start font-semibold">الحالة</th>
@@ -662,7 +662,7 @@ export function AdminCodes() {
                       <tr key={code.id} className="transition hover:bg-muted/30">
                         <td className="px-4 py-2.5">
                           <div className="flex items-center gap-1.5">
-                            <span className="font-en text-[11px] font-bold tracking-wider">
+                            <span className="font-en text-xs font-bold tracking-wider">
                               {code.code}
                             </span>
                             <button
@@ -676,7 +676,7 @@ export function AdminCodes() {
                         </td>
                         <td className="max-w-56 px-3 py-2.5">
                           <p className="truncate font-medium">{code.target_label}</p>
-                          <p className="mt-0.5 text-[10px] text-muted-foreground">
+                          <p className="mt-0.5 text-[11px] text-muted-foreground">
                             {SCOPE_LABELS[code.scope]}
                           </p>
                         </td>

@@ -264,7 +264,7 @@ export function LearnPage() {
             <p className="truncate text-xs font-semibold">{detail.title}</p>
             <div className="mt-1 flex items-center gap-2">
               <Progress value={overallPct} className="h-1 w-24 sm:w-40" />
-              <span className="font-en text-[10px] text-muted-foreground">{overallPct}%</span>
+              <span className="font-en text-[11px] text-muted-foreground">{overallPct}%</span>
             </div>
           </div>
           <Badge variant="secondary" className="hidden font-en sm:inline-flex">
@@ -302,7 +302,7 @@ export function LearnPage() {
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <Badge variant="secondary">{activeModule?.title}</Badge>
-                      <span className="text-[10px] text-muted-foreground">
+                      <span className="text-[11px] text-muted-foreground">
                         {LESSON_TYPE_LABELS[activeLesson.lesson_type]} •{" "}
                         {formatDuration(activeLesson.duration_minutes)}
                       </span>
@@ -395,7 +395,7 @@ export function LearnPage() {
                               </a>
                             </Button>
                           </div>
-                          <p className="mt-4 text-[10px] text-muted-foreground">
+                          <p className="mt-4 text-[11px] text-muted-foreground">
                             أو شاهد دروس المعاينة المجانية من قائمة المحتوى.
                           </p>
                         </div>
@@ -489,7 +489,7 @@ export function LearnPage() {
                     <ArrowRight />
                     الدرس السابق
                   </Button>
-                  <span className="font-en text-[10px] text-muted-foreground">
+                  <span className="font-en text-[11px] text-muted-foreground">
                     {currentIndex + 1} / {outlineLessons.length}
                   </span>
                   <Button
@@ -529,7 +529,7 @@ export function LearnPage() {
                   <ProgressRing value={overallPct} size={58} stroke={6} />
                   <div className="min-w-0">
                     <p className="text-sm font-bold">محتوى الكورس</p>
-                    <p className="mt-0.5 text-[11px] text-muted-foreground">
+                    <p className="mt-0.5 text-xs text-muted-foreground">
                       {completedCount} من {outlineLessons.length} درس مكتمل
                     </p>
                   </div>
@@ -550,12 +550,12 @@ export function LearnPage() {
                     >
                       <AccordionTrigger className="px-2 py-3 text-xs">
                         <span className="flex items-center gap-2">
-                          <span className="grid size-6 shrink-0 place-items-center rounded-md bg-primary-soft font-en text-[10px] font-bold text-primary-text">
+                          <span className="grid size-6 shrink-0 place-items-center rounded-md bg-primary-soft font-en text-[11px] font-bold text-primary-text">
                             {moduleIndex + 1}
                           </span>
                           <span className="text-start">
                             <span className="block">{module.title}</span>
-                            <span className="mt-0.5 block text-[10px] font-normal text-muted-foreground">
+                            <span className="mt-0.5 block text-[11px] font-normal text-muted-foreground">
                               {module.lessons.length} دروس
                             </span>
                           </span>
@@ -597,7 +597,7 @@ export function LearnPage() {
                     )}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1 text-[10px] text-muted-foreground hover:text-foreground"
+                    className="inline-flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground"
                   >
                     <MessageCircle className="size-3.5 text-success-text" />
                     مساعدة
@@ -665,8 +665,8 @@ function SidebarLesson({
           <Icon className="size-3" />
         )}
       </span>
-      <span className="min-w-0 flex-1 truncate text-[11px] font-medium">{lesson.title}</span>
-      <span className="shrink-0 font-en text-[10px] text-muted-foreground">
+      <span className="min-w-0 flex-1 truncate text-xs font-medium">{lesson.title}</span>
+      <span className="shrink-0 font-en text-[11px] text-muted-foreground">
         {lesson.duration_minutes}د
       </span>
     </button>
@@ -741,7 +741,7 @@ function PdfStage({ url, title }: { url: string | null; title: string }) {
           </span>
           <div>
             <p className="text-xs font-bold">ملخص الدرس PDF</p>
-            <p className="text-[11px] text-muted-foreground">{title}</p>
+            <p className="text-xs text-muted-foreground">{title}</p>
           </div>
         </div>
         <div className="flex gap-2">
