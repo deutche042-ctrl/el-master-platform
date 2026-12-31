@@ -15,15 +15,65 @@ jobs:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
-      - name: Check CLOUDFLARE_API_TOKEN is present
+      - name: Validate secret presence and formats (no values printed)
         shell: bash
         run: |
           set -euo pipefail
-          if [ -z "${CLOUDFLARE_API_TOKEN:-}" ]; then
-            echo "::error::Missing required repository secret: CLOUDFLARE_API_TOKEN."
+          export LC_ALL=C
+
+          missing=()
+          if [ -z "${CLOUDFLARE_API_TOKEN:-}" ]; then missing+=("CLOUDFLARE_API_TOKEN"); fi
+          if [ -z "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then missing+=("CLOUDFLARE_ACCOUNT_ID"); fi
+          if [ ${#missing[@]} -gt 0 ]; then
+            echo "::error::Missing required repository secret(s): ${missing[*]}."
             exit 1
           fi
-          echo "CLOUDFLARE_API_TOKEN is present."
+
+          case "$CLOUDFLARE_API_TOKEN" in
+            *[!A-Za-z0-9._-]*)
+              echo "::error::CLOUDFLARE_API_TOKEN contains characters outside ASCII [A-Za-z0-9._-] (for example whitespace, an em dash, or ellipsis)."
+              exit 1
+              ;;
+          esac
+          if [[ "$CLOUDFLARE_API_TOKEN" != cfat_* ]]; then
+            echo "::error::CLOUDFLARE_API_TOKEN does not have the cfat_ prefix expected for a Cloudflare Account API Token."
+            exit 1
+          fi
+          echo "CLOUDFLARE_API_TOKEN format valid: ASCII, no whitespace, cfat_ account-token prefix."
+
+          case "$CLOUDFLARE_ACCOUNT_ID" in
+            *[!0-9a-fA-F]*)
+              echo "::error::CLOUDFLARE_ACCOUNT_ID contains characters outside hexadecimal."
+              exit 1
+              ;;
+          esac
+          if [ ${#CLOUDFLARE_ACCOUNT_ID} -ne 32 ]; then
+            echo "::error::CLOUDFLARE_ACCOUNT_ID is not 32 hexadecimal characters long."
+            exit 1
+          fi
+          echo "CLOUDFLARE_ACCOUNT_ID format valid: 32 hexadecimal characters."
+
+      - name: Verify CLOUDFLARE_API_TOKEN with Cloudflare account token endpoint
+        shell: bash
+        run: |
+          set -euo pipefail
+          body="$RUNNER_TEMP/cf_token_verify.json"
+          http=$(curl -sS -o "$body" -w '%{http_code}' \
+            -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/tokens/verify")
+          if ! jq -e . "$body" >/dev/null 2>&1; then
+            echo "::error::Token verification returned a non-JSON response (HTTP $http)."
+            exit 1
+          fi
+          success=$(jq -r '.success // false' "$body")
+          status=$(jq -r '.result.status // "unknown"' "$body")
+          errors=$(jq -c '.errors // []' "$body")
+          echo "tokens/verify: HTTP $http, success=$success, status=$status, errors=$errors"
+          if [ "$http" != "200" ] || [ "$success" != "true" ] || [ "$status" != "active" ]; then
+            echo "::error::Cloudflare Account API Token verification failed (HTTP $http, success=$success, status=$status, errors=$errors)."
+            exit 1
+          fi
+          echo "::notice::Cloudflare Account API Token is valid and active for the configured CLOUDFLARE_ACCOUNT_ID."
 
       - name: Use pinned Wrangler 4.171.0
         shell: bash
@@ -31,33 +81,16 @@ jobs:
           set -euo pipefail
           npx --yes wrangler@4.171.0 --version
 
-      - name: Validate CLOUDFLARE_API_TOKEN (wrangler whoami)
-        shell: bash
-        run: |
-          set -euo pipefail
-          npx --yes wrangler@4.171.0 whoami
-          echo "::notice::wrangler whoami succeeded: CLOUDFLARE_API_TOKEN is valid."
-
-      - name: Check CLOUDFLARE_ACCOUNT_ID is present
-        shell: bash
-        run: |
-          set -euo pipefail
-          if [ -z "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then
-            echo "::error::Missing required repository secret: CLOUDFLARE_ACCOUNT_ID."
-            exit 1
-          fi
-          echo "CLOUDFLARE_ACCOUNT_ID is present."
-
-      - name: Validate CLOUDFLARE_ACCOUNT_ID and Worker access (wrangler deployments list)
+      - name: Validate Worker access (wrangler deployments list)
         shell: bash
         run: |
           set -euo pipefail
           npx --yes wrangler@4.171.0 deployments list --name elmestar
-          echo "::notice::wrangler deployments list succeeded: the token can read Worker elmestar in the configured account."
+          echo "::notice::wrangler deployments list succeeded: the token can access Worker elmestar in the configured account."
           {
             echo "## Cloudflare credential verification"
             echo ""
             echo "- Wrangler: 4.171.0 (repository lockfile version)"
-            echo "- \`wrangler whoami\`: passed"
+            echo "- Account token verification (\`/accounts/:id/tokens/verify\`): passed"
             echo "- \`wrangler deployments list --name elmestar\`: passed"
           } >> "$GITHUB_STEP_SUMMARY"
