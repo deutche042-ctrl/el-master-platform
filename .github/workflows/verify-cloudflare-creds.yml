@@ -1,0 +1,56 @@
+name: Verify Cloudflare credentials
+
+on:
+  push:
+    branches: [ci/verify-cloudflare-creds]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - name: Check required secrets are present
+        shell: bash
+        run: |
+          set -euo pipefail
+          missing=()
+          if [ -z "${CLOUDFLARE_API_TOKEN:-}" ]; then missing+=("CLOUDFLARE_API_TOKEN"); fi
+          if [ -z "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then missing+=("CLOUDFLARE_ACCOUNT_ID"); fi
+          if [ ${#missing[@]} -gt 0 ]; then
+            echo "::error::Missing required repository secret(s): ${missing[*]}."
+            exit 1
+          fi
+          echo "Both Cloudflare secrets are present."
+
+      - name: Use pinned Wrangler 4.171.0
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx --yes wrangler@4.171.0 --version
+
+      - name: Validate token and account (wrangler whoami)
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx --yes wrangler@4.171.0 whoami
+          echo "::notice::wrangler whoami succeeded: CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID are valid."
+
+      - name: Validate Worker access (wrangler deployments list)
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx --yes wrangler@4.171.0 deployments list --name elmestar
+          echo "::notice::wrangler deployments list succeeded: the token can read Worker elmestar in the configured account."
+          {
+            echo "## Cloudflare credential verification"
+            echo ""
+            echo "- Wrangler: 4.171.0 (repository lockfile version)"
+            echo "- \`wrangler whoami\`: passed"
+            echo "- \`wrangler deployments list --name elmestar\`: passed"
+          } >> "$GITHUB_STEP_SUMMARY"
