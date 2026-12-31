@@ -6,6 +6,7 @@ Set these repository secrets before enabling fully automatic production operatio
 
 ```powershell
 gh secret set CLOUDFLARE_API_TOKEN --repo deutche042-ctrl/el-master-platform
+gh secret set CLOUDFLARE_ACCOUNT_ID --repo deutche042-ctrl/el-master-platform
 gh secret set SUPABASE_ACCESS_TOKEN --repo deutche042-ctrl/el-master-platform
 gh secret set SUPABASE_DB_PASSWORD --repo deutche042-ctrl/el-master-platform
 gh secret set SUPABASE_PROJECT_REF --repo deutche042-ctrl/el-master-platform
@@ -14,7 +15,7 @@ gh secret set BACKUP_ENCRYPTION_PASSPHRASE --repo deutche042-ctrl/el-master-plat
 
 ## Deploy Workflow
 
-`.github/workflows/deploy.yml` builds every push to `main`. It deploys to Cloudflare only when `CLOUDFLARE_API_TOKEN` exists. Missing credentials produce a warning and skip deployment instead of failing the build.
+`.github/workflows/deploy.yml` builds every push to `main`. It deploys to Cloudflare only when both `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` exist. Missing credentials produce a warning and skip deployment instead of failing the build.
 
 ## Backup Workflow
 
