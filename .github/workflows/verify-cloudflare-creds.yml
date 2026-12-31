@@ -29,17 +29,35 @@ jobs:
             exit 1
           fi
 
-          case "$CLOUDFLARE_API_TOKEN" in
-            *[!A-Za-z0-9._-]*)
-              echo "::error::CLOUDFLARE_API_TOKEN contains characters outside ASCII [A-Za-z0-9._-] (for example whitespace, an em dash, or ellipsis)."
-              exit 1
-              ;;
-          esac
+          python3 - <<'PY'
+          import os
+          import sys
+          import unicodedata
+
+          token = os.environ.get("CLOUDFLARE_API_TOKEN", "")
+          bad = []
+          for index, char in enumerate(token):
+              code = ord(char)
+              if code < 0x21 or code > 0x7E:
+                  if char.isspace() or code in (0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x20, 0x85, 0xA0):
+                      kind = "whitespace"
+                  elif code < 0x20 or code == 0x7F:
+                      kind = "control"
+                  else:
+                      kind = "non-ASCII"
+                  bad.append((index, f"U+{code:04X}", kind, unicodedata.name(char, "UNKNOWN")))
+          if bad:
+              print("::error::CLOUDFLARE_API_TOKEN must be printable ASCII without whitespace.")
+              for index, codepoint, kind, name in bad[:20]:
+                  print(f"Invalid character at index {index}: {codepoint} ({kind}, {name})")
+              sys.exit(1)
+          print(f"CLOUDFLARE_API_TOKEN format valid: {len(token)} printable ASCII characters, no whitespace.")
+          PY
           if [[ "$CLOUDFLARE_API_TOKEN" != cfat_* ]]; then
             echo "::error::CLOUDFLARE_API_TOKEN does not have the cfat_ prefix expected for a Cloudflare Account API Token."
             exit 1
           fi
-          echo "CLOUDFLARE_API_TOKEN format valid: ASCII, no whitespace, cfat_ account-token prefix."
+          echo "CLOUDFLARE_API_TOKEN has the cfat_ account-token prefix."
 
           case "$CLOUDFLARE_ACCOUNT_ID" in
             *[!0-9a-fA-F]*)
